@@ -1,4 +1,4 @@
-import type { Handle } from '@sveltejs/kit';
+import type { Handle, HandleServerError } from '@sveltejs/kit';
 import { dev } from '$app/environment';
 import { createPb } from '$lib/shell/pb';
 import type { User } from '$lib/types';
@@ -35,4 +35,15 @@ export const handle: Handle = async ({ event, resolve }) => {
 	response.headers.append('set-cookie', cookie);
 
 	return response;
+};
+
+// #595: every unexpected server error gets a short reference id, logged with
+// the route and stack and shown on +error.svelte, so "it broke" from a member
+// maps to one line in `docker logs waypoint`. Expected errors (`error(404)`)
+// never reach this hook.
+export const handleError: HandleServerError = ({ error, event, status, message }) => {
+	const id = crypto.randomUUID().slice(0, 8);
+	const route = event.route.id ?? event.url.pathname;
+	console.error(`[error ${id}] ${status} ${event.request.method} ${route}`, error);
+	return { message, id };
 };
