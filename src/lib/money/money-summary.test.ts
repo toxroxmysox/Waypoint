@@ -379,3 +379,11 @@ describe('moneySummary', () => {
 		expect(g.myShare).toBeCloseTo(100); // my half of the $200 logged
 	});
 });
+
+it("remainingPlannedTotal ignores considered (didn't do) items", () => {
+	const items = [
+		{ id: 'a', booked: false, cost_estimate_usd: 40, status: 'planned' },
+		{ id: 'b', booked: false, cost_estimate_usd: 60, status: 'considered' }
+	];
+	expect(remainingPlannedTotal(items, new Set())).toBe(40);
+});

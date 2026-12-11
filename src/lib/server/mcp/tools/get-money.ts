@@ -50,7 +50,7 @@ export const getMoney: ToolDef = {
 			loadMembers(ctx, t.trip.id),
 			pb.collection('items').getFullList<Item>({
 				filter: byTrip,
-				fields: 'id,booked,cost_estimate_usd,type',
+				fields: 'id,booked,cost_estimate_usd,type,status',
 				requestKey: null
 			}),
 			pb

@@ -23,6 +23,7 @@ import type { SplitDataEqual, SplitDataByAmount } from './types';
 export interface SummaryItem {
 	booked: boolean;
 	cost_estimate_usd?: number;
+	status?: string;
 }
 
 export interface MoneySummaryInput {
@@ -125,7 +126,8 @@ export function remainingPlannedTotal(
 ): number {
 	let sum = 0;
 	for (const item of items) {
-		if (item.booked) continue;
+		// Considered = abandoned option, never going to be spent (#537).
+		if (item.booked || item.status === 'considered') continue;
 		if (linkedItemIds.has(item.id)) continue;
 		const est = item.cost_estimate_usd ?? 0;
 		if (est > 0) sum += est;
