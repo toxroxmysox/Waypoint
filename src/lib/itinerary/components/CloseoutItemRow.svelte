@@ -56,7 +56,7 @@
 
 	// Same pill for all of them: bordered, ink, 44px tall.
 	const pillBase =
-		'inline-flex min-h-11 items-center justify-center rounded-full border px-4 text-xs font-semibold disabled:opacity-40';
+		'inline-flex min-h-11 items-center justify-center gap-1 rounded-full border px-3 text-xs font-semibold disabled:opacity-40';
 	const pill = `${pillBase} border-line bg-surface text-ink hover:bg-surface-2 active:bg-surface-2`;
 	// Pressed toggle (rate mode): inverted so it reads as selected.
 	const pillOn = `${pillBase} border-ink bg-ink text-paper`;

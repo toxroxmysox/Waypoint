@@ -43,7 +43,7 @@ export const load: PageServerLoad = async ({ parent, locals }) => {
 		locals.pb.collection('items').getFullList<Item>({
 			filter: `trip = "${trip.id}"`,
 			fields:
-				'id,title,type,subtype,booked,cost_estimate_usd,day,phase,start_time,end_time,end_date,location_name,description,flight_number',
+				'id,title,type,subtype,status,booked,cost_estimate_usd,day,phase,start_time,end_time,end_date,location_name,description,flight_number',
 			sort: '-cost_estimate_usd'
 		}),
 		// #230 / ADR-0015 — Money Units, for auto-scoping the summary to the viewer's own
@@ -89,7 +89,13 @@ export const load: PageServerLoad = async ({ parent, locals }) => {
 	// yet captured as an expense. Mirrors money-summary's remaining-planned predicate.
 	const linkedItemIds = new Set(expenses.map((e) => e.linked_item).filter(Boolean) as string[]);
 	const remainingPlannedItems = items
-		.filter((i) => !i.booked && !linkedItemIds.has(i.id) && (i.cost_estimate_usd ?? 0) > 0)
+		.filter(
+			(i) =>
+				!i.booked &&
+				i.status !== 'considered' &&
+				!linkedItemIds.has(i.id) &&
+				(i.cost_estimate_usd ?? 0) > 0
+		)
 		.map((i) => {
 			// The Row's sub-line (#433): date · time · place, or a flight's parts.
 			const dayDate = i.day ? (days.find((d: Day) => d.id === i.day)?.date ?? '') : '';

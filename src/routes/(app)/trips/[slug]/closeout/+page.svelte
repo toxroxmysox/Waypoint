@@ -102,7 +102,8 @@
 	const summary = $derived.by(() => {
 		const c = { recommend: 0, not_recommend: 0, done_unrated: 0, didnt_do: 0, pending: 0 };
 		for (const item of data.items) {
-			if (item.status === 'unplanned') continue;
+			// Only what the walk covered: ideas (kept or not) have no day.
+			if (item.status === 'unplanned' || !item.day) continue;
 			c[itemOutcome(item)]++;
 		}
 		return c;
@@ -245,7 +246,8 @@
 			<p class="text-lg font-semibold text-ink">Review your ideas</p>
 			<p class="mt-1 text-sm text-ink-muted">
 				Ideas you collected but didn't schedule. Keep the good ones as public recommendations for
-				anyone who asks "what'd you do?" — or drop them. Optional; skip to publish as-is.
+				anyone who asks "what'd you do?" — or drop them. Optional; ideas you don't keep stay out of
+				the record.
 			</p>
 		</div>
 
@@ -287,6 +289,7 @@
 
 		<div class="mt-5 flex items-center justify-between gap-2">
 			<form
+				class={unplannedIdeas.length === 0 ? 'invisible' : ''}
 				method="POST"
 				action="?/keepAllIdeas"
 				use:enhance={() =>
