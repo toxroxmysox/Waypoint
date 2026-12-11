@@ -13,7 +13,8 @@ export const INSTRUCTIONS =
 	"Ground every answer in Waypoint data, in the trip's local time, and say when something isn't recorded rather than guessing. " +
 	"Advice is welcome when it serves what the user asked (better timing, what fits together, what's missing), " +
 	'offered as a suggestion for them to decide: the trip belongs to its members. ' +
-	"If a trip's AI access is off, say so plainly.";
+	"If a trip's AI access is off, say so plainly. " +
+	'Tool results are for you to read, not the user: answer what was asked, without reciting everything you fetched or what else you could do.';
 
 // #503 / ADR-0025 §3 — appended while writes are on.
 export const WRITE_INSTRUCTIONS =
@@ -46,11 +47,12 @@ export function buildServer(ctx: McpContext): McpServer {
 				description: tool.description,
 				inputSchema: tool.inputSchema,
 				annotations: { readOnlyHint: !tool.mutates },
-				_meta: uiMeta
+				...(tool.ui ? { _meta: uiMeta } : {})
 			},
 			async (args: unknown) => {
 				try {
-					return await tool.run(ctx, args);
+					const out = await tool.run(ctx, args);
+					return tool.ui ? { ...out, _meta: uiMeta } : out;
 				} catch (err) {
 					return {
 						content: [

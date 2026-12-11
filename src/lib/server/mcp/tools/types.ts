@@ -11,6 +11,8 @@ export interface ToolDef {
 	write?: true;
 	/** #503 — changes data (readOnlyHint false). */
 	mutates?: true;
+	/** Draws its result in the chat as a card view. Only for what the user has to see. */
+	ui?: true;
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	run(ctx: McpContext, args: any): Promise<ToolResult>;
 }

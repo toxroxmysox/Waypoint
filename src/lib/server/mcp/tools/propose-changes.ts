@@ -44,6 +44,7 @@ export const proposeChanges: ToolDef = {
 	},
 	write: true,
 	mutates: true,
+	ui: true,
 	async run(ctx, { trip, quote, ops }: { trip: string; quote: string; ops: WriteOp[] }) {
 		if (!quote?.trim()) throw new Error("Include the user's own words as `quote`.");
 		const ref = await resolveTrip(ctx, trip);
