@@ -3,6 +3,12 @@ import type { User } from '$lib/types';
 
 declare global {
 	namespace App {
+		/** #595: `id` is set by hooks.server handleError for unexpected errors. */
+		interface Error {
+			message: string;
+			id?: string;
+		}
+
 		interface Locals {
 			pb: PocketBase;
 			user: User | null;

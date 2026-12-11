@@ -96,6 +96,13 @@
 
 <svelte:head>
 	<meta name="theme-color" content="#F6F2EA" />
+	<!-- #594: link-preview card for every shared URL. Pages add og:title/description. -->
+	<meta property="og:site_name" content="Waypoint" />
+	<meta property="og:image" content="{pageState.url.origin}/brand/og-card.png" />
+	<meta property="og:image:width" content="1200" />
+	<meta property="og:image:height" content="630" />
+	<meta property="og:image:alt" content="Waypoint" />
+	<meta name="twitter:card" content="summary_large_image" />
 </svelte:head>
 
 <a href="#main-content" class="skip-link">Skip to content</a>

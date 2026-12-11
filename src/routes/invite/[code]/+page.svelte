@@ -24,6 +24,20 @@
 	};
 </script>
 
+<svelte:head>
+	<!-- #594: link preview for an emailed/forwarded invite. Trip title only. -->
+	<title>{data.tripTitle ? `You're invited to ${data.tripTitle}` : 'Waypoint'}</title>
+	<meta name="robots" content="noindex" />
+	{#if data.tripTitle && data.status !== 'not_found'}
+		<meta property="og:title" content="You're invited to {data.tripTitle}" />
+		<meta property="og:description" content="Join the trip on Waypoint." />
+	{:else}
+		<meta property="og:title" content="Waypoint" />
+		<meta property="og:description" content="Plan the trip together." />
+	{/if}
+	<meta property="og:type" content="website" />
+</svelte:head>
+
 <div class="flex min-h-dvh items-center justify-center bg-paper p-4 text-ink">
 	<div class="w-full max-w-sm">
 		<div class="mb-6 text-center">
