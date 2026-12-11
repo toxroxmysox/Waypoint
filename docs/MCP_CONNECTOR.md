@@ -14,7 +14,7 @@ Waypoint 3.1 lets a trip member ask Claude about their trips. Claude reads Waypo
 
 Examples: "Which hotel did we stay at in Lucerne?", "What's tomorrow on the Portugal trip?", "What still needs booking?", "Who owes whom?", "Brief me for today."
 
-Answers come back as Waypoint-style cards. Times are the trip's local time.
+Claude reads what it needs and answers in plain text. The only Waypoint card drawn in the chat is the preview of a change, with its Confirm button. Times are the trip's local time.
 
 ## What Claude never sees
 

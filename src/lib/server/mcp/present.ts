@@ -1,6 +1,6 @@
 // #502 — how tool results leave Waypoint: Waypoint-style cards, as markdown text
-// (every client) plus structuredContent for the MCP Apps card view
-// (card-html.ts). Everything outbound passes scrub(), the last of the two
+// (every client) plus structuredContent. Only tools marked `ui` draw them on
+// screen (card-html.ts); the rest are for the AI to read. Everything outbound passes scrub(), the last of the two
 // ADR-0024 §5 layers (the first is each read's `fields:` allowlist).
 import type { ItemType, Trip } from '$lib/types';
 
@@ -17,7 +17,6 @@ export interface ToolResult {
 	[k: string]: unknown;
 	content: { type: 'text'; text: string }[];
 	structuredContent: { heading: string; cards: Card[]; [k: string]: unknown };
-	_meta?: Record<string, unknown>;
 	isError?: boolean;
 }
 
@@ -100,8 +99,7 @@ export function result(
 	const note = typeof extra.note === 'string' ? extra.note : undefined;
 	return scrub({
 		content: [{ type: 'text' as const, text: textCards(h, shown, note) }],
-		structuredContent: { heading: h, cards: shown, ...extra },
-		_meta: uiMeta
+		structuredContent: { heading: h, cards: shown, ...extra }
 	});
 }
 
