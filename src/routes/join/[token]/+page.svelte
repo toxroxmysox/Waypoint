@@ -37,6 +37,24 @@
 	const dateRange = $derived(fmtDates(data.startDate ?? '', data.endDate ?? ''));
 </script>
 
+<svelte:head>
+	<!-- #594: what iMessage / group chats show when this link is pasted. Only what
+	     the anon page already shows (title, dates); never members or the token's role. -->
+	<title>{data.tripTitle ? `Join ${data.tripTitle} on Waypoint` : 'Waypoint'}</title>
+	<meta name="robots" content="noindex" />
+	{#if data.tripTitle && data.status !== 'not_found'}
+		<meta property="og:title" content="Join {data.tripTitle} on Waypoint" />
+		<meta
+			property="og:description"
+			content={dateRange ? `${dateRange} · Tap to join the trip.` : 'Tap to join the trip.'}
+		/>
+	{:else}
+		<meta property="og:title" content="Waypoint" />
+		<meta property="og:description" content="Plan the trip together." />
+	{/if}
+	<meta property="og:type" content="website" />
+</svelte:head>
+
 <div class="flex min-h-dvh items-center justify-center bg-paper p-4 text-ink">
 	<div class="w-full max-w-sm">
 		<div class="mb-6 text-center">

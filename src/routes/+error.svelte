@@ -71,6 +71,9 @@
 		};
 	});
 
+	// #595: reference id from hooks.server handleError (unexpected 5xx only).
+	const errorId = $derived(status >= 500 ? (page.error?.id ?? '') : '');
+
 	// 401/403 for a signed-out visitor is fundamentally an auth problem → send
 	// them to login. Otherwise an authed user goes home to their trips, and a
 	// signed-out user on any other error gets a route into the app via login.
@@ -93,6 +96,12 @@
 			{copy.heading}
 		</h1>
 		<p class="mt-3 text-base text-ink-soft">{copy.body}</p>
+
+		{#if errorId}
+			<p class="mt-4 text-sm text-ink-muted">
+				Error reference <span class="font-mono text-ink-soft select-all">{errorId}</span>
+			</p>
+		{/if}
 
 		{#if detail}
 			<p class="mt-5 rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink-muted">
