@@ -1,11 +1,3 @@
-# OpenWolf
-
-@.wolf/OPENWOLF.md
-
-This project uses OpenWolf for context management. Read and follow .wolf/OPENWOLF.md every session. Check .wolf/cerebrum.md before generating code. Check .wolf/anatomy.md before reading files.
-
-**`.wolf/` is gitignored — it is local working memory, not part of the repo.** A fresh clone has none of it, so the import above and the references below resolve to nothing until `openwolf init` has run. That is expected: skip them if the directory is absent rather than hunting for the files. Nothing in the build, tests, or deploy depends on `.wolf/`.
-
 # Waypoint — Project Instructions
 
 Be as concise as possible. Sacrifice grammar for concision.
@@ -16,6 +8,8 @@ Be as concise as possible. Sacrifice grammar for concision.
 
 Work that spans sessions or needs a plan should trace to a GitHub Issue. File issues for bugs and future features you find; don't create one for each task you work on.
 Small, self-contained fixes (single-session, no plan needed) — just do them.
+Tickets state only what was agreed; mark anything unconfirmed [OPEN].
+Backlog ideas stay until built or removed in an explicit audit; age is no reason to prune.
 
 "Let's just..." on anything non-trivial is a scope-creep trigger. Interrogate:
 
@@ -40,7 +34,7 @@ Issues labeled `afk` can run unsupervised. `hitl` needs human checkpoints.
 
 Session scope: one issue or one PR. If a task needs both planning and execution, split into separate sessions.
 
-Process is the svw operating model (`svw:workflow`), one ticket per session. The `pm-hub` orchestration skill is shelved (2026-10-07, Pro plan); its standing rules are in "Integrating and shipping" below. svw doc-roots here: glossary = `CONTEXT.md`, ADRs = `docs/adr/`, grill records and plans = `docs/plans/YYYY-MM-DD-<topic>/`. Not `.wolf/cerebrum.md`: that is local, gitignored scar tissue, not the domain model.
+Process is the svw operating model (`svw:workflow`), one ticket per session. svw doc-roots here: glossary = `CONTEXT.md`, ADRs = `docs/adr/`, grill records and plans = `docs/plans/YYYY-MM-DD-<topic>/`.
 
 ---
 
@@ -83,7 +77,7 @@ E2E PB targets:
 
 ## Integrating and shipping
 
-Rules paid for in real failures (distilled from the shelved `pm-hub` skill):
+Rules paid for in real failures:
 
 - **Migration-dependent? Verify on a fresh PB** (`pnpm test:e2e:clean` / `scripts/e2e-clean-pb.sh`, :8097). Never trust :8090: it migrates only on boot, so mid-session it serves stale schema and gives false results.
 - **Removed or renamed a user-facing label, affordance, or selector class → `grep -rn '<old text>' tests/`** and fix the assertions in the same commit. Otherwise it's green on the branch, red on merge.
@@ -94,7 +88,7 @@ Rules paid for in real failures (distilled from the shelved `pm-hub` skill):
 - **Evidence rule:** every working/broken/true claim states how it was verified. Unverified → label it "inference".
 - **E2E: `goto` then click a client-side control → `waitUntil: 'networkidle'`.** A click before hydration silently does nothing. That was most of v3.0's "flake" (about 12 specs fixed). A spec whose tests share data runs `test.describe.configure({ mode: 'serial' })`.
 - **Parallel tickets: run a fresh-eyes cross-ticket review before the release PR, and do Scott's visual sweep per wave, not at the end.** v3.0's per-ticket reviews missed six integration bugs that one final review caught. Scott's sweep caught UX calls (where Ideas for now sits, how heavy buttons are) that no spec did.
-- **Two strikes → step back.** Same error survives two fixes → stop patching, reassess the approach, check `.wolf/` cerebrum + buglog (if present) before a third attempt.
+- **Two strikes → step back.** Same error survives two fixes → stop patching, reassess the approach, re-read the matching `.claude/rules/` file before a third attempt.
 
 ---
 
@@ -107,6 +101,7 @@ Multi-currency, push notifications, embedded maps, real-time co-editing, native 
 ## Dev environment
 
 `pnpm dev` (frontend) + `./backend/start.sh` (PB — never run pocketbase binary directly, it skips env vars).
+A fresh worktree needs `pnpm install`, `.env.local` copied from the main checkout, and `backend/pocketbase` symlinked to the main checkout's binary.
 
 ## Deployment — basecamp
 
@@ -153,5 +148,5 @@ Critical: `vite.config.ts` must honor `PORT` env var or preview binds to wrong p
 
 ## Gotchas
 
-Before generating PB/Svelte/API code: check `.wolf/cerebrum.md` for known pitfalls.
-After fixing any unexpected bug: append to cerebrum's Do-Not-Repeat section.
+Known pitfalls live in `.claude/rules/` and load by path.
+After fixing an unexpected bug that no test or check will catch next time, add one line to the matching rules file.

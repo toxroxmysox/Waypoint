@@ -49,7 +49,7 @@ Renders on a member's **first visit**, gated by a **per-user once-ever** complet
 - **Set when:** the member completes the suggested first action (vote/goal) **or** taps "Got it" to dismiss.
 - **Gates only the auto-show.**
 - **Accepted trade-off:** a user whose first trip was self-created (empty → goals CTA) never auto-sees the vote-oriented welcome on a later populated trip. Acceptable — they've learned the app; discovery + re-trigger cover it.
-- **Migration:** append-only on `users` (PB rule). **Watch the goja DateField-truthy scar** (`.wolf/cerebrum.md`) — check via `getString`, or model it as a boolean.
+- **Migration:** append-only on `users` (PB rule). **Watch the goja DateField-truthy scar** (`.claude/rules/pocketbase.md`) — check via `getString`, or model it as a boolean.
 
 ### 5. Re-trigger
 
