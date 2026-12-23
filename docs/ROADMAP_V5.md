@@ -23,7 +23,7 @@ v2–v4 built the app. Every capability the Map calls 🔴-gap has now shipped �
 
 **Consequence for Wave 2:** the portal refactor is no longer a bug fix, so judge it on its own merits when the sheet work starts — it is still the better mount for drag-to-dismiss (#365) and the dirty guard (#370), just not urgent.
 
-**Method scar (recorded in `.wolf/cerebrum.md`):** the browser pane reports `visibilityState: hidden`. Any finding about animation, transition, timer, or lifecycle behaviour observed there must be re-confirmed somewhere with a live rAF loop before being filed as a defect.
+**Method scar (recorded in `.claude/rules/testing.md`):** the browser pane reports `visibilityState: hidden`. Any finding about animation, transition, timer, or lifecycle behaviour observed there must be re-confirmed somewhere with a live rAF loop before being filed as a defect.
 
 **Also in this wave (not audit work): production is 20 commits / 3 weeks stale — VERIFIED 2026-08-03.** The box has no `README.md`, no `scripts/verify-visual.mjs`, no `#340` places fix, and no `src` file newer than 07-12; container uptime 3 weeks. So prod is still `70d223a` and the backend bug batch (**#338** members TOCTOU, **#339** DST parity, **#340** places error laundering — `security`, **#354**) plus CI has never shipped. Deploy those together with Wave 0 rather than in a separate push.
 

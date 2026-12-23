@@ -34,7 +34,7 @@
 // Seeding goes through PB/API on purpose — never drive the UI to build fixture
 // data. AppShell renders +page.svelte TWICE (mobile + desktop, one CSS-hidden),
 // so both Playwright locators and Browser-MCP refs can land on the hidden copy
-// and silently no-op. See .wolf/cerebrum.md Do-Not-Repeat 2026-07-21.
+// and silently no-op. See .claude/rules/frontend.md.
 import { spawn, execFileSync } from 'node:child_process';
 import { mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
