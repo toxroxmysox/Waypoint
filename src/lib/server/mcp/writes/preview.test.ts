@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { previewCards, outcomeLine, clockAm, rangeText, changeSummary } from './preview';
+import { previewCards, clockAm, rangeText, changeSummary } from './preview';
 import type { Cascade, PlannedChange } from './types';
 import type { Trip } from '$lib/types';
 
@@ -13,22 +13,18 @@ const update: PlannedChange = {
 	action: 'update',
 	collection: 'items',
 	id: 'lunch',
-	via: 'record',
 	before: { start_time: '2026-11-03 09:00:00.000Z' },
 	after: { start_time: '2026-11-03 09:40:00.000Z' },
-	outcome: 'saved',
 	title: 'Train to Coimbra'
 };
-const create = (outcome: PlannedChange['outcome']): PlannedChange => ({
+const create: PlannedChange = {
 	action: 'create',
 	collection: 'items',
 	id: 'new123',
-	via: outcome === 'saved' ? 'record' : 'suggestion',
 	before: null,
 	after: { type: 'meal', title: 'Dinner', notes: 'x' },
-	outcome,
 	title: 'Dinner'
-});
+};
 
 describe('previewCards', () => {
 	it('shows a changed time old → new as 9:40 am', () => {
@@ -37,13 +33,11 @@ describe('previewCards', () => {
 		expect(card.lines).toContain('Start time: 9:00 am → 9:40 am');
 	});
 
-	it('carries the real outcome on each card', () => {
-		expect(previewCards([create('suggested')], null, trip)[0].lines).toContain(
-			'Sent to the owners as a suggestion'
-		);
-		expect(previewCards([create('idea')], null, trip)[0].lines).toContain('Added as an idea');
+	it('tags a new record and ends each card with Saved', () => {
+		const [card] = previewCards([create], null, trip);
+		expect(card.tag).toBe('new');
+		expect(card.lines).toContain('Saved');
 		expect(previewCards([update], null, trip)[0].lines).toContain('Saved');
-		expect(outcomeLine([update, create('idea')])).toBe('Saved · Added as an idea');
 	});
 
 	it('puts the cascade first: removed days and moves', () => {
@@ -73,7 +67,7 @@ describe('previewCards', () => {
 
 	it('scrubs emails out of what it shows', () => {
 		const withEmail = {
-			...create('saved'),
+			...create,
 			after: { title: 'Dinner', description: 'book via x@y.com' }
 		};
 		const card = previewCards([withEmail], null, trip)[0];
@@ -128,7 +122,7 @@ describe('wording (intent review)', () => {
 	});
 	it("shows the year on a date outside the trip's year", () => {
 		const phase: PlannedChange = {
-			...create('saved'),
+			...create,
 			collection: 'phases',
 			after: { name: 'Winter', start_date: '2027-01-02 00:00:00.000Z' }
 		};
@@ -157,10 +151,8 @@ describe('previewCards — no raw data (#520)', () => {
 		action: 'create',
 		collection,
 		id: 'x',
-		via: 'record',
 		before: null,
 		after,
-		outcome: 'saved',
 		title: 'T'
 	});
 	const lines = (c: PlannedChange) => previewCards([c], null, trip, labels)[0].lines;

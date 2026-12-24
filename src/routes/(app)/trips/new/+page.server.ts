@@ -110,7 +110,6 @@ export const actions: Actions = {
 				timezone,
 				location_summary: locationSummary,
 				created_by: locals.user!.id,
-				auto_approve_suggestions: true,
 				archive_enabled: false,
 				archive_publish_after_days: 7,
 				archived: false

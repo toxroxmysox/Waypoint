@@ -4,8 +4,8 @@
 	// my own pill is filled; tapping it again clears my vote. NEVER a score.
 	//
 	// Target-agnostic: pass the votes and the two form-action URLs. Items post to
-	// the item page's `?/vote` / `?/unvote` (the same server path as VoteButtons);
-	// a suggestion (#444) passes its own actions. Viewers (`canVote` false) see the
+	// the item page's `?/vote` / `?/unvote` (the same server path as VoteButtons).
+	// Viewers (`canVote` false) see the
 	// same four pills as plain counts, not tappable.
 	//
 	// Sits on a card that is a link and a drag source: a tap must neither navigate
@@ -35,7 +35,6 @@
 		voteAction,
 		unvoteAction,
 		labels = false,
-		extraFields = {},
 		class: klass = ''
 	}: {
 		votes?: DisplayVote[];
@@ -51,9 +50,6 @@
 		unvoteAction: string;
 		/** Show the word beside the glyph (item page, #442: room to spare). Cards stay glyph + count. */
 		labels?: boolean;
-		/** Extra hidden fields posted with every vote form (#444: a pending Suggestion
-		 *  passes its `suggestion_id`; the item page's actions need none). */
-		extraFields?: Record<string, string>;
 		class?: string;
 	} = $props();
 
@@ -134,9 +130,6 @@
 				use:enhance={voteEnhance(pill.value)}
 				class="contents"
 			>
-				{#each Object.entries(extraFields) as [name, value] (name)}
-					<input type="hidden" {name} {value} />
-				{/each}
 				{#if selected}
 					<input type="hidden" name="vote_id" value={myServerVote?.id} />
 				{:else}

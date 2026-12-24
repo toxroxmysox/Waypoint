@@ -136,8 +136,7 @@ export async function seedJapanTrip(SLUG: string): Promise<JapanFx> {
 		sort_order: 100,
 		created_by: base.memberIds.owner
 	});
-	// Travelers suggest; an approved suggestion is an item the traveler created.
-	// Seed that end state directly as the owner, attributed to the traveler.
+	// An item the traveler added, seeded as the owner.
 	const travelerIdea = await pb(owner, 'POST', '/api/collections/items/records', {
 		trip: tripId,
 		phase: tokyo,

@@ -5,7 +5,7 @@
 import { z } from 'zod';
 import { result } from '../present';
 import { ALREADY_SAVED, commitProposal } from '../writes/commit';
-import { OUTCOME_TEXT } from '../writes/preview';
+import { SAVED } from '../writes/preview';
 import type { ToolDef } from './types';
 
 export const commitChanges: ToolDef = {
@@ -32,17 +32,16 @@ export const commitChanges: ToolDef = {
 				}
 			);
 		}
-		const failed = changes.filter((c) => !c.committed);
 		const cards = changes.map((c) => ({
-			emoji: c.committed ? '✅' : '⚠️',
+			emoji: '✅',
 			title: c.title,
 			tag: c.collection.replace(/_/g, ' '),
-			lines: [c.committed ? OUTCOME_TEXT[c.outcome] : 'Not sent: Waypoint refused the suggestion.']
+			lines: [SAVED]
 		}));
-		return result(outcome || 'Nothing saved', cards, {
+		return result(outcome, cards, {
 			change_id: changeId,
 			note:
-				`“${proposal.quote}” — ${outcome || 'nothing saved'}.${failed.length ? ` ${failed.length} not sent.` : ''}` +
+				`“${proposal.quote}” — ${outcome}.` +
 				(unrecorded
 					? ' Saved, but not recorded for undo: change it back in the app if needed.'
 					: ' Say “undo that” to revert.')

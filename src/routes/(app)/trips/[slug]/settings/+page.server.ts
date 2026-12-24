@@ -16,7 +16,6 @@ export const actions: Actions = {
 		const endDate = data.get('end_date')?.toString();
 		const timezone = data.get('timezone')?.toString() || '';
 		const locationSummary = data.get('location_summary')?.toString().trim() || '';
-		const autoApproveSuggestions = data.get('auto_approve_suggestions') === 'on';
 		const aiAccess = data.get('ai_access') === 'on';
 		// #503 — "AI can make changes" needs read. With read off the checkbox is
 		// disabled and not submitted, so leave the stored ai_write alone.
@@ -70,7 +69,6 @@ export const actions: Actions = {
 				end_date: endDate ? endDate + ' 00:00:00.000Z' : '',
 				timezone,
 				location_summary: locationSummary,
-				auto_approve_suggestions: autoApproveSuggestions,
 				ai_access: aiAccess,
 				...aiWrite
 			});

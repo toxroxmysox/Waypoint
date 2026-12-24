@@ -1,18 +1,14 @@
 // #503 / ADR-0025 §4 — the preview card: one card per planned change, changed
-// fields old → new, the real outcome, and any cascade first as its own card.
+// fields old → new, and any cascade first as its own card.
 // Shown in the app's words: times as 9:40 am, days as Mon 3 Nov, members and
 // phases by name. Scrubbed like every other output (no emails, no file URLs).
 import type { ItemType, Trip } from '$lib/types';
 import { formatCalendarDate } from '$lib/shell/format';
 import { EMOJI, scrub, type Card } from '../present';
 import { WRITABLE, allowedValues } from './registry';
-import type { Cascade, Outcome, PlannedChange } from './types';
+import type { Cascade, PlannedChange } from './types';
 
-export const OUTCOME_TEXT: Record<Outcome, string> = {
-	saved: 'Saved',
-	suggested: 'Sent to the owners as a suggestion',
-	idea: 'Added as an idea'
-};
+export const SAVED = 'Saved';
 
 const COLLECTION_EMOJI: Record<string, string> = {
 	trips: '🧳',
@@ -28,7 +24,6 @@ const COLLECTION_EMOJI: Record<string, string> = {
 	votes: '🗳️',
 	goal_votes: '🗳️',
 	scenario_votes: '🗳️',
-	suggestion_votes: '🗳️',
 	trip_goals: '🎯',
 	scenarios: '💡',
 	scenario_points: '💬',
@@ -42,7 +37,7 @@ export interface Labels {
 	members?: Map<string, string>;
 	phases?: Map<string, string>;
 	days?: Map<string, string>;
-	/** #520 — titles of the items, lists, goals, scenarios and suggestions a change points at. */
+	/** #520 — titles of the items, lists, goals and scenarios a change points at. */
 	records?: Map<string, string>;
 }
 
@@ -56,8 +51,7 @@ export const RECORD_FIELDS: Record<string, { collection: string; unknown: string
 	checklist: { collection: 'checklists', unknown: 'a list' },
 	goal: { collection: 'trip_goals', unknown: 'a goal' },
 	scenario: { collection: 'scenarios', unknown: 'a scenario' },
-	fork_of: { collection: 'scenarios', unknown: 'a scenario' },
-	suggestion: { collection: 'suggestions', unknown: 'a suggestion' }
+	fork_of: { collection: 'scenarios', unknown: 'a scenario' }
 };
 
 const usd = (n: unknown) => {
@@ -178,11 +172,6 @@ function show(
 	return String(v).replace(/<[^>]+>/g, '');
 }
 
-/** One outcome line for the whole proposal, distinct outcomes joined. */
-export function outcomeLine(changes: PlannedChange[]): string {
-	return [...new Set(changes.map((c) => OUTCOME_TEXT[c.outcome]))].join(' · ');
-}
-
 function cascadeCard(c: Cascade): Card {
 	const lines: string[] = [];
 	if (c.tripAfter) lines.push(`Trip: ${rangeText(c.tripBefore)} becomes ${rangeText(c.tripAfter)}`);
@@ -239,10 +228,10 @@ export function previewCards(
 					? EMOJI[type]
 					: (COLLECTION_EMOJI[ch.collection] ?? '✏️'),
 			title: ch.collection === 'trips' ? trip.title : ch.title,
-			tag: ch.action === 'create' ? (ch.via === 'suggestion' ? 'suggestion' : 'new') : 'edit',
+			tag: ch.action === 'create' ? 'new' : 'edit',
 			lines: [
 				...rows.map((r) => (r.from ? `${r.field}: ${r.from} → ${r.to}` : `${r.field}: ${r.to}`)),
-				OUTCOME_TEXT[ch.outcome]
+				SAVED
 			],
 			changes: rows
 		});

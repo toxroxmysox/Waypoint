@@ -7,20 +7,15 @@ export type WriteOp =
 	| { action: 'create'; collection: string; ref?: string; data: Record<string, unknown> }
 	| { action: 'update'; collection: string; id: string; data: Record<string, unknown> };
 
-/** Saved / Sent to the owners as a suggestion / Added as an idea. */
-export type Outcome = 'saved' | 'suggested' | 'idea';
-
 export interface PlannedChange {
 	action: 'create' | 'update';
 	collection: string;
 	/** Update target, or a pre-generated 15-char PB id for a create. */
 	id: string;
-	via: 'record' | 'suggestion';
 	/** Only the touched fields; null for a create. */
 	before: Record<string, unknown> | null;
 	/** Normalised values that will be written. */
 	after: Record<string, unknown>;
-	outcome: Outcome;
 	/** Record title/name for the card. */
 	title: string;
 }
@@ -50,4 +45,9 @@ export interface Proposal {
 	committing?: boolean;
 }
 
-export type CommittedChange = PlannedChange & { committed: boolean; suggestionId?: string };
+/** `via` and `suggestionId` are only on rows written while travelers' adds were suggestions (ADR-0029). */
+export type CommittedChange = PlannedChange & {
+	committed: boolean;
+	via?: 'record' | 'suggestion';
+	suggestionId?: string;
+};

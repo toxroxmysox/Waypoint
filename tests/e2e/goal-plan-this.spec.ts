@@ -9,9 +9,7 @@ import { E2E_BASE } from './e2e-env';
 //   - The new item links back to the originating goal (goal-side `items` relation).
 //
 // The rules-fixture seeds one goal titled "Test Goal" (authored by the traveler)
-// and returns its id as `goalId`. We drive the OWNER (direct-create path — a
-// traveler would reroute through suggestions) so the created item exists
-// immediately and the goal-side link is assertable via ground truth.
+// and returns its id as `goalId`. We drive the OWNER.
 //
 // Dual-tree scar (cerebrum): the item-form title input has a duplicate id across
 // the responsive trees, so target the visible subtree via input[name=...]:visible.

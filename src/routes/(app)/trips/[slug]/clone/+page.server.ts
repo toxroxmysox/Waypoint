@@ -83,7 +83,6 @@ export const actions: Actions = {
 				timezone: sourceTripRecord['timezone'] || 'UTC',
 				location_summary: '',
 				countries: [],
-				auto_approve_suggestions: sourceTripRecord['auto_approve_suggestions'] ?? true,
 				archive_enabled: false,
 				archive_publish_after_days: 7,
 				archived: false

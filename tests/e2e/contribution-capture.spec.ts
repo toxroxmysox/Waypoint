@@ -9,14 +9,12 @@ import { E2E_BASE } from './e2e-env';
 //   - "Add an idea" requires title + phase + type → an unplanned (parking-lot)
 //     contribution; "Plan it for a day" routes to the existing flow.
 //   - The word "ideas" surfaces on the Overview.
-//   - Submit redirects to the phase where the contribution lives + the correct
-//     toast for auto-approve on/off.
+//   - Submit redirects to the phase where the idea lives + an "Added to" toast.
+//   - #608 / ADR-0029: a traveler's idea and dated item appear at once.
 //   - Works one-handed at 375px (visual-verify left to the PM; this asserts the
 //     flow + no horizontal overflow on the sheet).
 //
-// The rules-fixture trip has auto_approve_suggestions = false, so an owner's idea
-// auto-approves (privileged) while a traveler's would queue. Dual-tree scar:
-// scope to the visible subtree.
+// Dual-tree scar: scope to the visible subtree.
 
 const BASE = E2E_BASE;
 const PB_BASE = process.env.PUBLIC_PB_URL ?? 'http://127.0.0.1:8090';
@@ -130,7 +128,7 @@ test.describe('#252 easy capture — idea/plan fork sheet', () => {
 		}
 	});
 
-	test('"Add an idea" requires title + phase + type → unplanned contribution; owner submit auto-approves, redirects to the phase + toast', async ({
+	test('"Add an idea" requires title + phase + type → unplanned item; redirects to the phase + toast', async ({
 		browser
 	}) => {
 		const ideaTitle = `Captured idea ${Date.now()}`;
@@ -167,7 +165,7 @@ test.describe('#252 easy capture — idea/plan fork sheet', () => {
 				.first()
 				.click();
 
-			// Redirects to the phase (owner auto-approve → "Added to <Phase>").
+			// Redirects to the phase ("Added to <Phase>").
 			await owner.page.waitForURL(new RegExp(`/trips/${FIXTURE_SLUG}/phases/${ids.phaseId}`), {
 				timeout: 10000
 			});
@@ -178,7 +176,7 @@ test.describe('#252 easy capture — idea/plan fork sheet', () => {
 					.first()
 			).toBeVisible({ timeout: 10000 });
 
-			// The idea now lives in this phase's parking lot as a real (auto-approved)
+			// The idea now lives in this phase's parking lot as an
 			// unplanned item — a linked card with the title.
 			await expect(
 				owner.page
@@ -207,11 +205,15 @@ test.describe('#252 easy capture — idea/plan fork sheet', () => {
 		expect(items.items[0].phase).toBe(ids.phaseId);
 	});
 
-	test('traveler "Add an idea" queues for review → "Sent for review — pending in <Phase>"', async ({
-		browser
-	}) => {
+	test('a traveler adds an idea and a dated item, and both show', async ({ browser }) => {
 		const ideaTitle = `Traveler captured ${Date.now()}`;
+		const datedTitle = `Traveler dated ${Date.now()}`;
 		const traveler = await devLogin(browser, EMAILS.traveler);
+		const shown = (title: string) =>
+			traveler.page
+				.getByRole('link', { name: new RegExp(title, 'i') })
+				.filter({ visible: true })
+				.first();
 		try {
 			await traveler.page.goto(`${BASE}/trips/${FIXTURE_SLUG}/phases/${ids.phaseId}`, {
 				waitUntil: 'networkidle'
@@ -236,17 +238,27 @@ test.describe('#252 easy capture — idea/plan fork sheet', () => {
 				.filter({ visible: true })
 				.first()
 				.click();
-
-			// auto_approve is OFF for a traveler → queued, the "pending" toast shows.
-			await traveler.page.waitForURL(new RegExp(`/trips/${FIXTURE_SLUG}/phases/${ids.phaseId}`), {
-				timeout: 10000
-			});
 			await expect(
 				traveler.page
-					.getByText(/sent for review.*pending in/i)
+					.getByText(/added to/i)
 					.filter({ visible: true })
 					.first()
 			).toBeVisible({ timeout: 10000 });
+			await expect(shown(ideaTitle)).toBeVisible({ timeout: 10000 });
+
+			await traveler.page.goto(`${BASE}/trips/${FIXTURE_SLUG}/items/new?day=${ids.dayId}`, {
+				waitUntil: 'networkidle'
+			});
+			await traveler.page.locator('input[name="title"]:visible').fill(datedTitle);
+			await traveler.page
+				.getByRole('button', { name: /create item/i })
+				.filter({ visible: true })
+				.first()
+				.click();
+			await traveler.page.waitForURL(new RegExp(`/trips/${FIXTURE_SLUG}/days/${ids.dayId}`), {
+				timeout: 10000
+			});
+			await expect(shown(datedTitle)).toBeVisible({ timeout: 10000 });
 		} finally {
 			await traveler.ctx.close();
 		}

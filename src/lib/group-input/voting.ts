@@ -3,7 +3,7 @@ import type { Vote, VoteValue } from './types';
 export type { VoteValue };
 
 // Target-agnostic vote shape (ADR-0004/0009): item `Vote`, `GoalVote`, and
-// `SuggestionVote` all satisfy it. Scoring + avatar-stack display operate on this
+// all satisfy it. Scoring + avatar-stack display operate on this
 // alone, so the same logic serves every votable target without branching.
 export interface DisplayVote {
 	id: string;
@@ -27,7 +27,7 @@ export function scoreVotes(votes: Pick<Vote, 'value'>[]): number {
 }
 
 /** Bucket votes by option for avatar-stack display. Every option key is always
- *  present. Generic over the concrete vote type so item/goal/suggestion votes all
+ *  present. Generic over the concrete vote type so item/goal votes all
  *  flow through unchanged (preserves the input element type). */
 export function groupVotesByOption<T extends Pick<DisplayVote, 'value'>>(
 	votes: T[]
@@ -40,7 +40,7 @@ export function groupVotesByOption<T extends Pick<DisplayVote, 'value'>>(
 }
 
 /** Per-option vote COUNTS (every option key present, 0 when none) plus the total.
- *  For the Inbox tally (#251): an owner reviewing a queue wants the breakdown of
+ *  For a tally (#251): the breakdown of
  *  who-felt-what, not the (still-never-numeric) weighted score. Display-only. */
 export function tallyVotes<T extends Pick<DisplayVote, 'value'>>(
 	votes: T[]
@@ -69,7 +69,7 @@ export function sortByVoteScore<T extends { id: string; sort_order: number }>(
 // ---------------------------------------------------------------------------
 // #425 — tap-to-vote pills (card system D3). Pure model behind VotePills.svelte:
 // all four pills always, per-sentiment counts, my own pill marked, voter names
-// for the desktop tooltip. Target-agnostic (item / suggestion votes).
+// for the desktop tooltip. Target-agnostic (item votes).
 // ---------------------------------------------------------------------------
 
 /** UI label per sentiment. The id stays `dislike`; it surfaces as "Pass". */

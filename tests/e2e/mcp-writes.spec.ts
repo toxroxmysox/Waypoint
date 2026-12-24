@@ -309,7 +309,7 @@ test.describe('commit_changes', () => {
 		).toBe('River cruise');
 	});
 
-	test('a traveler adding an item sends it to the owners as a suggestion', async () => {
+	test('a traveler adding an item saves it, credited to them', async () => {
 		const title = `Cooking class ${seed.suffix}`;
 		const p = await propose('traveler', seed.trips.current, 'add the cooking class tomorrow', [
 			{
@@ -319,22 +319,19 @@ test.describe('commit_changes', () => {
 			}
 		]);
 		expect(p.isError, p.text).toBeFalsy();
-		expect(p.structured.proposal.outcome).toBe('Sent to the owners as a suggestion');
+		expect(p.structured.proposal.outcome).toBe('Saved');
 		const r = await commit('traveler', p.structured.proposal.id);
 		expect(r.isError, r.text).toBeFalsy();
 		const owner = await pbAs(MCP_EMAILS.owner);
 		const items = (
 			await owner(
 				'GET',
-				`/api/collections/items/records?filter=${encodeURIComponent(`title = "${title}"`)}`
+				`/api/collections/items/records?expand=created_by&filter=${encodeURIComponent(`title = "${title}"`)}`
 			)
 		).json.items;
-		expect(items).toHaveLength(0);
-		const sug = await owner(
-			'GET',
-			`/api/suggestions/list?trip_id=${seed.tripIds.current}&status=pending`
-		);
-		expect(JSON.stringify(sug.json)).toContain(title);
+		expect(items).toHaveLength(1);
+		expect(items[0].status).toBe('planned');
+		expect(items[0].expand.created_by.role).toBe('traveler');
 	});
 
 	test('a trip-date shrink commits the phases the preview showed', async () => {
@@ -398,15 +395,15 @@ test.describe('revert_change', () => {
 		);
 	});
 
-	test("with no id it undoes my latest change: the traveler's pending suggestion is withdrawn", async () => {
+	test('with no id it undoes my latest change: the item the traveler added is removed', async () => {
 		const r = await callTool(tokens.traveler, 'revert_change', {});
 		expect(r.isError, r.text).toBeFalsy();
 		const owner = await pbAs(MCP_EMAILS.owner);
-		const sug = await owner(
+		const left = await owner(
 			'GET',
-			`/api/suggestions/list?trip_id=${seed.tripIds.current}&status=pending`
+			`/api/collections/items/records?filter=${encodeURIComponent(`title = "Cooking class ${seed.suffix}"`)}`
 		);
-		expect(JSON.stringify(sug.json)).not.toContain(`Cooking class ${seed.suffix}`);
+		expect(left.json.items).toHaveLength(0);
 	});
 
 	test('#520 — a field someone changed since is left alone; the rest is restored', async () => {

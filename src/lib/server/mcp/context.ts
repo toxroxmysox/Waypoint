@@ -46,7 +46,6 @@ const TRIP_FIELDS = [
 	'countries',
 	'ai_access',
 	'ai_write',
-	'auto_approve_suggestions',
 	'archived',
 	// #401 — Trip Notes.
 	'notes'

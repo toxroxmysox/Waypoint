@@ -165,6 +165,9 @@ onRecordCreate((e) => {
 	e.record.set('ai_access', true);
 	// #503 / ADR-0025 §6 — AI can make changes starts ON too.
 	e.record.set('ai_write', true);
+	// ADR-0030 — unused since #608, but the previous version reads it: false would
+	// queue every traveler's add after a rollback. Goes when the field does.
+	e.record.set('auto_approve_suggestions', true);
 	e.next();
 }, 'trips');
 

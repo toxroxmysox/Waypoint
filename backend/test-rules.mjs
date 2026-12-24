@@ -257,6 +257,14 @@ const SELF_ONLY = {
 	viewer: 'deny',
 	non_member: 'deny'
 };
+// ADR-0029 — every role that may add items.
+const ITEM_CREATE = {
+	owner: 'allow',
+	co_owner: 'allow',
+	traveler: 'allow',
+	viewer: 'deny',
+	non_member: 'deny'
+};
 // #175 — owner/co_owner only (travelers + viewers denied). Used for items and
 // phases write ops: the role gate lives in items.pb.js / phases.pb.js (the rule
 // stays at membership), resolving the caller's actual trip_members role.
@@ -362,18 +370,15 @@ const EXPECT = {
 	},
 	// items (#175):
 	//   list/view: any member sees the trip's items.
-	//   create: owner·co_owner only. Travelers *suggest* (route through
-	//           /api/suggestions/create, admin context — bypasses this gate);
-	//           viewers are read-only. items.pb.js resolves the caller's actual
-	//           membership and rejects non-owner/co_owner regardless of the
-	//           created_by the client sends.
+	//   create: any non-viewer (ADR-0029). items.pb.js resolves the caller's
+	//           actual membership; a traveler may only credit themselves.
 	//   update/delete: owner·co_owner only (items.pb.js). The fixture item is
 	//           owner-authored, so traveler/viewer attempting to edit or delete it
 	//           deny on the caller's role; owner/co_owner pass.
 	items: {
 		list: ALLOW_MEMBERS_DENY_NONMEMBER,
 		view: ALLOW_MEMBERS_DENY_NONMEMBER,
-		create: OWNER_COOWNER_ONLY,
+		create: ITEM_CREATE,
 		update: OWNER_COOWNER_ONLY,
 		delete: OWNER_COOWNER_ONLY
 	},
@@ -3359,7 +3364,7 @@ async function runTripsGateNovelCases(tokens) {
 	fixture = await setupFixture();
 	const tAuto = await pbRequest('PATCH', `/api/collections/trips/records/${fixture.tripId}`, {
 		token: tokens.traveler,
-		body: { auto_approve_suggestions: true }
+		body: { auto_approve_suggestions: false }
 	});
 	recordResult(
 		'trips',

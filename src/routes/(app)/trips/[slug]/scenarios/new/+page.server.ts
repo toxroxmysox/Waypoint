@@ -167,10 +167,7 @@ export const actions: Actions = {
 				.map((v) => v.toString())
 				.filter(Boolean);
 
-			// Core Idea quick-create: newline-separated titles → unplanned items via the
-			// shared ideas capture path (/api/suggestions/create). Auto-approved
-			// (owner/co_owner, or auto-approve trips) returns an item_id we attach; a
-			// queued traveler suggestion returns no id and simply isn't attached yet.
+			// Core Idea quick-create: newline-separated titles → ideas we attach.
 			const quickCreated: string[] = [];
 			const quickRaw = data.get('new_core_ideas')?.toString() || '';
 			for (const line of quickRaw
@@ -179,11 +176,15 @@ export const actions: Actions = {
 				.filter(Boolean)
 				.slice(0, 10)) {
 				try {
-					const res = (await locals.pb.send('/api/suggestions/create', {
-						method: 'POST',
-						body: { trip_id: trip.id, payload: { title: line.slice(0, 120), type: 'activity' } }
-					})) as { item_id?: string };
-					if (res.item_id) quickCreated.push(res.item_id);
+					const created = await locals.pb.collection('items').create<{ id: string }>({
+						trip: trip.id,
+						title: line.slice(0, 120),
+						type: 'activity',
+						status: 'unplanned',
+						sort_order: 0,
+						created_by: membership.id
+					});
+					quickCreated.push(created.id);
 				} catch {
 					// Best-effort — a failed quick-create shouldn't sink the whole pitch.
 				}

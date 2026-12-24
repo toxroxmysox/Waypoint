@@ -1,5 +1,4 @@
 import type { RecordModel } from 'pocketbase';
-import type { Item } from '../itinerary/types';
 
 export type MemberRole = 'owner' | 'co_owner' | 'traveler' | 'viewer';
 
@@ -41,24 +40,6 @@ export interface JoinToken extends RecordModel {
 	expires_at: string;
 	revoked: boolean;
 	created_by: string;
-}
-
-export type SuggestionStatus = 'pending' | 'approved' | 'rejected';
-export type SuggestionTargetType = 'new_item' | 'comment';
-
-export interface Suggestion {
-	id: string;
-	trip: string;
-	author_id: string;
-	author_name: string;
-	author_role: MemberRole;
-	target_type: SuggestionTargetType;
-	payload: Partial<Item> | null;
-	status: SuggestionStatus;
-	// #250 — the required note an owner gave when rejecting (empty otherwise).
-	review_note?: string;
-	reviewed_at: string;
-	created: string;
 }
 
 export type NotificationType =
@@ -111,20 +92,6 @@ export interface Vote {
 export interface GoalVote {
 	id: string;
 	goal: string;
-	member: string;
-	value: VoteValue;
-	created: string;
-}
-
-// #248 / ADR-0009 — a vote on a pending Suggestion (a Ghost Card). Parallels
-// `Vote`/`GoalVote` (separate collection, not polymorphic). No `trip` field —
-// trip is reachable via `suggestion`. Shares `VoteValue` + voting.ts
-// grouping/scoring with item/goal votes. On approval each row is copied onto the
-// new item's `votes` (one-time transfer, ADR-0009); a member cannot vote on a
-// suggestion they authored.
-export interface SuggestionVote {
-	id: string;
-	suggestion: string;
 	member: string;
 	value: VoteValue;
 	created: string;

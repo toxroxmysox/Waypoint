@@ -75,8 +75,8 @@ export const getTrip: ToolDef = {
 	title: 'Trip overview',
 	description:
 		'A trip at a glance: its phases (places and dates), where the group sleeps each night, members by name and role, ' +
-		'goals with their status, scenarios (dateless trips), unplaced ideas, and suggestions awaiting review, with vote counts. ' +
-		"Goals, scenarios and suggestions carry their id and the user's own vote as your_vote {id, value}: " +
+		'goals with their status, scenarios (dateless trips), unplaced ideas, with vote counts. ' +
+		"Goals and scenarios carry their id and the user's own vote as your_vote {id, value}: " +
 		'to change that vote, update that vote id.',
 	inputSchema: { trip: z.string().describe('Trip slug, or part of its title') },
 	async run(ctx, { trip: ref }: { trip: string }) {
@@ -86,80 +86,53 @@ export const getTrip: ToolDef = {
 		const dateless = !trip.start_date;
 		const byTrip = (f: string) => ctx.pb.filter(`${f} = {:t}`, { t: trip.id });
 		const voteFields = (f: string) => ({ fields: `id,member,value,${f}`, requestKey: null });
-		const [
-			phases,
-			days,
-			items,
-			members,
-			goals,
-			votes,
-			goalVotes,
-			scenarios,
-			scenarioVotes,
-			suggestions,
-			suggestionVotes
-		] = await Promise.all([
-			ctx.pb.collection('phases').getFullList<Phase>({
-				filter: ctx.pb.filter('trip = {:t}', { t: trip.id }),
-				fields: 'id,name,location,country_code,start_date,end_date,order,notes',
-				sort: 'order',
-				requestKey: null
-			}),
-			loadTripDays(ctx, trip),
-			loadTripItems(ctx, trip),
-			loadMembers(ctx, trip.id),
-			ctx.pb.collection('trip_goals').getFullList<TripGoal>({
-				filter: ctx.pb.filter('trip = {:t}', { t: trip.id }),
-				fields: 'id,title,description,manual_status,items,sort_order',
-				sort: 'sort_order',
-				requestKey: null
-			}),
-			ctx.pb.collection('votes').getFullList<Vote>({
-				filter: ctx.pb.filter('trip = {:t}', { t: trip.id }),
-				fields: 'id,item,value',
-				requestKey: null
-			}),
-			ctx.pb.collection('goal_votes').getFullList<VoteRow & { goal: string }>({
-				filter: byTrip('goal.trip'),
-				...voteFields('goal')
-			}),
-			// Scenarios are only voted on while the trip has no dates.
-			dateless
-				? ctx.pb.collection('scenarios').getFullList<Scenario>({
-						filter: `${byTrip('trip')} && status = "candidate"`,
-						fields: 'id,title,pitch,date_start,date_end,budget_per_person',
-						sort: 'created',
-						requestKey: null
-					})
-				: [],
-			dateless
-				? ctx.pb.collection('scenario_votes').getFullList<VoteRow & { scenario: string }>({
-						filter: byTrip('scenario.trip'),
-						...voteFields('scenario')
-					})
-				: [],
-			ctx.pb
-				.collection('suggestions')
-				.getFullList<{ id: string; author: string; payload: { title?: string } | null }>({
-					filter: `${byTrip('trip')} && status = "pending" && target_type = "new_item"`,
-					fields: 'id,author,payload',
-					sort: 'created',
+		const [phases, days, items, members, goals, votes, goalVotes, scenarios, scenarioVotes] =
+			await Promise.all([
+				ctx.pb.collection('phases').getFullList<Phase>({
+					filter: ctx.pb.filter('trip = {:t}', { t: trip.id }),
+					fields: 'id,name,location,country_code,start_date,end_date,order,notes',
+					sort: 'order',
 					requestKey: null
 				}),
-			ctx.pb.collection('suggestion_votes').getFullList<VoteRow & { suggestion: string }>({
-				filter: byTrip('suggestion.trip'),
-				...voteFields('suggestion')
-			})
-		]);
+				loadTripDays(ctx, trip),
+				loadTripItems(ctx, trip),
+				loadMembers(ctx, trip.id),
+				ctx.pb.collection('trip_goals').getFullList<TripGoal>({
+					filter: ctx.pb.filter('trip = {:t}', { t: trip.id }),
+					fields: 'id,title,description,manual_status,items,sort_order',
+					sort: 'sort_order',
+					requestKey: null
+				}),
+				ctx.pb.collection('votes').getFullList<Vote>({
+					filter: ctx.pb.filter('trip = {:t}', { t: trip.id }),
+					fields: 'id,item,value',
+					requestKey: null
+				}),
+				ctx.pb.collection('goal_votes').getFullList<VoteRow & { goal: string }>({
+					filter: byTrip('goal.trip'),
+					...voteFields('goal')
+				}),
+				// Scenarios are only voted on while the trip has no dates.
+				dateless
+					? ctx.pb.collection('scenarios').getFullList<Scenario>({
+							filter: `${byTrip('trip')} && status = "candidate"`,
+							fields: 'id,title,pitch,date_start,date_end,budget_per_person',
+							sort: 'created',
+							requestKey: null
+						})
+					: [],
+				dateless
+					? ctx.pb.collection('scenario_votes').getFullList<VoteRow & { scenario: string }>({
+							filter: byTrip('scenario.trip'),
+							...voteFields('scenario')
+						})
+					: []
+			]);
 
 		const notesCard = tripNotesCard(trip.notes);
 		const cards: Card[] = [...(notesCard ? [notesCard] : []), ...phases.map(phaseCard)];
-		// #567 — ids and your_vote of the goals, scenarios and suggestions shown.
-		const refs: Record<'goals' | 'scenarios' | 'suggestions', VotedRef[]> = {
-			goals: [],
-			scenarios: [],
-			suggestions: []
-		};
+		// #567 — ids and your_vote of the goals and scenarios shown.
+		const refs: Record<'goals' | 'scenarios', VotedRef[]> = { goals: [], scenarios: [] };
 		const add = (to: keyof typeof refs, voted: { card: Card; ref: VotedRef }) => {
 			cards.push(voted.card);
 			refs[to].push(voted.ref);
@@ -245,25 +218,6 @@ export const getTrip: ToolDef = {
 				tag: 'idea',
 				lines: [`${EMOJI[i.type] ?? ''} ${i.type}`.trim(), tallyLine(votesBy.get(i.id) ?? [])]
 			});
-		}
-
-		const name = new Map(members.map((m) => [m.id, memberName(m)]));
-		const suggestionVotesBy = bucket(suggestionVotes, (v) => v.suggestion);
-		for (const s of suggestions) {
-			add(
-				'suggestions',
-				votedCard(
-					{
-						emoji: '👻',
-						title: s.payload?.title || 'Untitled suggestion',
-						tag: 'suggestion, awaiting review',
-						lines: [`Suggested by ${name.get(s.author) ?? 'a former member'}`]
-					},
-					s.id,
-					t.memberId,
-					suggestionVotesBy.get(s.id) ?? []
-				)
-			);
 		}
 
 		return result(`${trip.title} (${ymd(trip.start_date)} → ${ymd(trip.end_date)})`, cards, {

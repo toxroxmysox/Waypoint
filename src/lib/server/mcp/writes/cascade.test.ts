@@ -31,10 +31,8 @@ const tripDates = (after: Record<string, unknown>): PlannedChange => ({
 	action: 'update',
 	collection: 'trips',
 	id: 't',
-	via: 'record',
 	before: {},
 	after,
-	outcome: 'saved',
 	title: 'Trip'
 });
 

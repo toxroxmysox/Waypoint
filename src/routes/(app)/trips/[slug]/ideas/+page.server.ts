@@ -1,6 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import type { Phase } from '$lib/types';
+import { getActiveMembership } from '$lib/server/trip-access';
 
 // #252 — the idea/plan fork sheet's "Add an idea" submit target. Action-only route:
 // it has no page of its own, so a direct GET bounces to the Overview.
@@ -11,13 +12,7 @@ export const load: PageServerLoad = async ({ params }) => {
 const IDEA_TYPES = ['activity', 'meal', 'lodging', 'transportation', 'flight', 'note'] as const;
 
 export const actions: Actions = {
-	// "Add an idea" → an unplanned, phase-REQUIRED contribution. Routed through
-	// /api/suggestions/create so the one path serves every role: a traveler queues
-	// (or auto-approves when the trip allows), an owner/co_owner auto-approves. The
-	// response status ('pending' | 'approved') decides the redirect + toast.
-	//
-	// Phase is required (#252 / #217 invariant): every idea has a phase. The picker
-	// always has ≥1 option because #217 guarantees at least one phase exists.
+	// "Add an idea" → an unplanned, phase-REQUIRED item, the same for every role that may add.
 	create: async ({ request, params, locals }) => {
 		let trip: { id: string; start_date: string };
 		try {
@@ -57,23 +52,19 @@ export const actions: Actions = {
 				return fail(400, { error: 'Pick a phase for this trip.' });
 		}
 
-		// An idea is unplanned + phase-scoped: payload names a phase, never a day.
-		// (Forming: no phase exists yet — the suggestions hook stores phase=''.)
-		const payload = phaseId ? { title, type, phase: phaseId } : { title, type };
-
-		// Post through the request-scoped PB client (locals.pb) — its baseURL and auth
-		// token are already correct for this session. A raw fetch to a hardcoded/env
-		// base broke twice over: the token came from locals.pb but the fetch targeted a
-		// DIFFERENT base (→ "Authentication required"), and in prod it routed an SSR call
-		// out through the public Cloudflare Tunnel and back (the cold-tunnel EOF class,
-		// bug-205). `send()` uses the client's own base + attaches the auth header.
-		let status = 'pending';
+		// An idea is unplanned + phase-scoped. (Forming: no phase exists yet, so
+		// phase='' until promotion.)
 		try {
-			const body = (await locals.pb.send('/api/suggestions/create', {
-				method: 'POST',
-				body: { trip_id: trip.id, payload }
-			})) as { status?: string };
-			status = body.status === 'approved' ? 'approved' : 'pending';
+			const membership = await getActiveMembership(locals.pb, trip.id, locals.user?.id);
+			await locals.pb.collection('items').create({
+				trip: trip.id,
+				phase: phaseId,
+				title,
+				type,
+				status: 'unplanned',
+				sort_order: 0,
+				created_by: membership.id
+			});
 		} catch (err: unknown) {
 			const e = err as { status?: number; response?: { message?: string }; message?: string };
 			const code = e.status && e.status >= 400 && e.status < 600 ? e.status : 500;
@@ -91,10 +82,7 @@ export const actions: Actions = {
 		// this redirect (enhance's update() applies it as a client goto; no-JS does a
 		// real 303) and the destination phase page reads + clears ?ideaToast, so the
 		// toast text lives in the query param rather than action-return state.
-		const queued = status === 'pending';
-		const toastMsg = queued
-			? `Sent for review — pending in ${phase.name}`
-			: `Added to ${phase.name}`;
+		const toastMsg = `Added to ${phase.name}`;
 		redirect(
 			303,
 			`/trips/${params.slug}/phases/${phaseId}?ideaToast=${encodeURIComponent(toastMsg)}`
