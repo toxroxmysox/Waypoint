@@ -54,9 +54,10 @@ export const WRITABLE: Record<string, WritableSpec> = {
 		updateOnly: true,
 		fields: {
 			title: 'trip name',
-			start_date: 'YYYY-MM-DD; with end_date. Changing dates re-tiles phases and adds/removes days',
+			start_date:
+				'owners only: YYYY-MM-DD; with end_date. Changing dates re-tiles phases and adds/removes days',
 			end_date: 'YYYY-MM-DD',
-			timezone: 'IANA zone, e.g. Europe/Lisbon',
+			timezone: 'owners only: IANA zone, e.g. Europe/Lisbon',
 			location_summary: 'short place summary',
 			notes: 'free-text trip notes',
 			countries: 'list of country codes',

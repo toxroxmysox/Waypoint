@@ -3287,7 +3287,12 @@ const TRIPS_GATE_OPS = [
 	'protected_traveler_autoapprove',
 	'protected_owner_archive_enabled',
 	'protected_coowner_publish_at',
-	'ordinary_traveler_title_date',
+	'ordinary_traveler_title_location',
+	// #578 — dates + timezone are organizers only.
+	'protected_traveler_start_date',
+	'protected_traveler_end_date',
+	'protected_traveler_timezone',
+	'protected_coowner_dates_timezone',
 	'reconcile_after_gate',
 	'delete_superuser',
 	// #576 — a traveler's closeout Finish may archive an ENDED trip, nothing else.
@@ -3395,23 +3400,46 @@ async function runTripsGateNovelCases(tokens) {
 		coPub.status
 	);
 
-	// 7. Traveler edits ordinary fields (title + dates) → allow (MEMBER allowance kept).
+	// 7. Traveler edits ordinary fields (title + location) → allow (MEMBER allowance kept).
 	fixture = await setupFixture();
 	const tOrdinary = await pbRequest('PATCH', `/api/collections/trips/records/${fixture.tripId}`, {
 		token: tokens.traveler,
-		body: {
-			title: 'Traveler renamed trip',
-			start_date: '2026-06-01 00:00:00.000Z',
-			end_date: '2026-06-04 00:00:00.000Z'
-		}
+		body: { title: 'Traveler renamed trip', location_summary: 'Osaka' }
 	});
 	recordResult(
 		'trips',
-		'ordinary_traveler_title_date',
+		'ordinary_traveler_title_location',
 		'traveler',
 		'allow',
 		classifyWrite(tOrdinary.status),
 		tOrdinary.status
+	);
+
+	// 7b. #578: a traveler can't move dates or the zone; a co_owner can.
+	for (const [op, body] of [
+		['protected_traveler_start_date', { start_date: '2026-05-31 00:00:00.000Z' }],
+		['protected_traveler_end_date', { end_date: '2026-06-04 00:00:00.000Z' }],
+		['protected_traveler_timezone', { timezone: 'Pacific/Auckland' }]
+	]) {
+		fixture = await setupFixture();
+		const r = await pbRequest('PATCH', `/api/collections/trips/records/${fixture.tripId}`, {
+			token: tokens.traveler,
+			body
+		});
+		recordResult('trips', op, 'traveler', 'deny', classifyWrite(r.status), r.status);
+	}
+	fixture = await setupFixture();
+	const coDates = await pbRequest('PATCH', `/api/collections/trips/records/${fixture.tripId}`, {
+		token: tokens.co_owner,
+		body: { end_date: '2026-06-04 00:00:00.000Z', timezone: 'Asia/Tokyo' }
+	});
+	recordResult(
+		'trips',
+		'protected_coowner_dates_timezone',
+		'co_owner',
+		'allow',
+		classifyWrite(coDates.status),
+		coDates.status
 	);
 
 	// 8. Day-reconcile still runs after the gate: owner extends the trip by a day,
