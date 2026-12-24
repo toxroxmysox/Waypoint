@@ -43,3 +43,7 @@ On a split, **planned** items (which have a day) re-home to the phase that now o
 - **The auto-seed (#217) changes:** the seeded sole phase is fine (one phase = whole trip, no pollution); the bug is that it _persists at whole-trip span_ after subdivision. The split logic must absorb it.
 - **Glossary updated** (`CONTEXT.md`): [[Phase]] (tiling + shared boundary + subdivided-from-one), [[Day]] (exactly one phase, or two on a travel day), new [[Travel Day]].
 - **SPEC reconciliation** rides the build slices (per the "SPEC current via PRDs, never a standalone pass" rule): `docs/SPEC.md` `phases`/`days`/`items` schema notes (§ around the `phases` collection — drop "0..n", state the tiling invariant + shared-boundary; `day.phase` "computed from date" → tiled membership) and the off-the-table/■ phase-model prose.
+
+## Amendment (2026-12-23, #541)
+
+Deleting a phase moves **everything** in it (planned items, ideas and checklists) to the adjacent phase: the previous one, or the next when the first is deleted. The database does this, for every client. This replaces #196's rule that a phase holding ideas can't be deleted. Changing trip dates already worked this way (#411). Scott; grill record `docs/plans/2026-12-23-phase-layout/grill.md`.
