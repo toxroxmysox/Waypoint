@@ -6,13 +6,13 @@
 
 **Architecture:** The day page mounts two `dndzone`s — the timeline and the parking lot — of the same drag type so items move between them. Drag is **handle-only** (the existing grip icon) via svelte-dnd-action's `dragDisabled` toggle pattern, so card taps still open detail and vertical swipes still scroll. The orchestrator component owns the two `items` arrays and translates `consider`/`finalize` events into the existing PocketBase form actions (`reorder` / `pullToPlan` / `pushToParking`). Untimed items reorder freely; timed items are pinned to their clock time (an in-timeline drop snaps back) but may be dragged _out_ to the parking lot, which strips their time.
 
-**Tech Stack:** SvelteKit (Svelte 5 runes), `svelte-dnd-action`, PocketBase, Vitest. Milestone: [#2 Phase sub-tab redesign](https://github.com/toxroxmysox/Waypoint/milestone/2). Covers **#60** (touch-drag foundation) + **#87** (eject/pull via per-phase day divider). PRD: `docs/PHASE_REDESIGN_PRD.md`.
+**Tech Stack:** SvelteKit (Svelte 5 runes), `svelte-dnd-action`, PocketBase, Vitest. Milestone: [#2 Phase sub-tab redesign](https://github.com/toxroxmysox/Waypoint/milestone/2). Covers **#60** (touch-drag foundation) + **#87** (eject/pull via per-phase day divider). PRD: `docs/archive/PHASE_REDESIGN_PRD.md`.
 
 ---
 
 ## ⚠️ EXECUTION REVISION 2026-06-11 (#60) — SUPERSEDES everything below
 
-Revised against `docs/PHASE_REDESIGN_PRD.md` + `gh issue view 60` before execution.
+Revised against `docs/archive/PHASE_REDESIGN_PRD.md` + `gh issue view 60` before execution.
 The task list below (Tasks 0–10) is kept as **reference sketch**; the authoritative
 ordered build for this session is here. Where they disagree, this wins.
 

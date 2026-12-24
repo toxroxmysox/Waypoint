@@ -208,7 +208,7 @@ Only after cutover verified **and** the rollback window elapsed.
 - [ ] `fly volumes list` → destroy any orphan.
 - [ ] Delete the **`FLY_API_TOKEN`** GitHub Actions secret; revoke the Fly token (`fly tokens list` → revoke).
 - [ ] Delete `fly.toml` from the repo (git history preserves it; a stray file invites `fly deploy`).
-- [ ] Fix stale `docs/SPEC.md:35` ("PocketBase on Fly.io free tier").
+- [ ] Fix stale `docs/archive/SPEC.md:35` ("PocketBase on Fly.io free tier").
 - [ ] Uninstall `flyctl` locally if nothing else uses it.
 - [ ] Update Obsidian `Home Server — Operations` services table + `Migrations §2` to ✅, and remove Fly from the stack.
 

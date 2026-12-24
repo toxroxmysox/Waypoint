@@ -1,7 +1,7 @@
 // Pure drag semantics for the day timeline + parking surfaces (#60).
 // `resolveDrop` is the single source of truth: the Svelte components and the
 // SvelteKit form actions are thin wrappers that call it and dispatch on `kind`.
-// See docs/PHASE_REDESIGN_PRD.md §Modules and the plan's branch table.
+// See docs/archive/PHASE_REDESIGN_PRD.md §Modules and the plan's branch table.
 
 export interface OrderedRef {
 	id: string;

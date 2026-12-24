@@ -6,7 +6,7 @@
 **Context:** Issue #271 (Ideation → When + availability, S13 grill). Grilled 2026-07-05 with
 `grill-with-docs` against `docs/CAPABILITY_MAP.md` §1, `docs/SPEC_BACKLOG.md`, ADR-0004/0009
 (vote-likes kept split), ADR-0008 (member-removal tombstones), ADR-0022 (forming lifecycle), and the
-Candidate Scenarios design (`docs/superpowers/specs/2026-07-03-scenario-building-design.md`, #337).
+Candidate Scenarios design (`docs/archive/superpowers/specs/2026-07-03-scenario-building-design.md`, #337).
 Unblocked by forming (#270), now shipped.
 
 ## Decision

@@ -3,7 +3,7 @@
 > **Label (Scott, 2026-10-09):** the gold open-loop chip reads **`To book`** everywhere (was `Needs booking`, too wide at 375px). Screen readers still hear "needs booking". The predicate is unchanged: `needsBooking()`.
 
 > Grilled: 2026-06-10. Source of truth: **the repo**. The `waypoint-card-design` handoff was validated against the code, not the other way around.
-> Companion to: `docs/PHASE_REDESIGN_PRD.md` (parking-lot/drag mechanics), `CONTEXT.md` (domain language).
+> Companion to: `docs/archive/PHASE_REDESIGN_PRD.md` (parking-lot/drag mechanics), `CONTEXT.md` (domain language).
 > Scope: a **content contract** — which real field feeds each slot on each surface, and its confirmed capture path. This is the binding field→slot reference the phase-redesign build wires against. Not a layout/visual spec (the handoff owns pixels).
 >
 > **⚠️ Partially superseded (2026-06-13, ADR-0011 / #210 Item Assignment):** the "card avatars = votes only, never assignees" rule is **reversed**. Item-card avatars now denote **assignees** (`assigned_to`, when trip >1 member); **votes move to an icon + count pill** on cards (the who-voted-what avatar stacks remain on item **detail**). Affected below: decision **#5**, the timeline card **Reactor avatars** row, and the **parking-lot card** line.

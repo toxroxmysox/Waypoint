@@ -3,7 +3,7 @@
 **Status:** Accepted (ratified by Scott, 2026-06-22)
 **Date:** 2026-06-21 (drafted) · 2026-06-22 (ratified)
 **Deciders:** Scott
-**Context:** `docs/CAPABILITY_MAP_REVIEW_2.html` (council pass-2 opportunity horizon, 2026-06-21) → `docs/CAPABILITY_MAP.md` §1.92 Pass-2 note → `docs/BUILD_PLAN.md` S3 (#264). The council floated a cluster of **AI _assist_ surfaces** — sentiment summary, packing-list draft, booking-extraction-from-email, conflict surfacing, "when's our flight", expense categorization — and asked for a posture ADR before any of them ships. Without a posture, the keystone questions — what AI is allowed to _do_, who turns it on, and where it runs — get decided implicitly by whoever ships the first surface, over the most PII-dense data Waypoint holds (faces per ADR-0007, member emails, finances). This ADR is a **posture**, not an implementation: it draws the assist-vs-generate line and the control model. It builds **no AI**, and it deliberately **does not pick a model or runtime** — that is left to a future grill.
+**Context:** `docs/archive/CAPABILITY_MAP_REVIEW_2.html` (council pass-2 opportunity horizon, 2026-06-21) → `docs/CAPABILITY_MAP.md` §1.92 Pass-2 note → `docs/archive/BUILD_PLAN.md` S3 (#264). The council floated a cluster of **AI _assist_ surfaces** — sentiment summary, packing-list draft, booking-extraction-from-email, conflict surfacing, "when's our flight", expense categorization — and asked for a posture ADR before any of them ships. Without a posture, the keystone questions — what AI is allowed to _do_, who turns it on, and where it runs — get decided implicitly by whoever ships the first surface, over the most PII-dense data Waypoint holds (faces per ADR-0007, member emails, finances). This ADR is a **posture**, not an implementation: it draws the assist-vs-generate line and the control model. It builds **no AI**, and it deliberately **does not pick a model or runtime** — that is left to a future grill.
 
 ## Decision
 
@@ -36,7 +36,7 @@ _(No collection/field exists yet — the concrete data shape of the per-trip set
 
 This ADR **does not decide where the model runs.** Local/self-hosted vs hosted/proprietary API is **deferred to a future grill**, decided when a concrete surface is on the table and the trade-off is real.
 
-Inputs that grill must weigh (recorded here, not pre-decided): the data is the most sensitive Waypoint holds (faces, emails, finances); Waypoint's standing **open-source-first / privacy-preserving** posture (`CLAUDE.md`, `docs/SPEC.md` §2) is a strong prior toward local; against that, surface quality and operational cost. **No default runtime is set by this ADR** — so no surface may assume one. Whatever is chosen is justified in that surface's own issue/ADR, with the PII it would expose named explicitly.
+Inputs that grill must weigh (recorded here, not pre-decided): the data is the most sensitive Waypoint holds (faces, emails, finances); Waypoint's standing **open-source-first / privacy-preserving** posture (`CLAUDE.md`, `docs/archive/SPEC.md` §2) is a strong prior toward local; against that, surface quality and operational cost. **No default runtime is set by this ADR** — so no surface may assume one. Whatever is chosen is justified in that surface's own issue/ADR, with the PII it would expose named explicitly.
 
 ### 4. The connector and its guardrails
 

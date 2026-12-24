@@ -1,7 +1,7 @@
 # Waypoint redeploy runbook — steady-state (main → basecamp)
 
 The **repeatable** procedure for shipping a new `main` to the live basecamp container.
-For the one-time Fly.io→NAS migration see `docs/NAS_MIGRATION_RUNBOOK.md` (historical).
+For the one-time Fly.io→NAS migration see `docs/archive/NAS_MIGRATION_RUNBOOK.md` (historical).
 Shared infra facts (SSH, layout, Caddy, backups) are canonical in `homeserver-stacks/BASECAMP.md`.
 
 ## The script (#610, ADR-0030)

@@ -16,7 +16,7 @@ Personal project. Live at [app.vandenwarsen.com](https://app.vandenwarsen.com), 
 | Tests    | Vitest (logic), Playwright (critical-path E2E), PB harnesses |
 | Hosting  | Docker on a home server, behind a Cloudflare Tunnel          |
 
-Full specification: [`docs/SPEC.md`](docs/SPEC.md). Architecture decisions: [`docs/adr/`](docs/adr/).
+Terms: [`CONTEXT.md`](CONTEXT.md). Decisions: [`docs/adr/`](docs/adr/). What exists: [`docs/CAPABILITY_MAP.md`](docs/CAPABILITY_MAP.md).
 
 ---
 
@@ -72,7 +72,7 @@ bash scripts/backend-harnesses.sh   # every PB harness, each on a fresh PB
 
 The PocketBase harnesses (`backend/test-*.mjs`) drive a live server over REST and cover collection rules, membership lifecycle, invites, comments and traveler adds, and money. **They are not order-independent** — `test-members` makes the non-member fixture user a real co-traveler, which then legitimately flips a `users` cross-read cell in `test-rules`. `scripts/backend-harnesses.sh` gives each one a freshly-migrated database, which is why it exists.
 
-`pnpm lint` is currently red on main (prettier formatting plus eslint rules that were never scoped to the goja hooks in `backend/pb_hooks/`). CI reports it without blocking.
+`pnpm lint` is a blocking check in CI, like `pnpm check`, the unit tests and the harnesses. Playwright only reports.
 
 ### Visual verification
 
@@ -96,7 +96,7 @@ backend/pb_hooks/   PocketBase goja hooks (*.pb.js)
 backend/pb_migrations/  schema — append-only, never edited or deleted
 backend/test-*.mjs  REST harnesses run against a live PB
 scripts/            maintenance + verification tooling
-docs/               SPEC, PRDs, ADRs, runbooks
+docs/               ADRs, plans, runbooks, design docs; archive/ is history
 ```
 
 ### Working on the backend

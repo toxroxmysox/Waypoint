@@ -14,9 +14,9 @@
 
 Current state (audited):
 
-- `timeToDatetime(time)` ([src/lib/shell/format.ts:15](../../../src/lib/shell/format.ts)) returns `"1970-01-01 ${time}:00.000Z"` — **the date is hard-coded to 1970**. The owning day lives only in the `day` relation.
+- `timeToDatetime(time)` ([src/lib/shell/format.ts:15](../../../../src/lib/shell/format.ts)) returns `"1970-01-01 ${time}:00.000Z"` — **the date is hard-coded to 1970**. The owning day lives only in the `day` relation.
 - The "now" logic compares those against a real instant:
-  - [src/lib/trip-mode/now-state.ts](../../../src/lib/trip-mode/now-state.ts) `findCurrentItem`: `now >= start && now < end` → `2026… >= 1970… && 2026… < 1970…` → **always false**.
+  - [src/lib/trip-mode/now-state.ts](../../../../src/lib/trip-mode/now-state.ts) `findCurrentItem`: `now >= start && now < end` → `2026… >= 1970… && 2026… < 1970…` → **always false**.
   - `findNextTimedItem`: `start > now` → `1970… > 2026…` → **always false**.
 - Net effect: the Now view can never reach `mid-event`/`between-things`; it always falls through to `day-wrapped`. Unit tests pass because their fixtures use full real datetimes, not the 1970-pinned production format.
 
@@ -568,4 +568,4 @@ Open a PR referencing #40. In the description, call out the **headline fix**: it
 
 - **Spec coverage:** Schema (timezone fields already exist — verified, no migration needed) ✓; time interpretation (Tasks 1,3,4,5) ✓; time display (Task 6) ✓; time input/storage (Task 2) ✓; trip-mode now/today (Tasks 3,4) ✓; trip-creation timezone capture (already present via `Intl…resolvedOptions().timeZone`, fallback handled by `tripTz`) ✓.
 - **Type consistency:** `tripNow(tz, now?)`, `tripToday(tz, now?)`, `tripTz(trip)`, `combineDateTime(dayDate, time)` — names used identically across all tasks.
-- **No migration:** `trips.timezone`, `items.start_tz`, `items.end_tz` already exist ([0002_trips.js](../../../backend/pb_migrations/0002_trips.js), [0006_items.js](../../../backend/pb_migrations/0006_items.js)). Existing rows keep 1970-dated times until edited; acceptable (no historical "now" logic runs on past trips). If a backfill is wanted, add an append-only migration in a follow-up — not required here.
+- **No migration:** `trips.timezone`, `items.start_tz`, `items.end_tz` already exist ([0002_trips.js](../../../../backend/pb_migrations/0002_trips.js), [0006_items.js](../../../../backend/pb_migrations/0006_items.js)). Existing rows keep 1970-dated times until edited; acceptable (no historical "now" logic runs on past trips). If a backfill is wanted, add an append-only migration in a follow-up — not required here.

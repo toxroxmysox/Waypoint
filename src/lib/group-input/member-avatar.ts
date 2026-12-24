@@ -19,7 +19,7 @@ export type MemberWithAvatar = TripMember & { avatarUrl?: string };
  * avatar — `Avatar.svelte` then renders its initials fallback. Loaders that
  * display members must query with `expand: 'user'` for this to resolve.
  *
- * Shared read path for #59 (PRD docs/AVATARS_PRD.md); the broad fan-out into
+ * Shared read path for #59 (PRD docs/archive/AVATARS_PRD.md); the broad fan-out into
  * vote stacks / assignees / goals / comments is #106.
  */
 export function memberAvatarUrl(pb: PocketBase, member: MemberWithUser): string {

@@ -3,7 +3,7 @@
 **Status:** Accepted
 **Date:** 2026-06-13
 **Deciders:** Scott
-**Context:** `docs/ITEM_ASSIGNMENT_PRD.md` (Item Assignment, issue #210); audit #116 (WP-A-017). `CARD_CONTENT_SPEC.md` (grilled 2026-06-10) fixed the item card's avatars to a single meaning — **reactors/voters** ("Card avatars stay votes-only … never assignees — _one avatar meaning per card_"), with assignees (`assigned_to`) rendered **detail-only**. The Item Assignment work needs "who's doing this item" legible on the card itself (the day view's whole job), and chose [[Assignment]] (`assigned_to`) as the primitive.
+**Context:** `docs/archive/ITEM_ASSIGNMENT_PRD.md` (Item Assignment, issue #210); audit #116 (WP-A-017). `CARD_CONTENT_SPEC.md` (grilled 2026-06-10) fixed the item card's avatars to a single meaning — **reactors/voters** ("Card avatars stay votes-only … never assignees — _one avatar meaning per card_"), with assignees (`assigned_to`) rendered **detail-only**. The Item Assignment work needs "who's doing this item" legible on the card itself (the day view's whole job), and chose [[Assignment]] (`assigned_to`) as the primitive.
 
 ## Decision
 

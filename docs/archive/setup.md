@@ -215,13 +215,13 @@ Set up a remote (GitHub, your choice public/private) and push.
 
 ## 11. M1 starting points
 
-- Create first migration in `backend/pb_migrations/` for the `users`, `trips`, `trip_members`, `phases`, `days`, `items` collections per docs/SPEC.md §4
+- Create first migration in `backend/pb_migrations/` for the `users`, `trips`, `trip_members`, `phases`, `days`, `items` collections per docs/archive/SPEC.md §4
 - Build PocketBase client wrapper at `src/lib/pb.ts`
 - Build auth flow (`/login` route + email/code form)
 - Build trips list (`/` route)
 - Build trip detail (`/trips/[slug]` route)
 
-Refer to `docs/SPEC.md` §6 M1 for the full feature checklist and acceptance criteria.
+Refer to `docs/archive/SPEC.md` §6 M1 for the full feature checklist and acceptance criteria.
 
 ---
 
