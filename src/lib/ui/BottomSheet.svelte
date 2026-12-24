@@ -513,7 +513,7 @@
 
 {#if open}
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
-	<div class="fixed inset-0 z-modal flex items-end justify-center">
+	<div class="fixed inset-0 z-modal flex items-end justify-center pr-[var(--edge-right)]">
 		<!--
 			#373 — `touch-action: none` is what stops a touch-drag ON THE BACKDROP
 			from scrolling the page behind it. The body lock handles the rest; this

@@ -17,4 +17,5 @@ Pitfalls that pass `pnpm check`.
 - `pattern="[0-9]{6}"` breaks in Svelte (`{6}` is code): write `pattern={'[0-9]{6}'}`.
 - Browser-facing file URLs come from `pbFileUrl()`. `pb.files.getURL()` on the server returns an internal URL, broken in production only.
 - Parallel PocketBase SDK calls on one collection cancel each other: pass `requestKey: null`.
+- Anything `fixed` to the right edge adds `var(--edge-right)`: the iPhone Duo's clock column covers the last 84px of the installed app (`tests/e2e/edge-strip.spec.ts`).
 - iOS ignores native drag-and-drop (use `svelte-dnd-action`). Check drag changes with a real finger.

@@ -424,7 +424,7 @@
 </main>
 
 {#if !isEmpty}
-	<div class="fixed right-0 bottom-20 left-0 text-center">
+	<div class="fixed right-[var(--edge-right)] bottom-20 left-0 text-center">
 		<a
 			href="/trips/import"
 			class="text-xs font-medium text-ink-muted hover:text-ink-soft active:text-ink-soft"
