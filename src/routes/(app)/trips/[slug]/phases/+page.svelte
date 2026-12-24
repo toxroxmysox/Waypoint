@@ -75,6 +75,11 @@
 	<!-- Restructuring sits below the cards. -->
 	<section class="space-y-4 border-t border-line pt-5">
 		<SectionH>Edit phases</SectionH>
-		<PhaseCalendarEditor trip={data.trip} phases={data.phases} {form} />
+		<PhaseCalendarEditor
+			trip={data.trip}
+			phases={data.phases}
+			contents={Object.fromEntries(data.cards.map((c) => [c.phase.id, c.contents]))}
+			{form}
+		/>
 	</section>
 </main>

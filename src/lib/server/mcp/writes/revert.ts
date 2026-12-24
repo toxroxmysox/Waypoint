@@ -8,7 +8,7 @@
 import type PocketBase from 'pocketbase';
 import { adminPb } from '../admin-pb';
 import { pbErrorText } from './commit';
-import { ideasLeft } from './cascade';
+import { ideasLeft, movesDates } from './cascade';
 import type { Cascade, CommittedChange } from './types';
 
 export const ALREADY_UNDONE = 'Already undone.';
@@ -83,10 +83,6 @@ async function hasOthersWork(pb: PocketBase, itemId: string): Promise<boolean> {
 
 /** #520 — mark the change undone unless every step that ran failed (a transient PB error), so a retry can still run. */
 export const revertSettled = (restored: number, failed: number) => restored > 0 || failed === 0;
-
-const touchesDates = (c: CommittedChange) =>
-	(c.collection === 'trips' && ('start_date' in c.after || 'end_date' in c.after)) ||
-	(c.collection === 'phases' && 'start_date' in c.after);
 
 /** Undo one of the user's AI Changes (their latest un-undone one without an id). */
 export async function revertChange(
@@ -171,7 +167,7 @@ export async function revertChange(
 	if (!revertSettled(restored.length, failed.length))
 		throw new Error(`Couldn't undo that, so nothing changed. Try again. (${failed.join('; ')})`);
 	skipped.push(...failed);
-	if ((row.changes as CommittedChange[] | undefined)?.some(touchesDates)) {
+	if ((row.changes as CommittedChange[] | undefined)?.some(movesDates)) {
 		// #520 — name the items the date change made ideas (rows from before 0090 have no cascade).
 		const ideas = ideasLeft((row.cascade as Cascade | null) ?? null);
 		skipped.push(

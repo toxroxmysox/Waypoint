@@ -48,7 +48,7 @@ Auth = email + 6-digit code. No passwords, no magic links, no OAuth.
 
 ## PocketBase
 
-Migrations: never delete, only append. Hooks run in isolated sandboxes — inline all helpers into callback body.
+Migrations: never delete, only append. Hooks run in isolated sandboxes: file-level helpers are invisible inside callbacks, so inline them or `require()` a CommonJS module (`phase-layout.js`) inside the callback.
 Permissions: PB rules first, server hooks for complex logic only. No realtime subscriptions.
 
 ---

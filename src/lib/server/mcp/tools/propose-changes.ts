@@ -4,7 +4,7 @@
 import { z } from 'zod';
 import { resolveTrip } from '../context';
 import { result } from '../present';
-import { cascadeFor } from '../writes/cascade';
+import { cascadeFor, movesDates } from '../writes/cascade';
 import { compileOps } from '../writes/compile';
 import { QUOTE_MAX } from '../writes/commit';
 import { assertCanWrite } from '../writes/gate';
@@ -51,11 +51,7 @@ export const proposeChanges: ToolDef = {
 		assertCanWrite(ref);
 
 		const changes = await compileOps(pbLoader(ctx.pb), ref, ops ?? [], ctx.user.id);
-		const touchesDates = changes.some(
-			(c) =>
-				(c.collection === 'trips' && ('start_date' in c.after || 'end_date' in c.after)) ||
-				(c.collection === 'phases' && 'start_date' in c.after)
-		);
+		const touchesDates = changes.some(movesDates);
 		const snapshot = touchesDates ? await loadSnapshot(ctx.pb, ref.trip) : undefined;
 		const cascade = snapshot ? cascadeFor(changes, snapshot) : null;
 		const labels = await loadLabels(ctx, ref.trip.id, snapshot, changes);

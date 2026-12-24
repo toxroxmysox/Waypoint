@@ -5,10 +5,9 @@
 //
 // IMPORTANT: PocketBase's JS hook runtime executes each callback in a pooled
 // goja runtime that does NOT have access to functions/variables defined at
-// file scope. The rebucket logic must therefore be fully inlined into every
-// callback body (same constraint trips.pb.js documents). A previous version
-// called a file-scope `rebucketDays()` helper, which threw a silently-
-// swallowed ReferenceError after e.next() — so days were never bucketed.
+// file scope. Share code by require()-ing a module inside the callback
+// (phase-layout.js, phase-store.js). A file-scope helper throws a silently-
+// swallowed ReferenceError after e.next().
 
 // ---------------------------------------------------------------------------
 // #175 — role gate. Phases are trip-structure: SPEC §4 puts them at the same
@@ -133,375 +132,96 @@ onRecordDeleteRequest((e) => {
 // Registered after the role gate, before the rebucket hooks.
 // ---------------------------------------------------------------------------
 onRecordCreateRequest((e) => {
+	const layout = require(`${__hooks}/phase-layout.js`);
+	const store = require(`${__hooks}/phase-store.js`);
 	const tripId = e.record.getString('trip');
-	let tripRec = null;
-	try {
-		tripRec = e.app.findRecordById('trips', tripId);
-	} catch (_) {}
-	const tStart = tripRec ? tripRec.getString('start_date').substring(0, 10) : '';
-	const tEnd = tripRec ? tripRec.getString('end_date').substring(0, 10) : '';
-	if (!tStart || !tEnd) {
+	const dates = store.tripDates(e.app, tripId);
+	if (!dates.start || !dates.end) {
 		e.next();
 		return;
 	}
-	const s = e.record.getString('start_date').substring(0, 10);
-	let found = [];
-	try {
-		found = e.app.findRecordsByFilter('phases', 'trip = {:t}', '', 0, 0, { t: tripId });
-	} catch (_) {}
-	const starts = [];
-	for (const p of found) starts.push(p.getString('start_date').substring(0, 10));
-	if (found.length > 0) {
-		if (s <= tStart) throw new BadRequestError('A new phase must start after the trip begins.');
-		if (s >= tEnd) throw new BadRequestError('A new phase must start before the trip ends.');
-		if (starts.indexOf(s) !== -1) throw new BadRequestError('A phase already starts on that day.');
+	const s = layout.toDay(e.record.getString('start_date'));
+	const others = store.records(e.app, tripId).map(store.plain);
+	if (others.length > 0) {
+		const err = layout.newStartError(
+			s,
+			dates.start,
+			dates.end,
+			others.map((p) => p.start)
+		);
+		if (err) throw new BadRequestError(err);
 	}
-	starts.push(s);
-	starts.sort();
-	const i = starts.indexOf(s);
-	e.record.set('end_date', (i < starts.length - 1 ? starts[i + 1] : tEnd) + ' 00:00:00.000Z');
-	e.record.set('order', i);
+	// '' stands for the record being created, which has no id yet.
+	const mine = layout
+		.tile(others.concat([{ id: '', start: s }]), dates.end)
+		.find((p) => p.id === '');
+	e.record.set('end_date', mine.end + ' 00:00:00.000Z');
+	e.record.set('order', mine.order);
 	e.next();
 }, 'phases');
 
 onRecordUpdateRequest((e) => {
+	const layout = require(`${__hooks}/phase-layout.js`);
+	const store = require(`${__hooks}/phase-store.js`);
 	const tripId = e.record.getString('trip');
-	let tripRec = null;
-	try {
-		tripRec = e.app.findRecordById('trips', tripId);
-	} catch (_) {}
-	const tStart = tripRec ? tripRec.getString('start_date').substring(0, 10) : '';
-	const tEnd = tripRec ? tripRec.getString('end_date').substring(0, 10) : '';
-	if (!tStart || !tEnd) {
+	const dates = store.tripDates(e.app, tripId);
+	if (!dates.start || !dates.end) {
 		e.next();
 		return;
 	}
-	let found = [];
-	try {
-		found = e.app.findRecordsByFilter('phases', 'trip = {:t}', '', 0, 0, { t: tripId });
-	} catch (_) {}
-	const others = [];
-	let oldStart = e.record.original().getString('start_date').substring(0, 10);
-	for (const p of found) {
-		if (p.id === e.record.id) continue;
-		others.push(p.getString('start_date').substring(0, 10));
-	}
-	others.sort();
-	const s = e.record.getString('start_date').substring(0, 10);
+	const others = store
+		.records(e.app, tripId)
+		.map(store.plain)
+		.filter((p) => p.id !== e.record.id);
+	const oldStart = layout.toDay(e.record.original().getString('start_date'));
+	const s = layout.toDay(e.record.getString('start_date'));
 	if (s !== oldStart) {
 		// Position among the CURRENT layout decides the bounds.
-		const current = others.concat([oldStart]).sort();
-		const idx = current.indexOf(oldStart);
-		if (idx === 0) {
-			if (s !== tStart)
-				throw new BadRequestError('The first phase must start when the trip begins.');
-		} else {
-			const lower = current[idx - 1];
-			const upper = idx < current.length - 1 ? current[idx + 1] : tEnd;
-			if (s <= lower || s >= upper) {
-				throw new BadRequestError('This phase must start between ' + lower + ' and ' + upper + '.');
-			}
-		}
+		const current = others.concat([{ id: e.record.id, start: oldStart }]);
+		const err = layout.moveStartError(e.record.id, s, current, dates.start, dates.end);
+		if (err) throw new BadRequestError(err);
 	}
-	const all = others.concat([s]).sort();
-	const i = all.indexOf(s);
-	e.record.set('end_date', (i < all.length - 1 ? all[i + 1] : tEnd) + ' 00:00:00.000Z');
-	e.record.set('order', i);
+	const mine = layout
+		.tile(others.concat([{ id: e.record.id, start: s }]), dates.end)
+		.find((p) => p.id === e.record.id);
+	e.record.set('end_date', mine.end + ' 00:00:00.000Z');
+	e.record.set('order', mine.order);
 	e.next();
 }, 'phases');
 
 onRecordCreateRequest((e) => {
 	e.next();
-
-	const tripId = e.record.getString('trip');
-	// #411 — retile the trip's phases (ADR-0021 boundary model) before
-	// bucketing: sort by start, the first starts at the trip start, each end is
-	// the next start (the shared travel day), the last ends at the trip end,
-	// order = position. Sibling writes use e.app.save, which fires no request
-	// hooks (no recursion), and only when something differs.
-	{
-		let tripRec = null;
-		try {
-			tripRec = e.app.findRecordById('trips', tripId);
-		} catch (_) {}
-		const tStart = tripRec ? tripRec.getString('start_date').substring(0, 10) : '';
-		const tEnd = tripRec ? tripRec.getString('end_date').substring(0, 10) : '';
-		if (tStart && tEnd) {
-			let found = [];
-			try {
-				found = e.app.findRecordsByFilter('phases', 'trip = {:t}', '', 0, 0, { t: tripId });
-			} catch (_) {}
-			const ps = [];
-			for (const p of found) ps.push(p);
-			const startOf = (p) => p.getString('start_date').substring(0, 10);
-			ps.sort((a, b) => (startOf(a) < startOf(b) ? -1 : startOf(a) > startOf(b) ? 1 : 0));
-			const starts = ps.map((p, i) => (i === 0 ? tStart : startOf(p)));
-			for (let i = 0; i < ps.length; i++) {
-				const end = i < ps.length - 1 ? starts[i + 1] : tEnd;
-				const p = ps[i];
-				if (
-					startOf(p) === starts[i] &&
-					p.getString('end_date').substring(0, 10) === end &&
-					p.getInt('order') === i
-				)
-					continue;
-				p.set('start_date', starts[i] + ' 00:00:00.000Z');
-				p.set('end_date', end + ' 00:00:00.000Z');
-				p.set('order', i);
-				e.app.save(p);
-			}
-		}
-	}
-
-	let days;
-	try {
-		days = e.app.findRecordsByFilter('days', 'trip = {:tripId}', '+date', 0, 0, { tripId: tripId });
-	} catch (_) {
-		return;
-	}
-	let phases;
-	try {
-		phases = e.app.findRecordsByFilter('phases', 'trip = {:tripId}', '+order', 0, 0, {
-			tripId: tripId
-		});
-	} catch (_) {
-		phases = [];
-	}
-	for (const day of days) {
-		const dayDate = day.getString('date').substring(0, 10);
-		const matched = [];
-		for (const phase of phases) {
-			const pStart = phase.getString('start_date');
-			const pEnd = phase.getString('end_date');
-			if (!pStart || !pEnd) continue;
-			if (dayDate >= pStart.substring(0, 10) && dayDate <= pEnd.substring(0, 10))
-				matched.push(phase.id);
-		}
-		const current = day.get('phases') || [];
-		if ([...current].sort().join(',') !== [...matched].sort().join(',')) {
-			day.set('phases', matched);
-			e.app.save(day);
-		}
-	}
+	require(`${__hooks}/phase-store.js`).relayout(e.app, e.record.getString('trip'));
 }, 'phases');
 
 onRecordUpdateRequest((e) => {
 	e.next();
-
-	const tripId = e.record.getString('trip');
-	// #411 — retile the trip's phases (ADR-0021 boundary model) before
-	// bucketing: sort by start, the first starts at the trip start, each end is
-	// the next start (the shared travel day), the last ends at the trip end,
-	// order = position. Sibling writes use e.app.save, which fires no request
-	// hooks (no recursion), and only when something differs.
-	{
-		let tripRec = null;
-		try {
-			tripRec = e.app.findRecordById('trips', tripId);
-		} catch (_) {}
-		const tStart = tripRec ? tripRec.getString('start_date').substring(0, 10) : '';
-		const tEnd = tripRec ? tripRec.getString('end_date').substring(0, 10) : '';
-		if (tStart && tEnd) {
-			let found = [];
-			try {
-				found = e.app.findRecordsByFilter('phases', 'trip = {:t}', '', 0, 0, { t: tripId });
-			} catch (_) {}
-			const ps = [];
-			for (const p of found) ps.push(p);
-			const startOf = (p) => p.getString('start_date').substring(0, 10);
-			ps.sort((a, b) => (startOf(a) < startOf(b) ? -1 : startOf(a) > startOf(b) ? 1 : 0));
-			const starts = ps.map((p, i) => (i === 0 ? tStart : startOf(p)));
-			for (let i = 0; i < ps.length; i++) {
-				const end = i < ps.length - 1 ? starts[i + 1] : tEnd;
-				const p = ps[i];
-				if (
-					startOf(p) === starts[i] &&
-					p.getString('end_date').substring(0, 10) === end &&
-					p.getInt('order') === i
-				)
-					continue;
-				p.set('start_date', starts[i] + ' 00:00:00.000Z');
-				p.set('end_date', end + ' 00:00:00.000Z');
-				p.set('order', i);
-				e.app.save(p);
-			}
-		}
-	}
-
-	let days;
-	try {
-		days = e.app.findRecordsByFilter('days', 'trip = {:tripId}', '+date', 0, 0, { tripId: tripId });
-	} catch (_) {
-		return;
-	}
-	let phases;
-	try {
-		phases = e.app.findRecordsByFilter('phases', 'trip = {:tripId}', '+order', 0, 0, {
-			tripId: tripId
-		});
-	} catch (_) {
-		phases = [];
-	}
-	for (const day of days) {
-		const dayDate = day.getString('date').substring(0, 10);
-		const matched = [];
-		for (const phase of phases) {
-			const pStart = phase.getString('start_date');
-			const pEnd = phase.getString('end_date');
-			if (!pStart || !pEnd) continue;
-			if (dayDate >= pStart.substring(0, 10) && dayDate <= pEnd.substring(0, 10))
-				matched.push(phase.id);
-		}
-		const current = day.get('phases') || [];
-		if ([...current].sort().join(',') !== [...matched].sort().join(',')) {
-			day.set('phases', matched);
-			e.app.save(day);
-		}
-	}
+	require(`${__hooks}/phase-store.js`).relayout(e.app, e.record.getString('trip'));
 }, 'phases');
 
 onRecordDeleteRequest((e) => {
 	const tripId = e.record.getString('trip');
 
-	// #217 — a trip must always have at least one phase. Block deleting the
-	// LAST remaining phase of its trip. Counted BEFORE e.next() so the throw
-	// aborts the delete (a throw after e.next() is too late — bug-114). Inlined
-	// per the goja isolated-sandbox constraint documented above.
-	let phaseCount = 0;
-	try {
-		const tripPhases = e.app.findRecordsByFilter('phases', 'trip = {:tripId}', '', 0, 0, {
-			tripId: tripId
-		});
-		phaseCount = tripPhases.length;
-	} catch (_) {
-		phaseCount = 0;
-	}
-	if (phaseCount <= 1) {
-		throw new BadRequestError(
-			'A trip must have at least one phase. Add another phase before deleting this one.'
-		);
-	}
-
-	// #196 — block-until-moved: a phase still holding unplanned ("idea") items
-	// cannot be deleted. items.phase has no cascadeDelete, so PB would clear
-	// item.phase and strand those ideas in phase-less limbo (renderable on no
-	// surface). Force the owner to re-home them first. Counted BEFORE e.next()
-	// so the throw aborts the delete (a throw after e.next() is too late —
-	// bug-114 / cerebrum). Planned items keep their day and survive a phase
-	// delete fine, so only status=unplanned blocks.
-	let orphanCount = 0;
-	try {
-		const stranded = e.app.findRecordsByFilter(
-			'items',
-			'phase = {:phaseId} && status = "unplanned"',
-			'',
-			0,
-			0,
-			{ phaseId: e.record.id }
-		);
-		orphanCount = stranded.length;
-	} catch (_) {
-		orphanCount = 0;
-	}
-	if (orphanCount > 0) {
-		throw new BadRequestError(
-			'Move ' +
-				orphanCount +
-				' idea' +
-				(orphanCount === 1 ? '' : 's') +
-				' out of this phase before deleting it.'
-		);
-	}
-
-	// #616 — checklists.phase has cascadeDelete, so move them (their tasks come
-	// along) before the delete: to the previous phase, or the next one when the
-	// first phase goes. Inlined per the goja sandbox.
-	{
-		const found = e.app.findRecordsByFilter('phases', 'trip = {:t}', '', 0, 0, { t: tripId });
-		const ps = [];
-		for (const p of found) ps.push(p);
-		const startOf = (p) => p.getString('start_date').substring(0, 10);
-		ps.sort((a, b) => (startOf(a) < startOf(b) ? -1 : startOf(a) > startOf(b) ? 1 : 0));
-		const at = ps.findIndex((p) => p.id === e.record.id);
-		const into = ps[at > 0 ? at - 1 : 1];
-		const rows = e.app.findRecordsByFilter('checklists', 'phase = {:p}', '', 0, 0, {
-			p: e.record.id
-		});
-		for (const row of rows) {
-			row.set('phase', into.id);
-			e.app.save(row);
+	// #541 — the phase's items, ideas and checklists move to the adjacent phase
+	// (checklists would cascade away with it), then it's deleted and the rest
+	// retiled, all in one transaction: if any part fails, nothing changes. Deleting
+	// a whole trip cascades without this hook, so nothing is re-homed there.
+	const originalApp = e.app;
+	e.app.runInTransaction((txApp) => {
+		e.app = txApp;
+		const layout = require(`${__hooks}/phase-layout.js`);
+		const store = require(`${__hooks}/phase-store.js`);
+		// #217 — a trip keeps at least one phase. Checked inside the transaction,
+		// so two deletes at once can't both pass.
+		const into = layout.adjacent(store.records(txApp, tripId).map(store.plain), e.record.id);
+		if (!into) {
+			throw new BadRequestError(
+				'A trip must have at least one phase. Add another phase before deleting this one.'
+			);
 		}
-	}
-
-	e.next();
-
-	// #411 — retile the trip's phases (ADR-0021 boundary model) before
-	// bucketing: sort by start, the first starts at the trip start, each end is
-	// the next start (the shared travel day), the last ends at the trip end,
-	// order = position. Sibling writes use e.app.save, which fires no request
-	// hooks (no recursion), and only when something differs.
-	{
-		let tripRec = null;
-		try {
-			tripRec = e.app.findRecordById('trips', tripId);
-		} catch (_) {}
-		const tStart = tripRec ? tripRec.getString('start_date').substring(0, 10) : '';
-		const tEnd = tripRec ? tripRec.getString('end_date').substring(0, 10) : '';
-		if (tStart && tEnd) {
-			let found = [];
-			try {
-				found = e.app.findRecordsByFilter('phases', 'trip = {:t}', '', 0, 0, { t: tripId });
-			} catch (_) {}
-			const ps = [];
-			for (const p of found) ps.push(p);
-			const startOf = (p) => p.getString('start_date').substring(0, 10);
-			ps.sort((a, b) => (startOf(a) < startOf(b) ? -1 : startOf(a) > startOf(b) ? 1 : 0));
-			const starts = ps.map((p, i) => (i === 0 ? tStart : startOf(p)));
-			for (let i = 0; i < ps.length; i++) {
-				const end = i < ps.length - 1 ? starts[i + 1] : tEnd;
-				const p = ps[i];
-				if (
-					startOf(p) === starts[i] &&
-					p.getString('end_date').substring(0, 10) === end &&
-					p.getInt('order') === i
-				)
-					continue;
-				p.set('start_date', starts[i] + ' 00:00:00.000Z');
-				p.set('end_date', end + ' 00:00:00.000Z');
-				p.set('order', i);
-				e.app.save(p);
-			}
-		}
-	}
-
-	let days;
-	try {
-		days = e.app.findRecordsByFilter('days', 'trip = {:tripId}', '+date', 0, 0, { tripId: tripId });
-	} catch (_) {
-		return;
-	}
-	let phases;
-	try {
-		phases = e.app.findRecordsByFilter('phases', 'trip = {:tripId}', '+order', 0, 0, {
-			tripId: tripId
-		});
-	} catch (_) {
-		phases = [];
-	}
-	for (const day of days) {
-		const dayDate = day.getString('date').substring(0, 10);
-		const matched = [];
-		for (const phase of phases) {
-			const pStart = phase.getString('start_date');
-			const pEnd = phase.getString('end_date');
-			if (!pStart || !pEnd) continue;
-			if (dayDate >= pStart.substring(0, 10) && dayDate <= pEnd.substring(0, 10))
-				matched.push(phase.id);
-		}
-		const current = day.get('phases') || [];
-		if ([...current].sort().join(',') !== [...matched].sort().join(',')) {
-			day.set('phases', matched);
-			e.app.save(day);
-		}
-	}
+		store.moveContents(txApp, e.record.id, into);
+		e.next();
+		store.relayout(txApp, tripId);
+	});
+	e.app = originalApp;
 }, 'phases');
