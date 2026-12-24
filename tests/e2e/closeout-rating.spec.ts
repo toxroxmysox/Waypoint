@@ -1,10 +1,17 @@
-import { test, expect, type Page } from '@playwright/test';
+import {
+	test,
+	expect,
+	request as playwrightRequest,
+	type APIRequestContext,
+	type Page
+} from '@playwright/test';
 import { E2E_BASE } from './e2e-env';
 import { EMAILS, token, pb, devLogin, seedOwnTrip } from './japan-fixture';
 
 // #576 — closeout resolve / rate form actions. Seeds via the rules-fixture API
 // (owner / traveler / viewer on a past-dated, wrap-up trip). Form actions are
-// driven with page.request.post (the browser context carries the session cookie).
+// posted with an API request context (session cookie, no browser): a Chromium
+// crash in newContext used to take the whole serial block down (#605).
 const BASE = E2E_BASE;
 
 type Seed = { tripId: string; slug: string; items: string[]; dayId: string; phaseId: string };
@@ -45,13 +52,26 @@ async function getItem(id: string) {
 }
 
 // POST a SvelteKit form action; returns the parsed action result.
-async function act(page: Page, slug: string, name: string, form: Record<string, string>) {
-	const res = await page.request.post(`${BASE}/trips/${slug}/closeout?/${name}`, {
+async function act(
+	as: APIRequestContext,
+	slug: string,
+	name: string,
+	form: Record<string, string>
+) {
+	const res = await as.post(`${BASE}/trips/${slug}/closeout?/${name}`, {
 		form,
 		headers: { 'x-sveltekit-action': 'true', origin: BASE }
 	});
 	const json = (await res.json()) as { type: string; status?: number; data?: string };
 	return { http: res.status(), type: json.type, status: json.status };
+}
+
+// A signed-in request context: the dev login sets the session cookie on it.
+async function session(email: string): Promise<APIRequestContext> {
+	const ctx = await playwrightRequest.newContext();
+	const res = await ctx.get(`${BASE}/api/dev/login?email=${encodeURIComponent(email)}`);
+	expect(res.ok(), `dev login ${email}: ${res.status()}`).toBe(true);
+	return ctx;
 }
 
 test.describe('Closeout rating actions (#576)', () => {
@@ -61,8 +81,18 @@ test.describe('Closeout rating actions (#576)', () => {
 	let s: Seed;
 	let finishSeed: Seed;
 	let closedSeed: Seed;
+	let ownerSession: APIRequestContext;
+	let traveler: APIRequestContext;
+	let viewer: APIRequestContext;
+
+	test.afterAll(async () => {
+		await Promise.all([ownerSession, traveler, viewer].map((c) => c?.dispose()));
+	});
 
 	test.beforeAll(async () => {
+		[ownerSession, traveler, viewer] = await Promise.all(
+			[EMAILS.owner, EMAILS.traveler, EMAILS.viewer].map(session)
+		);
 		s = await seed('e2e-closeout-rating-576');
 		finishSeed = await seed('e2e-closeout-finish-576');
 		closedSeed = await seed('e2e-closeout-closed-576');
@@ -72,77 +102,67 @@ test.describe('Closeout rating actions (#576)', () => {
 		});
 	});
 
-	test('traveler: ?/resolve recommend marks done + recommend', async ({ browser }) => {
-		const { page, close } = await devLogin(browser, EMAILS.traveler);
-		const r = await act(page, s.slug, 'resolve', { item_id: s.items[0], outcome: 'recommend' });
+	test('traveler: ?/resolve recommend marks done + recommend', async () => {
+		const r = await act(traveler, s.slug, 'resolve', { item_id: s.items[0], outcome: 'recommend' });
 		expect(r.type).toBe('success');
 		const item = await getItem(s.items[0]);
 		expect(item.status).toBe('done');
 		expect(item.rating).toBe('recommend');
-		await close();
 	});
 
-	test('traveler: ?/resolve didnt_do -> considered, unrated; bad outcome 400', async ({
-		browser
-	}) => {
-		const { page, close } = await devLogin(browser, EMAILS.traveler);
-		const bad = await act(page, s.slug, 'resolve', { item_id: s.items[1], outcome: 'skip' });
+	test('traveler: ?/resolve didnt_do -> considered, unrated; bad outcome 400', async () => {
+		const bad = await act(traveler, s.slug, 'resolve', { item_id: s.items[1], outcome: 'skip' });
 		expect(bad.type).toBe('failure');
 		expect(bad.status).toBe(400);
-		const r = await act(page, s.slug, 'resolve', { item_id: s.items[1], outcome: 'didnt_do' });
+		const r = await act(traveler, s.slug, 'resolve', { item_id: s.items[1], outcome: 'didnt_do' });
 		expect(r.type).toBe('success');
 		const item = await getItem(s.items[1]);
 		expect(item.status).toBe('considered');
 		expect(item.rating).toBe('');
-		await close();
 	});
 
-	test('traveler: ?/rate changes and clears a done item rating', async ({ browser }) => {
-		const { page, close } = await devLogin(browser, EMAILS.traveler);
+	test('traveler: ?/rate changes and clears a done item rating', async () => {
 		expect(
-			(await act(page, s.slug, 'rate', { item_id: s.items[0], rating: 'not_recommend' })).type
+			(await act(traveler, s.slug, 'rate', { item_id: s.items[0], rating: 'not_recommend' })).type
 		).toBe('success');
 		expect((await getItem(s.items[0])).rating).toBe('not_recommend');
-		expect((await act(page, s.slug, 'rate', { item_id: s.items[0], rating: '' })).type).toBe(
+		expect((await act(traveler, s.slug, 'rate', { item_id: s.items[0], rating: '' })).type).toBe(
 			'success'
 		);
 		expect((await getItem(s.items[0])).rating).toBe('');
-		await close();
 	});
 
-	test('?/rate refuses a non-done item and a bad rating', async ({ browser }) => {
-		const { page, close } = await devLogin(browser, EMAILS.traveler);
+	test('?/rate refuses a non-done item and a bad rating', async () => {
 		// items[1] is considered now
-		const notDone = await act(page, s.slug, 'rate', { item_id: s.items[1], rating: 'recommend' });
+		const notDone = await act(traveler, s.slug, 'rate', {
+			item_id: s.items[1],
+			rating: 'recommend'
+		});
 		expect(notDone.type).toBe('failure');
 		expect(notDone.status).toBe(400);
-		const bad = await act(page, s.slug, 'rate', { item_id: s.items[0], rating: 'meh' });
+		const bad = await act(traveler, s.slug, 'rate', { item_id: s.items[0], rating: 'meh' });
 		expect(bad.status).toBe(400);
-		await close();
 	});
 
-	test('?/rate refuses an item from another trip', async ({ browser }) => {
-		const owner = await devLogin(browser, EMAILS.owner);
+	test('?/rate refuses an item from another trip', async () => {
 		// done item on a different trip
 		const o = await token(EMAILS.owner);
 		await pb(o, 'PATCH', `/api/collections/items/records/${finishSeed.items[0]}`, {
 			status: 'done'
 		});
-		const r = await act(owner.page, s.slug, 'rate', {
+		const r = await act(ownerSession, s.slug, 'rate', {
 			item_id: finishSeed.items[0],
 			rating: 'recommend'
 		});
 		expect(r.type).toBe('failure');
 		expect((await getItem(finishSeed.items[0])).rating).toBe('');
-		await owner.close();
 	});
 
-	test('viewer POST ?/rate and ?/resolve are refused', async ({ browser }) => {
-		const { page, close } = await devLogin(browser, EMAILS.viewer);
-		const rate = await act(page, s.slug, 'rate', { item_id: s.items[2], rating: 'recommend' });
+	test('viewer POST ?/rate and ?/resolve are refused', async () => {
+		const rate = await act(viewer, s.slug, 'rate', { item_id: s.items[2], rating: 'recommend' });
 		expect(rate.type).toBe('failure');
 		expect(rate.status).toBe(403);
-		const resolve = await act(page, s.slug, 'resolve', {
+		const resolve = await act(viewer, s.slug, 'resolve', {
 			item_id: s.items[2],
 			outcome: 'recommend'
 		});
@@ -151,15 +171,13 @@ test.describe('Closeout rating actions (#576)', () => {
 		const item = await getItem(s.items[2]);
 		expect(item.status).toBe('planned');
 		expect(item.rating).toBe('');
-		await close();
 	});
 
-	test("traveler: Didn't do then addReplacement succeeds (C1)", async ({ browser }) => {
-		const { page, close } = await devLogin(browser, EMAILS.traveler);
+	test("traveler: Didn't do then addReplacement succeeds (C1)", async () => {
 		// items[2] is still planned; the walk posts Didn't do first, then + Add.
-		const dd = await act(page, s.slug, 'resolve', { item_id: s.items[2], outcome: 'didnt_do' });
+		const dd = await act(traveler, s.slug, 'resolve', { item_id: s.items[2], outcome: 'didnt_do' });
 		expect(dd.type).toBe('success');
-		const add = await act(page, s.slug, 'addReplacement', {
+		const add = await act(traveler, s.slug, 'addReplacement', {
 			trip_id: s.tripId,
 			original_item_id: s.items[2],
 			day_id: s.dayId,
@@ -178,10 +196,9 @@ test.describe('Closeout rating actions (#576)', () => {
 			)
 		).items as { status: string }[];
 		expect(found.map((i) => i.status)).toEqual(['done']);
-		await close();
 	});
 
-	test('a PB permission refusal is a 403 failure, never a 500', async ({ browser }) => {
+	test('a PB permission refusal is a 403 failure, never a 500', async () => {
 		const owner = await token(EMAILS.owner);
 		// An unplanned idea (no day): owner curation, the traveler exception refuses it.
 		const idea = await pb(owner, 'POST', '/api/collections/items/records', {
@@ -191,47 +208,41 @@ test.describe('Closeout rating actions (#576)', () => {
 			title: 'Unplanned idea',
 			status: 'unplanned'
 		});
-		const { page, close } = await devLogin(browser, EMAILS.traveler);
-		const r = await act(page, s.slug, 'resolve', {
+		const r = await act(traveler, s.slug, 'resolve', {
 			item_id: idea.id as string,
 			outcome: 'recommend'
 		});
 		expect(r.type).toBe('failure');
 		expect(r.status).toBe(403);
-		await close();
 	});
 
-	test('markDoneAll and trimEnd refuse a closed trip (T5-2)', async ({ browser }) => {
-		const { page, close } = await devLogin(browser, EMAILS.traveler);
-		const bulk = await act(page, closedSeed.slug, 'markDoneAll', { item_ids: closedSeed.items[0] });
+	test('markDoneAll and trimEnd refuse a closed trip (T5-2)', async () => {
+		const bulk = await act(traveler, closedSeed.slug, 'markDoneAll', {
+			item_ids: closedSeed.items[0]
+		});
 		expect(bulk.type).toBe('failure');
 		expect(bulk.status).toBe(400);
 		expect((await getItem(closedSeed.items[0])).status).toBe('planned');
-		const trim = await act(page, closedSeed.slug, 'trimEnd', {
+		const trim = await act(traveler, closedSeed.slug, 'trimEnd', {
 			item_id: closedSeed.items[0],
 			end_date: '2020-01-01'
 		});
 		expect(trim.type).toBe('failure');
 		expect(trim.status).toBe(400);
-		await close();
 	});
 
-	test('traveler: Finish closes the trip', async ({ browser }) => {
-		const { page, close } = await devLogin(browser, EMAILS.traveler);
-		const r = await act(page, finishSeed.slug, 'finishCloseout', {});
+	test('traveler: Finish closes the trip', async () => {
+		const r = await act(traveler, finishSeed.slug, 'finishCloseout', {});
 		expect(r.type).toBe('redirect');
 		const o = await token(EMAILS.owner);
 		const trip = await pb(o, 'GET', `/api/collections/trips/records/${finishSeed.tripId}`);
 		expect(trip.archived).toBe(true);
-		await close();
 	});
 
-	test('finishCloseout on a closed trip is refused', async ({ browser }) => {
-		const { page, close } = await devLogin(browser, EMAILS.owner);
-		const r = await act(page, closedSeed.slug, 'finishCloseout', {});
+	test('finishCloseout on a closed trip is refused', async () => {
+		const r = await act(ownerSession, closedSeed.slug, 'finishCloseout', {});
 		expect(r.type).toBe('failure');
 		expect(r.status).toBe(400);
-		await close();
 	});
 });
 

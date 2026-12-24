@@ -282,6 +282,13 @@ async function main() {
 	pbCli(['migrate', 'up', '--dir', DIR, '--migrationsDir', MIGS, '--hooksDir', `${MIGS}-nohooks`]);
 	pbCli(['superuser', 'upsert', 'admin@e2e.test', 'e2eAdminPass123', '--dir', DIR]);
 
+	// The controls' timestamps as seeded, so "never re-saved" compares across the
+	// scrub. (`updated` vs `created` can differ by 1 ms on a clean insert.)
+	await startPb('pre');
+	const before = await readAll(await adminToken());
+	stopPb();
+	await new Promise((res) => setTimeout(res, 500)); // let the port free up
+
 	// 2. Deploy: the real 0073+ land, PB boots and applies them.
 	copyRealMigrations((n) => n >= 73);
 	await startPb('run1');
@@ -349,9 +356,9 @@ async function main() {
 		const row = run1[k];
 		const sameContent = Object.entries(s.f).every(([f, v]) => row[f] === v);
 		assert(`${k}: content unchanged`, sameContent, { want: s.f, got: row });
-		assert(`${k}: never re-saved (updated == created)`, row.updated === row.created, {
-			created: row.created,
-			updated: row.updated
+		assert(`${k}: never re-saved (updated unchanged)`, row.updated === before[k].updated, {
+			before: before[k].updated,
+			after: row.updated
 		});
 	}
 

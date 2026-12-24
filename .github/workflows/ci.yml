@@ -1,8 +1,9 @@
 name: CI
 
-# Merges auto-deploy to basecamp, so this is the last gate before a change is
-# live. Only jobs that are GREEN ON MAIN today are allowed to block (#341);
-# everything else reports without failing the run. See the lint job for why.
+# Merging does NOT deploy: basecamp is redeployed by hand
+# (docs/DEPLOY_RUNBOOK.md). Only jobs that are GREEN ON MAIN are allowed to
+# fail the run (#341); Playwright still only reports (see the e2e job). `main`
+# has no branch protection (Scott, #605), so a red run blocks no merge by itself.
 #
 # Shared setup (pnpm, Node, deps, CI .env.local, optional PocketBase binary)
 # lives in .github/actions/setup.
@@ -48,14 +49,10 @@ jobs:
       - name: pnpm lint
         run: pnpm lint
 
-  # ── REPORTING ONLY ───────────────────────────────────────────────────────
   backend:
-    name: PocketBase harnesses (non-blocking)
+    name: PocketBase harnesses
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    # Non-blocking for its first outings. Promote to a gate once it has proven
-    # stable — it passed on the very first CI run, so that should be soon.
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
@@ -68,12 +65,13 @@ jobs:
       - name: Backend harnesses
         run: bash scripts/backend-harnesses.sh
 
+  # ── REPORTING ONLY ───────────────────────────────────────────────────────
   e2e:
     name: Playwright e2e (non-blocking)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     # The fiddly one: builds the app and drives an isolated PB on :8097.
-    # Reporting-only until it has a track record.
+    # Becomes blocking after 10 green runs in a row on `main` (#605).
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
@@ -87,8 +85,15 @@ jobs:
       # scripts/e2e-isolated.sh stands up a disposable PB on :8097, exports
       # PUBLIC_PB_URL before the build (it is inlined at build time), and runs
       # the suite against it.
-      - name: pnpm test:e2e:clean
-        run: pnpm test:e2e:clean
+      # Tests tagged @flaky are known-unreliable, each linked to its issue in
+      # the spec. They run on their own so they cannot fail the main run. First,
+      # so the uploaded report is the main run's.
+      - name: Unreliable tests (never blocking)
+        continue-on-error: true
+        run: bash scripts/e2e-isolated.sh --grep @flaky
+
+      - name: E2E suite
+        run: bash scripts/e2e-isolated.sh --grep-invert @flaky
 
       - name: Upload Playwright report
         if: always()
