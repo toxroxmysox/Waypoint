@@ -4,8 +4,7 @@ import { E2E_BASE, E2E_PB_BASE } from './e2e-env';
 // #428 — the Hero on Now. Seeds via PB (seed-visual-trip { now: 'hero' }: a dinner
 // that began 65 min ago and ends in 55, with place + address, booked, two codes and
 // three Going members), never by driving the UI. Owns its slug: the seed endpoint is
-// destructive per slug. AppShell renders the page twice, so every locator is
-// scoped to the visible tree.
+// destructive per slug.
 
 const BASE = E2E_BASE;
 const SLUG = `e2e-hero-${Date.now().toString(36)}`;
@@ -35,7 +34,7 @@ test.describe('Now Hero (#428)', () => {
 	});
 
 	test('shows the whole Hero: place, NOW line, codes, booked, Going names', async ({ page }) => {
-		const hero = page.locator('[data-hero]').filter({ visible: true });
+		const hero = page.locator('[data-hero]');
 		await expect(hero).toHaveCount(1);
 		await expect(hero.getByRole('heading', { name: 'Dinner at The Immigrant' })).toBeVisible();
 		await expect(hero.getByTestId('hero-place')).toContainText('1 Main St, Kohler, WI 53044');
@@ -53,23 +52,23 @@ test.describe('Now Hero (#428)', () => {
 	});
 
 	test('tapping a code copies it', async ({ page }) => {
-		const hero = page.locator('[data-hero]').filter({ visible: true });
+		const hero = page.locator('[data-hero]');
 		await hero.getByTestId('code-row').first().click();
-		await expect(page.getByText('Code copied').filter({ visible: true }).first()).toBeVisible();
+		await expect(page.getByText('Code copied').first()).toBeVisible();
 		expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('IMM-48213');
 	});
 
 	test('owner skips from the Hero ⋯: the Hero goes and the replace-it strip opens', async ({
 		page
 	}) => {
-		const hero = page.locator('[data-hero]').filter({ visible: true });
+		const hero = page.locator('[data-hero]');
 		await hero.getByRole('button', { name: 'Item actions' }).click();
 		await page.getByRole('menuitem', { name: /Skip/ }).click();
-		await page.getByRole('button', { name: 'Skip', exact: true }).filter({ visible: true }).click();
-		await expect(page.locator('[data-hero]').filter({ visible: true })).toHaveCount(0, {
+		await page.getByRole('button', { name: 'Skip', exact: true }).click();
+		await expect(page.locator('[data-hero]')).toHaveCount(0, {
 			timeout: 7000
 		});
-		await expect(page.locator('section[aria-label="Ideas for now"]:visible').first()).toBeVisible({
+		await expect(page.locator('section[aria-label="Ideas for now"]').first()).toBeVisible({
 			timeout: 7000
 		});
 	});

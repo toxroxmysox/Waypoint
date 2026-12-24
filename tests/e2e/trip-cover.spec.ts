@@ -55,27 +55,25 @@ test('upload a cover; it shows on the list and the overview', async ({ browser }
 	});
 
 	await page.goto(`${BASE}/trips/${SLUG}/settings`, { waitUntil: 'networkidle' });
-	const input = page.getByLabel(/cover photo/i).filter({ visible: true });
+	const input = page.getByLabel(/cover photo/i);
 	await input.setInputFiles({
 		name: 'hill.png',
 		mimeType: 'image/png',
 		buffer: Buffer.from(png, 'base64')
 	});
-	await expect(page.getByAltText('Chosen cover').filter({ visible: true })).toBeVisible();
-	await page.getByRole('button', { name: 'Save cover' }).filter({ visible: true }).click();
-	await expect(
-		page.getByRole('button', { name: 'Remove' }).filter({ visible: true })
-	).toBeVisible();
+	await expect(page.getByAltText('Chosen cover')).toBeVisible();
+	await page.getByRole('button', { name: 'Save cover' }).click();
+	await expect(page.getByRole('button', { name: 'Remove' })).toBeVisible();
 
 	await page.goto(`${BASE}/trips/${SLUG}`, { waitUntil: 'networkidle' });
-	const onOverview = page.getByTestId('trip-cover').filter({ visible: true }).locator('img');
+	const onOverview = page.getByTestId('trip-cover').locator('img');
 	await expect(onOverview).toBeVisible();
 	// It loads, and it was shrunk on the way up.
 	await expect.poll(() => onOverview.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(1600);
 	await page.screenshot({ path: 'test-results/587-overview.png' });
 
 	await page.goto(`${BASE}/trips`, { waitUntil: 'networkidle' });
-	const card = page.locator(`a[href="/trips/${SLUG}"]`).filter({ visible: true });
+	const card = page.locator(`a[href="/trips/${SLUG}"]`);
 	await expect(card.locator('img')).toBeVisible();
 	await page.screenshot({ path: 'test-results/587-list.png' });
 	await ctx.close();

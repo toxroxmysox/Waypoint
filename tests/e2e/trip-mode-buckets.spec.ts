@@ -3,7 +3,7 @@ import { E2E_BASE, E2E_PB_BASE } from './e2e-env';
 
 // #431 / #392 — the Now feed puts every item in exactly one place, and the free-time
 // countdown sees deadlines. Seeds via PB (seed-visual-trip { now: 'buckets' | 'deadline' }),
-// each with its own slug. AppShell renders the page twice: every locator is visible-scoped.
+// each with its own slug.
 
 const BASE = E2E_BASE;
 const STAMP = Date.now().toString(36);
@@ -26,10 +26,8 @@ async function open(page: Page, slug: string) {
 	await page.goto(`${BASE}/trips/${slug}/now`, { waitUntil: 'networkidle' });
 }
 
-const section = (page: Page, name: string) =>
-	page.getByRole('region', { name }).filter({ visible: true });
-const count = (page: Page, title: string) =>
-	page.getByText(title, { exact: true }).filter({ visible: true });
+const section = (page: Page, name: string) => page.getByRole('region', { name });
+const count = (page: Page, title: string) => page.getByText(title, { exact: true });
 
 test.describe('Now buckets (#431)', () => {
 	test.skip(!process.env.E2E_TEST_EMAIL, 'Set E2E_TEST_EMAIL to run E2E tests');
@@ -41,7 +39,7 @@ test.describe('Now buckets (#431)', () => {
 		test('a started start-only item is a Hero reading NOW · since, not vanished', async ({
 			page
 		}) => {
-			const hero = page.locator('[data-hero]').filter({ visible: true });
+			const hero = page.locator('[data-hero]');
 			await expect(hero).toHaveCount(1);
 			await expect(hero).toContainText('Lunch at Fika');
 			await expect(hero.getByTestId('hero-status')).toHaveText(/^NOW · since \d{1,2}:\d{2}[ap]$/);
@@ -81,10 +79,7 @@ test.describe('Now buckets (#431)', () => {
 				await expect(count(page, title), title).toHaveCount(1);
 			}
 			await expect(
-				page
-					.locator('[data-hero]')
-					.filter({ visible: true })
-					.getByText('Lunch at Fika', { exact: true })
+				page.locator('[data-hero]').getByText('Lunch at Fika', { exact: true })
 			).toHaveCount(1);
 		});
 	});
@@ -96,7 +91,7 @@ test.describe('Now buckets (#431)', () => {
 		test('free-time card: FREE TIME / countdown / until {deadline title}, centred, no second line', async ({
 			page
 		}) => {
-			const card = page.getByTestId('free-time').filter({ visible: true });
+			const card = page.getByTestId('free-time');
 			await expect(card).toBeVisible();
 			await expect(card).toContainText('Free time');
 			await expect(card.getByTestId('free-time-countdown')).toHaveText(/^2[345]m$/);

@@ -18,7 +18,7 @@ paths:
 ## E2E
 
 - One suite run per worktree: `E2E_SLOT` separates ports and PB data, not the build output.
-- Limit every locator to visible elements (`.filter({ visible: true })`), "not there" assertions included: pages render twice.
+- The side and context rails are CSS-hidden on narrow screens but stay in the DOM ("Add", phase names, ideas): filter a locator to visible when it can match them.
 - `.count()` does not wait, so a `test.skip` based on it can skip and look like a pass.
 - The config forces reduced motion: a transition bug needs its own context with `reducedMotion: 'no-preference'`.
 - Hunt flakes with `--retries=0`. `--repeat-each` needs `--workers=1`.

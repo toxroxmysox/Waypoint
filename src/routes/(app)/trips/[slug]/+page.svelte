@@ -151,7 +151,7 @@
 	/>
 {/if}
 
-<main class="mx-auto w-full max-w-lg flex-1 space-y-6 px-4 pt-4 pb-8 md-desktop:max-w-2xl">
+<main class="mx-auto w-full max-w-lg flex-1 space-y-6 px-4 pt-4 pb-8 wide:max-w-2xl">
 	{#if data.trip.cover_image}
 		<div class="overflow-hidden rounded-lg">
 			<CoverImage trip={data.trip} height="h-40" />

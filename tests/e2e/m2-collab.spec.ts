@@ -73,15 +73,10 @@ test.describe('M2 Collaboration', () => {
 
 		try {
 			await page.goto(`${BASE}/trips/${tripSlug}/more`, { waitUntil: 'networkidle' });
-			await expect(
-				page
-					.getByRole('link', { name: /members/i })
-					.filter({ visible: true })
-					.first()
-			).toBeVisible({ timeout: 10000 });
-			await expect(
-				page.getByRole('link', { name: /inbox/i }).filter({ visible: true })
-			).toHaveCount(0);
+			await expect(page.getByRole('link', { name: /members/i }).first()).toBeVisible({
+				timeout: 10000
+			});
+			await expect(page.getByRole('link', { name: /inbox/i })).toHaveCount(0);
 
 			await page.goto(`${BASE}/trips/${tripSlug}/inbox`, { waitUntil: 'networkidle' });
 			await expect(page).toHaveURL(`${BASE}/trips/${tripSlug}`);
@@ -95,12 +90,9 @@ test.describe('M2 Collaboration', () => {
 
 		try {
 			await page.goto(`${BASE}/trips/${tripSlug}`, { waitUntil: 'networkidle' });
-			await expect(
-				page
-					.getByRole('button', { name: /notifications/i })
-					.filter({ visible: true })
-					.first()
-			).toBeVisible({ timeout: 10000 });
+			await expect(page.getByRole('button', { name: /notifications/i }).first()).toBeVisible({
+				timeout: 10000
+			});
 		} finally {
 			await ctx.close();
 		}

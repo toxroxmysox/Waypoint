@@ -71,9 +71,8 @@ test.describe('#541 removing a phase keeps what was in it', () => {
 		await page.waitForURL(`${E2E_BASE}/trips`);
 		await page.goto(`${E2E_BASE}/trips/${slug}/phases`, { waitUntil: 'networkidle' });
 
-		const visible = (text: string | RegExp) => page.getByText(text).filter({ visible: true });
-		const button = (name: string) =>
-			page.getByRole('button', { name, exact: true }).filter({ visible: true });
+		const visible = (text: string | RegExp) => page.getByText(text);
+		const button = (name: string) => page.getByRole('button', { name, exact: true });
 
 		await button('Remove Coast').click();
 		await expect(

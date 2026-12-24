@@ -60,33 +60,23 @@ test.beforeAll(async () => {
 test('day notes save from the header', async ({ browser }) => {
 	const { page, close } = await devLogin(browser, EMAILS.traveler);
 	await page.goto(`${BASE}/trips/${SLUG}/days/${dayId}`, { waitUntil: 'networkidle' });
-	await page.getByRole('button', { name: 'Add day notes' }).filter({ visible: true }).click();
-	const box = page.locator('textarea[name="notes"]').filter({ visible: true });
+	await page.getByRole('button', { name: 'Add day notes' }).click();
+	const box = page.locator('textarea[name="notes"]');
 	await box.fill('Pick up rail passes at Shinagawa.');
-	await page.getByRole('button', { name: 'Save', exact: true }).filter({ visible: true }).click();
+	await page.getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(page.getByText('Notes saved')).toBeVisible();
 	await page.reload({ waitUntil: 'networkidle' });
-	await expect(
-		page.getByText('Pick up rail passes at Shinagawa.').filter({ visible: true })
-	).toBeVisible();
+	await expect(page.getByText('Pick up rail passes at Shinagawa.')).toBeVisible();
 	// Filled notes carry no label, and the old Notes card heading is gone.
-	await expect(
-		page.getByRole('heading', { name: 'Notes', exact: true }).filter({ visible: true })
-	).toHaveCount(0);
-	await expect(
-		page.getByRole('button', { name: 'Edit notes' }).filter({ visible: true })
-	).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Notes', exact: true })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Edit notes' })).toBeVisible();
 	await close();
 });
 
 test('viewer sees notes but no edit', async ({ browser }) => {
 	const { page, close } = await devLogin(browser, EMAILS.viewer);
 	await page.goto(`${BASE}/trips/${SLUG}/days/${dayId}`, { waitUntil: 'networkidle' });
-	await expect(
-		page.getByText('Pick up rail passes at Shinagawa.').filter({ visible: true })
-	).toBeVisible();
-	await expect(
-		page.getByRole('button', { name: 'Edit notes' }).filter({ visible: true })
-	).toHaveCount(0);
+	await expect(page.getByText('Pick up rail passes at Shinagawa.')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Edit notes' })).toHaveCount(0);
 	await close();
 });

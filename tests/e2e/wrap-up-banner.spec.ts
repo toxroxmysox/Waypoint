@@ -6,10 +6,6 @@ import { E2E_BASE } from './e2e-env';
 // WAYPOINT_DEV_MODE=true, so production stays safe).
 const BASE = E2E_BASE;
 
-// The trip layout is dual-tree (mobile + desktop, one CSS-hidden). Scope every
-// content locator to the visible subtree to avoid strict-mode violations (#239
-// guardrail: AppShell renders +page.svelte twice).
-
 // Create a trip whose dates are entirely in the PAST so it derives to the `wrap-up`
 // lifecycle (today > end_date, not archived). Returns its slug. Unique stamp per run
 // so repeated CI runs don't collide on the trips.slug unique index.
@@ -53,26 +49,21 @@ test.describe('Wrap-up banner (#239)', () => {
 
 		// The banner replaces the top of the Overview. Its Close-out row is always
 		// outstanding in wrap-up — it's the deliberate transition out of wrap-up.
-		const banner = page
-			.getByRole('region', { name: 'Trip wrap-up' })
-			.filter({ visible: true })
-			.first();
+		const banner = page.getByRole('region', { name: 'Trip wrap-up' }).first();
 		await expect(banner).toBeVisible();
 		await expect(banner.getByText('Close out')).toBeVisible();
-		await expect(
-			banner.getByText('Your trip has ended').filter({ visible: true }).first()
-		).toBeVisible();
+		await expect(banner.getByText('Your trip has ended').first()).toBeVisible();
 
 		// The normal planning Overview top (the trip Level Header's "… · M phases" span)
 		// is gone: the banner stands in its place. Itinerary/Days still render below —
 		// #401's phase cards carry their own "N days · M nights", so match the trip span.
-		await expect(page.getByText(/· \d+ phases?$/).filter({ visible: true })).toHaveCount(0);
+		await expect(page.getByText(/· \d+ phases?$/)).toHaveCount(0);
 	});
 
 	test('Close-out row launches the existing closeout wizard', async ({ page }) => {
 		const slug = await createPastTrip(page);
 
-		await page.locator('[data-testid="wrapup-closeout"]').filter({ visible: true }).first().click();
+		await page.locator('[data-testid="wrapup-closeout"]').first().click();
 		await page.waitForURL(`**/trips/${slug}/closeout`);
 		expect(page.url()).toContain(`/trips/${slug}/closeout`);
 	});
@@ -85,25 +76,17 @@ test.describe('Wrap-up banner (#239)', () => {
 		// No expenses → no balance owed → the Settle-up row falls away (Grill Res. #6:
 		// settle-up is gated on balance, not lifecycle). Close-out still shows.
 		await expect(page.locator('[data-testid="wrapup-settle"]')).toHaveCount(0);
-		await expect(
-			page.locator('[data-testid="wrapup-closeout"]').filter({ visible: true }).first()
-		).toBeVisible();
+		await expect(page.locator('[data-testid="wrapup-closeout"]').first()).toBeVisible();
 	});
 
 	test('wrap-up banner is usable one-handed at 375px', async ({ page }) => {
 		await page.setViewportSize({ width: 375, height: 812 });
 		await createPastTrip(page);
 
-		const banner = page
-			.getByRole('region', { name: 'Trip wrap-up' })
-			.filter({ visible: true })
-			.first();
+		const banner = page.getByRole('region', { name: 'Trip wrap-up' }).first();
 		await expect(banner).toBeVisible();
 		// The Close-out row is a real tap target within the 375px column.
-		const closeout = page
-			.locator('[data-testid="wrapup-closeout"]')
-			.filter({ visible: true })
-			.first();
+		const closeout = page.locator('[data-testid="wrapup-closeout"]').first();
 		await expect(closeout).toBeVisible();
 		const box = await closeout.boundingBox();
 		expect(box).not.toBeNull();

@@ -247,7 +247,7 @@ test.describe('Closeout rating actions (#576)', () => {
 });
 
 // ---- UI: walk + rate mode -------------------------------------------------
-const rows = (page: Page) => page.locator('[data-testid="closeout-row"]').filter({ visible: true });
+const rows = (page: Page) => page.locator('[data-testid="closeout-row"]');
 const rowFor = (page: Page, title: string) => rows(page).filter({ hasText: title });
 const pill = (row: ReturnType<typeof rowFor>, name: string) =>
 	row.getByRole('button', { name, exact: true });
@@ -318,25 +318,15 @@ test.describe('Closeout rating UI (#576)', () => {
 			.toBe('not_recommend');
 		// advance to summary
 		for (let i = 0; i < 30; i++) {
-			if (
-				await page
-					.getByRole('button', { name: /Finish & close out trip/i })
-					.filter({ visible: true })
-					.count()
-			)
-				break;
+			if (await page.getByRole('button', { name: /Finish & close out trip/i }).count()) break;
 			const next = page
 				.getByRole('button', { name: /Next Day|Review Summary|Review ideas|Continue/ })
-				.filter({ visible: true })
 				.first();
 			await next.click();
 		}
-		const summary = page.getByText('Not reviewed yet').filter({ visible: true }).first();
+		const summary = page.getByText('Not reviewed yet').first();
 		await expect(summary).toBeVisible();
-		await page
-			.getByRole('button', { name: /Finish & close out trip/i })
-			.filter({ visible: true })
-			.click();
+		await page.getByRole('button', { name: /Finish & close out trip/i }).click();
 		await page.waitForURL(`${BASE}/trips/${w.slug}`, { timeout: 10000 });
 		expect((await getItem(w.items[1])).status).toBe('considered');
 		expect((await getItem(w.items[2])).status).toBe('done');
@@ -350,11 +340,8 @@ test.describe('Closeout rating UI (#576)', () => {
 		await page.goto(`${BASE}/trips/${sw.slug}/closeout`, { waitUntil: 'networkidle' });
 		await pill(rowFor(page, 'Closeout item 0'), "Didn't do").click();
 		await pill(rowFor(page, 'Closeout item 0'), '+ Add').click();
-		await page
-			.getByPlaceholder('What did you do instead?')
-			.filter({ visible: true })
-			.fill('Ramen detour');
-		await page.getByRole('button', { name: 'Add replacement' }).filter({ visible: true }).click();
+		await page.getByPlaceholder('What did you do instead?').fill('Ramen detour');
+		await page.getByRole('button', { name: 'Add replacement' }).click();
 		await expect(rowFor(page, 'Ramen detour')).toBeVisible({ timeout: 5000 });
 		expect((await getItem(sw.items[0])).status).toBe('considered');
 		// close the trip via API, then rate the replacement in rate mode
@@ -374,11 +361,8 @@ test.describe('Closeout rating UI (#576)', () => {
 		await page.goto(`${BASE}/trips/${tsw.slug}/closeout`, { waitUntil: 'networkidle' });
 		await pill(rowFor(page, 'Closeout item 0'), "Didn't do").click();
 		await pill(rowFor(page, 'Closeout item 0'), '+ Add').click();
-		await page
-			.getByPlaceholder('What did you do instead?')
-			.filter({ visible: true })
-			.fill('Traveler detour');
-		await page.getByRole('button', { name: 'Add replacement' }).filter({ visible: true }).click();
+		await page.getByPlaceholder('What did you do instead?').fill('Traveler detour');
+		await page.getByRole('button', { name: 'Add replacement' }).click();
 		const row = rowFor(page, 'Traveler detour');
 		await expect(row).toBeVisible({ timeout: 5000 });
 		// done -> carries the rating toggle, unrated
@@ -426,7 +410,7 @@ test.describe('Closeout rating UI (#576)', () => {
 	test('rate mode: title, current pressed, switch persists after reload', async ({ browser }) => {
 		const { page, close } = await devLogin(browser, EMAILS.traveler);
 		await page.goto(`${BASE}/trips/${r.slug}/closeout`, { waitUntil: 'networkidle' });
-		await expect(page.getByText('Rate activities').filter({ visible: true }).first()).toBeVisible();
+		await expect(page.getByText('Rate activities').first()).toBeVisible();
 		const row = rowFor(page, 'Closeout item 0');
 		await expect(pill(row, 'Recommend')).toHaveAttribute('aria-pressed', 'true');
 		await pill(row, "Don't recommend").click();
@@ -459,24 +443,15 @@ test.describe('Closeout rating UI (#576)', () => {
 	test('rate mode: no Finish, no All done; Done rating link goes back', async ({ browser }) => {
 		const { page, close } = await devLogin(browser, EMAILS.owner);
 		await page.goto(`${BASE}/trips/${r.slug}/closeout`, { waitUntil: 'networkidle' });
-		await expect(
-			page.getByRole('button', { name: 'All done' }).filter({ visible: true })
-		).toHaveCount(0);
+		await expect(page.getByRole('button', { name: 'All done' })).toHaveCount(0);
 		// walk to the end
 		for (let i = 0; i < 10; i++) {
-			const next = page
-				.getByRole('button', { name: /Next Day|Review Summary/ })
-				.filter({ visible: true })
-				.first();
+			const next = page.getByRole('button', { name: /Next Day|Review Summary/ }).first();
 			if (!(await next.count())) break;
 			await next.click();
 		}
-		await expect(
-			page.getByRole('button', { name: /Finish/i }).filter({ visible: true })
-		).toHaveCount(0);
-		await expect(
-			page.getByRole('link', { name: 'Done rating' }).filter({ visible: true }).first()
-		).toBeVisible();
+		await expect(page.getByRole('button', { name: /Finish/i })).toHaveCount(0);
+		await expect(page.getByRole('link', { name: 'Done rating' }).first()).toBeVisible();
 		await close();
 	});
 });

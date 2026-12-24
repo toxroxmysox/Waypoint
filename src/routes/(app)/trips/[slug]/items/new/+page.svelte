@@ -51,7 +51,7 @@
 
 <NavBar title="New item" subtitle={data.trip.title} back {backHref} />
 
-<main class="mx-auto w-full max-w-lg flex-1 space-y-4 px-4 pt-4 pb-8 md-desktop:max-w-2xl">
+<main class="mx-auto w-full max-w-lg flex-1 space-y-4 px-4 pt-4 pb-8 wide:max-w-2xl">
 	<ServerErrorAlert {form} />
 
 	<form
@@ -99,12 +99,12 @@
 
 <style>
 	/* Reserve scroll room so the last fields clear the fixed SaveBar (see SaveBar.svelte).
-	   Heights track SaveBar's padding: mobile clears the BottomNav (+5rem); >=900px there
+	   Heights track SaveBar's padding: mobile clears the BottomNav (+5rem); >=820px there
 	   is no BottomNav so a small clearance suffices. */
 	.save-bar-spacer {
 		height: calc(env(safe-area-inset-bottom, 0px) + 8.5rem);
 	}
-	@media (min-width: 900px) {
+	@media (min-width: 820px) {
 		.save-bar-spacer {
 			height: 4rem;
 		}

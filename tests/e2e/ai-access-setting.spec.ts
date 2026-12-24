@@ -70,17 +70,15 @@ test('owner turns AI Access off and on', async ({ browser }) => {
 	const { page, close } = await devLogin(browser, EMAILS.owner);
 	await page.goto(`${BASE}/trips/${SLUG}/settings`, { waitUntil: 'networkidle' });
 
-	const box = page.getByLabel('AI can read this trip').filter({ visible: true });
+	const box = page.getByLabel('AI can read this trip');
 	await expect(box).toBeChecked();
 	await expect(
-		page
-			.getByText(
-				"Lets members' connected AI assistants (like Claude) read this trip. Turning it off hides everything but the trip's name and dates."
-			)
-			.filter({ visible: true })
+		page.getByText(
+			"Lets members' connected AI assistants (like Claude) read this trip. Turning it off hides everything but the trip's name and dates."
+		)
 	).toBeVisible();
 
-	const save = page.getByRole('button', { name: 'Save changes' }).filter({ visible: true });
+	const save = page.getByRole('button', { name: 'Save changes' });
 	await box.uncheck();
 	await save.click();
 	await expect
@@ -91,11 +89,9 @@ test('owner turns AI Access off and on', async ({ browser }) => {
 		.toBe(false);
 
 	await page.reload({ waitUntil: 'networkidle' });
-	await expect(
-		page.getByLabel('AI can read this trip').filter({ visible: true })
-	).not.toBeChecked();
-	await page.getByLabel('AI can read this trip').filter({ visible: true }).check();
-	await page.getByRole('button', { name: 'Save changes' }).filter({ visible: true }).click();
+	await expect(page.getByLabel('AI can read this trip')).not.toBeChecked();
+	await page.getByLabel('AI can read this trip').check();
+	await page.getByRole('button', { name: 'Save changes' }).click();
 	await expect
 		.poll(
 			async () =>
@@ -124,14 +120,10 @@ test('new trips default on', async ({ browser }) => {
 	const { page, close } = await devLogin(browser, EMAILS.owner);
 	await page.goto(`${BASE}/trips/new`, { waitUntil: 'networkidle' });
 	const title = `E2E AI new ${Date.now().toString(36)}`;
-	await page.getByLabel('Trip name').filter({ visible: true }).fill(title);
-	await page
-		.getByLabel('Timezone')
-		.filter({ visible: true })
-		.fill(Intl.DateTimeFormat().resolvedOptions().timeZone);
+	await page.getByLabel('Trip name').fill(title);
+	await page.getByLabel('Timezone').fill(Intl.DateTimeFormat().resolvedOptions().timeZone);
 	await page
 		.getByRole('button', { name: /create/i })
-		.filter({ visible: true })
 		.first()
 		.click();
 	await page.waitForURL(
@@ -167,9 +159,9 @@ test('owner turns AI changes off while reading stays on', async ({ browser }) =>
 	const { page, close } = await devLogin(browser, EMAILS.owner);
 	await page.goto(`${BASE}/trips/${SLUG}/settings`, { waitUntil: 'networkidle' });
 
-	const read = () => page.getByLabel('AI can read this trip').filter({ visible: true });
-	const write = () => page.getByLabel('AI can make changes').filter({ visible: true });
-	const save = () => page.getByRole('button', { name: 'Save changes' }).filter({ visible: true });
+	const read = () => page.getByLabel('AI can read this trip');
+	const write = () => page.getByLabel('AI can make changes');
+	const save = () => page.getByRole('button', { name: 'Save changes' });
 	const trip = async () =>
 		(await pb(ownerToken, 'GET', `/api/collections/trips/records/${tripId}`)).json;
 
@@ -206,8 +198,8 @@ test('owner turns AI changes off while reading stays on', async ({ browser }) =>
 test('traveler sees neither AI switch as editable', async ({ browser }) => {
 	const { page, close } = await devLogin(browser, EMAILS.traveler);
 	await page.goto(`${BASE}/trips/${SLUG}/settings`, { waitUntil: 'networkidle' });
-	await expect(page.getByLabel('AI can read this trip').filter({ visible: true })).toHaveCount(0);
-	await expect(page.getByLabel('AI can make changes').filter({ visible: true })).toHaveCount(0);
+	await expect(page.getByLabel('AI can read this trip')).toHaveCount(0);
+	await expect(page.getByLabel('AI can make changes')).toHaveCount(0);
 	const res = await pb(
 		await token(EMAILS.traveler),
 		'PATCH',

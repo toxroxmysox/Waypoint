@@ -39,24 +39,23 @@ test.describe('Trip Mode checklist check-off (#52)', () => {
 
 		// --- Create a trip-scoped "Packing" list with a task (Planning) ---
 		await page.goto(`${BASE}/trips/${tripSlug}/lists`, { waitUntil: 'networkidle' });
-		await page.getByRole('button', { name: 'New list' }).filter({ visible: true }).first().click();
+		await page.getByRole('button', { name: 'New list' }).first().click();
 		await page.getByLabel('Name').fill('Packing');
 		await page
 			.getByRole('button', { name: /create list/i })
-			.filter({ visible: true })
 			.first()
 			.click();
 		await page.waitForURL(/\/lists\/[a-z0-9]+$/);
 		const listUrl = page.url();
-		const addRow = page.getByPlaceholder('Add task').filter({ visible: true }).first();
+		const addRow = page.getByPlaceholder('Add task').first();
 		await addRow.fill('Tent');
 		await addRow.press('Enter');
-		await expect(page.getByText('Tent').filter({ visible: true }).first()).toBeVisible();
+		await expect(page.getByText('Tent').first()).toBeVisible();
 
 		// --- Trip Mode (merged Now, #244): the list shows, check the task ---
 		await page.goto(`${BASE}/trips/${tripSlug}/now`, { waitUntil: 'networkidle' });
-		await expect(page.getByText('Packing').filter({ visible: true }).first()).toBeVisible();
-		await expect(page.getByText('Tent').filter({ visible: true }).first()).toBeVisible();
+		await expect(page.getByText('Packing').first()).toBeVisible();
+		await expect(page.getByText('Tent').first()).toBeVisible();
 
 		// No create/assign affordances in Trip Mode.
 		await expect(page.getByPlaceholder('Add task')).toHaveCount(0);
@@ -67,20 +66,12 @@ test.describe('Trip Mode checklist check-off (#52)', () => {
 		const saved = page.waitForResponse(
 			(r) => r.request().method() === 'POST' && r.url().includes('/now')
 		);
-		await page
-			.getByRole('button', { name: 'Check task' })
-			.filter({ visible: true })
-			.first()
-			.click();
-		await expect(
-			page.getByRole('button', { name: 'Uncheck task' }).filter({ visible: true }).first()
-		).toBeVisible();
+		await page.getByRole('button', { name: 'Check task' }).first().click();
+		await expect(page.getByRole('button', { name: 'Uncheck task' }).first()).toBeVisible();
 		expect((await saved).ok()).toBe(true);
 
 		// --- Persists to Planning ---
 		await page.goto(listUrl, { waitUntil: 'networkidle' });
-		await expect(
-			page.getByRole('button', { name: 'Uncheck task' }).filter({ visible: true }).first()
-		).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Uncheck task' }).first()).toBeVisible();
 	});
 });

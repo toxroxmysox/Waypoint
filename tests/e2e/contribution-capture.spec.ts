@@ -13,8 +13,6 @@ import { E2E_BASE } from './e2e-env';
 //   - #608 / ADR-0029: a traveler's idea and dated item appear at once.
 //   - Works one-handed at 375px (visual-verify left to the PM; this asserts the
 //     flow + no horizontal overflow on the sheet).
-//
-// Dual-tree scar: scope to the visible subtree.
 
 const BASE = E2E_BASE;
 const PB_BASE = process.env.PUBLIC_PB_URL ?? 'http://127.0.0.1:8090';
@@ -77,10 +75,7 @@ test.describe('#252 easy capture — idea/plan fork sheet', () => {
 			// lifecycle, so the inline "Capture ideas" link in the stats card is replaced
 			// by the wrap-up banner (#239); the FAB persists in every lifecycle state.
 			await expect(
-				owner.page
-					.getByRole('button', { name: /add idea or plan/i })
-					.filter({ visible: true })
-					.first()
+				owner.page.getByRole('button', { name: /add idea or plan/i }).first()
 			).toBeVisible({ timeout: 10000 });
 		} finally {
 			await owner.ctx.close();
@@ -101,24 +96,15 @@ test.describe('#252 easy capture — idea/plan fork sheet', () => {
 				// The FAB is a client control: click only after hydration (CLAUDE.md rule).
 				await owner.page.goto(url, { waitUntil: 'networkidle' });
 				// The consistent FAB.
-				const fab = owner.page
-					.getByRole('button', { name: /add idea or plan/i })
-					.filter({ visible: true })
-					.first();
+				const fab = owner.page.getByRole('button', { name: /add idea or plan/i }).first();
 				await expect(fab).toBeVisible({ timeout: 10000 });
 				await fab.click();
 				// The fork: both choices present.
 				await expect(
-					owner.page
-						.getByRole('button', { name: /add an idea/i })
-						.filter({ visible: true })
-						.first()
+					owner.page.getByRole('button', { name: /add an idea/i }).first()
 				).toBeVisible();
 				await expect(
-					owner.page
-						.getByRole('link', { name: /plan it for a day/i })
-						.filter({ visible: true })
-						.first()
+					owner.page.getByRole('link', { name: /plan it for a day/i }).first()
 				).toBeVisible();
 				// Close the sheet before the next surface (Escape).
 				await owner.page.keyboard.press('Escape');
@@ -139,29 +125,23 @@ test.describe('#252 easy capture — idea/plan fork sheet', () => {
 			});
 			await owner.page
 				.getByRole('button', { name: /add idea or plan/i })
-				.filter({ visible: true })
 				.first()
 				.click();
 			await owner.page
 				.getByRole('button', { name: /add an idea/i })
-				.filter({ visible: true })
 				.first()
 				.click();
 
 			// The idea mini-form: required title + phase picker (≥1 option) + type.
-			const titleField = owner.page
-				.getByLabel('Idea', { exact: true })
-				.filter({ visible: true })
-				.first();
+			const titleField = owner.page.getByLabel('Idea', { exact: true }).first();
 			await expect(titleField).toBeVisible();
-			await expect(owner.page.getByLabel(/phase/i).filter({ visible: true }).first()).toBeVisible();
-			await expect(owner.page.getByLabel(/type/i).filter({ visible: true }).first()).toBeVisible();
+			await expect(owner.page.getByLabel(/phase/i).first()).toBeVisible();
+			await expect(owner.page.getByLabel(/type/i).first()).toBeVisible();
 
 			await titleField.fill(ideaTitle);
 			// Phase is pre-seeded to the current phase; submit.
 			await owner.page
 				.getByRole('button', { name: /^add idea$/i })
-				.filter({ visible: true })
 				.first()
 				.click();
 
@@ -169,20 +149,12 @@ test.describe('#252 easy capture — idea/plan fork sheet', () => {
 			await owner.page.waitForURL(new RegExp(`/trips/${FIXTURE_SLUG}/phases/${ids.phaseId}`), {
 				timeout: 10000
 			});
-			await expect(
-				owner.page
-					.getByText(/added to/i)
-					.filter({ visible: true })
-					.first()
-			).toBeVisible({ timeout: 10000 });
+			await expect(owner.page.getByText(/added to/i).first()).toBeVisible({ timeout: 10000 });
 
 			// The idea now lives in this phase's parking lot as an
 			// unplanned item — a linked card with the title.
 			await expect(
-				owner.page
-					.getByRole('link', { name: new RegExp(ideaTitle, 'i') })
-					.filter({ visible: true })
-					.first()
+				owner.page.getByRole('link', { name: new RegExp(ideaTitle, 'i') }).first()
 			).toBeVisible({ timeout: 10000 });
 		} finally {
 			await owner.ctx.close();
@@ -210,49 +182,33 @@ test.describe('#252 easy capture — idea/plan fork sheet', () => {
 		const datedTitle = `Traveler dated ${Date.now()}`;
 		const traveler = await devLogin(browser, EMAILS.traveler);
 		const shown = (title: string) =>
-			traveler.page
-				.getByRole('link', { name: new RegExp(title, 'i') })
-				.filter({ visible: true })
-				.first();
+			traveler.page.getByRole('link', { name: new RegExp(title, 'i') }).first();
 		try {
 			await traveler.page.goto(`${BASE}/trips/${FIXTURE_SLUG}/phases/${ids.phaseId}`, {
 				waitUntil: 'networkidle'
 			});
 			await traveler.page
 				.getByRole('button', { name: /add idea or plan/i })
-				.filter({ visible: true })
 				.first()
 				.click();
 			await traveler.page
 				.getByRole('button', { name: /add an idea/i })
-				.filter({ visible: true })
 				.first()
 				.click();
-			await traveler.page
-				.getByLabel('Idea', { exact: true })
-				.filter({ visible: true })
-				.first()
-				.fill(ideaTitle);
+			await traveler.page.getByLabel('Idea', { exact: true }).first().fill(ideaTitle);
 			await traveler.page
 				.getByRole('button', { name: /^add idea$/i })
-				.filter({ visible: true })
 				.first()
 				.click();
-			await expect(
-				traveler.page
-					.getByText(/added to/i)
-					.filter({ visible: true })
-					.first()
-			).toBeVisible({ timeout: 10000 });
+			await expect(traveler.page.getByText(/added to/i).first()).toBeVisible({ timeout: 10000 });
 			await expect(shown(ideaTitle)).toBeVisible({ timeout: 10000 });
 
 			await traveler.page.goto(`${BASE}/trips/${FIXTURE_SLUG}/items/new?day=${ids.dayId}`, {
 				waitUntil: 'networkidle'
 			});
-			await traveler.page.locator('input[name="title"]:visible').fill(datedTitle);
+			await traveler.page.locator('input[name="title"]').fill(datedTitle);
 			await traveler.page
 				.getByRole('button', { name: /create item/i })
-				.filter({ visible: true })
 				.first()
 				.click();
 			await traveler.page.waitForURL(new RegExp(`/trips/${FIXTURE_SLUG}/days/${ids.dayId}`), {

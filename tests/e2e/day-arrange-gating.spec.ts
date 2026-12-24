@@ -93,16 +93,10 @@ test.describe('#499 day page arrange gating', () => {
 			// Expand the (collapsed) parking divider so the idea cards render.
 			await s.page
 				.getByRole('button', { name: /Parking lot/ })
-				.filter({ visible: true })
 				.first()
 				.click();
-			await expect(
-				s.page.getByText('Owner idea (#499)').filter({ visible: true }).first()
-			).toBeVisible();
-			return await s.page
-				.getByRole('button', { name: 'Pull up to plan' })
-				.filter({ visible: true })
-				.count();
+			await expect(s.page.getByText('Owner idea (#499)').first()).toBeVisible();
+			return await s.page.getByRole('button', { name: 'Pull up to plan' }).count();
 		} finally {
 			await s.ctx.close();
 		}

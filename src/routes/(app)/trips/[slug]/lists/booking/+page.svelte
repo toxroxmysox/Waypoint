@@ -20,7 +20,7 @@
 
 <NavBar title="Booking" subtitle="Auto · read-only" back backHref={listsBase} />
 
-<main class="mx-auto w-full max-w-lg flex-1 px-4 pt-4 pb-8 md-desktop:max-w-2xl">
+<main class="mx-auto w-full max-w-lg flex-1 px-4 pt-4 pb-8 wide:max-w-2xl">
 	<!-- Lens banner -->
 	<div class="mb-3.5 flex gap-3 rounded-xl border border-gold bg-gold-tint px-3.5 py-3">
 		<span class="mt-0.5 shrink-0">

@@ -118,9 +118,9 @@
      2. Days — the committed plan — lead as standard cards on paper.
      3. Parking lot below, as a recessed surface-2 tray — white idea cards pop
         against it, and the tray reads as "holding area" vs. the plan above.
-     ≥900px the two working zones sit side by side (7fr plan / 5fr pool).
+     ≥820px the two working zones sit side by side (7fr plan / 5fr pool).
      Card content, drag wiring (#87/#88), and DayCard internals (#65) untouched. -->
-<main class="mx-auto w-full max-w-lg flex-1 px-4 pt-5 pb-10 md-desktop:max-w-4xl">
+<main class="mx-auto w-full max-w-lg flex-1 px-4 pt-5 pb-10 wide:max-w-2xl md-desktop:max-w-4xl">
 	{#if error}
 		<div
 			bind:this={alertEl}
