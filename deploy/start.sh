@@ -19,6 +19,9 @@ sleep 2
 # Start SvelteKit on :3000
 export PORT=3000
 export HOST=0.0.0.0
+# adapter-node refuses bodies over 512K by default (#629). Same cap as the Caddyfile;
+# PocketBase's per-field limits are the real ones.
+export BODY_SIZE_LIMIT="${BODY_SIZE_LIMIT:-32M}"
 node /app/deploy/server.mjs &
 
 SK_PID=$!
