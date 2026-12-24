@@ -3,6 +3,8 @@ import {
 	cacheFirst,
 	networkFirst,
 	prefetchManifest,
+	markWrite,
+	AFTER_WRITE_TIMEOUT_MS,
 	NETWORK_TIMEOUT_MS,
 	SHELL_URL,
 	SHELL_HTML
@@ -225,6 +227,55 @@ describe('networkFirst on weak signal ("lie-fi", #533)', () => {
 
 		expect(await (await pending).text()).toBe('CACHED');
 		expect(onOutcome).toHaveBeenCalledWith('degraded');
+	});
+
+	it('after a write, waits longer before serving the older copy (#572)', async () => {
+		await seed('data', `${ORIGIN}/trips/paris`, 'BEFORE-MY-EDIT');
+		await markWrite('data');
+		let resolve!: (r: Response) => void;
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(() => new Promise<Response>((r) => (resolve = r)))
+		);
+
+		const pending = networkFirst(new Request(`${ORIGIN}/trips/paris`), 'data', true);
+		await vi.advanceTimersByTimeAsync(NETWORK_TIMEOUT_MS + 1000);
+		resolve(new Response('AFTER-MY-EDIT', { status: 200 }));
+
+		expect(await (await pending).text()).toBe('AFTER-MY-EDIT');
+	});
+
+	it('after a write, a hung network still ends at the older copy', async () => {
+		await seed('data', `${ORIGIN}/trips/paris`, 'CACHED');
+		await markWrite('data');
+		vi.stubGlobal('fetch', hang());
+
+		const pending = networkFirst(new Request(`${ORIGIN}/trips/paris`), 'data', true);
+		await vi.advanceTimersByTimeAsync(AFTER_WRITE_TIMEOUT_MS);
+
+		expect(await (await pending).text()).toBe('CACHED');
+	});
+
+	it('a copy saved after the write is served on the short wait again', async () => {
+		await markWrite('data');
+		await vi.advanceTimersByTimeAsync(1);
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => new Response('FRESH', { status: 200 }))
+		);
+		const background: Promise<unknown>[] = [];
+		await networkFirst(new Request(`${ORIGIN}/trips/paris`), 'data', true, {
+			waitUntil: (p) => background.push(p)
+		});
+		// The first fetch of a page has nothing cached, so wait for the save.
+		await vi.advanceTimersByTimeAsync(0);
+		await Promise.all(background);
+		vi.stubGlobal('fetch', hang());
+
+		const pending = networkFirst(new Request(`${ORIGIN}/trips/paris`), 'data', true);
+		await vi.advanceTimersByTimeAsync(NETWORK_TIMEOUT_MS);
+
+		expect(await (await pending).text()).toBe('FRESH');
 	});
 
 	it('does not time out before NETWORK_TIMEOUT_MS', async () => {

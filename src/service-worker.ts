@@ -15,6 +15,7 @@ import { decideStrategy, isDocumentFilePath } from '$lib/offline/cache-policy';
 import {
 	SHELL_URL,
 	cacheFirst,
+	markWrite,
 	networkFirst,
 	prefetchManifest,
 	shellResponse,
@@ -122,6 +123,14 @@ self.addEventListener('message', (event) => {
 
 self.addEventListener('fetch', (event) => {
 	const strategy = decideStrategy(event.request, self.location.origin);
+
+	// #572 — a write goes out: cached pages saved before now are behind.
+	if (
+		event.request.method !== 'GET' &&
+		new URL(event.request.url).origin === self.location.origin
+	) {
+		event.waitUntil(markWrite(DATA_CACHE).catch(() => undefined));
+	}
 
 	switch (strategy.kind) {
 		case 'cache-first': {
