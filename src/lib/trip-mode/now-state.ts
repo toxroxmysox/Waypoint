@@ -1,7 +1,7 @@
 import type { Item } from '$lib/types';
 import type { NowViewState, NowFeed } from './types';
 import { orderDayItems, timeShape, itemAnchorTime, isAnchored } from '$lib/itinerary/timeline';
-import { isSpanning } from './spanning';
+import { showsAsSpan } from './spanning';
 
 /**
  * Evening cutoff (trip-local hour). It does NOT hide upcoming items — it ONLY
@@ -15,15 +15,6 @@ function parseDateTime(dt: string): Date {
 	if (!dt) return new Date(0);
 	return new Date(dt.replace(' ', 'T'));
 }
-
-/**
- * Multi-day items (rental car, lodging) carry an `end_date`. They run in the
- * background and surface separately as ongoing banners (the loader provides
- * them). They must never be the discrete Focus pick — otherwise their far-future
- * `end_time` hijacks the current-item choice (#82) and drives a trip-length
- * countdown (#83) — nor a forward-list row.
- */
-const isMultiDay = isSpanning; // #498 — flights with an end_date stay discrete
 
 const ms = (dt: string) => parseDateTime(dt).getTime();
 
@@ -48,7 +39,11 @@ function bucketNowItems(
 	viewerMemberId = ''
 ): { earlier: Item[]; ongoing: Item[]; coming: Item[] } {
 	const t = now.getTime();
-	const day = items.filter((i) => !isMultiDay(i));
+	// A Span (rental car, lodging) runs in the background as a banner (the loader
+	// provides it). Never the discrete Focus pick — its far-future `end_time` would
+	// hijack the current-item choice (#82) and drive a trip-length countdown (#83)
+	// — nor a forward-list row.
+	const day = items.filter((i) => !showsAsSpan(i));
 	// Latest start among items that have already begun, per start-only check below.
 	const begunStarts = day.filter((i) => !!i.start_time && ms(i.start_time) <= t);
 	const earlier: Item[] = [];
@@ -124,7 +119,7 @@ export function getNowViewState(
 		// Count what was PLANNED for today, not a done-count: done is assigned at
 		// Closeout and no Trip-Mode surface can move it, so "0 of N done" all day
 		// was a lie (#199). The summary reads "N things on today's plan".
-		const counted = todayItems.filter((i) => !isMultiDay(i));
+		const counted = todayItems.filter((i) => !showsAsSpan(i));
 		return {
 			focus: { kind: 'wrapped-summary', totalCount: counted.length },
 			forwardItems: []
