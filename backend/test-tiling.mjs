@@ -210,9 +210,26 @@ async function main() {
 	);
 
 	console.log('\n[delete]');
+	// #616 — checklists.phase cascades, so a delete must move them first.
+	const listIn = async (phase, title) =>
+		must(
+			title,
+			await pb('POST', '/api/collections/checklists/records', {
+				token,
+				body: { trip: tripId, phase, title, kind: 'manual' }
+			})
+		);
+	const phaseOf = async (id) =>
+		(await pb('GET', `/api/collections/checklists/records/${id}`, { token })).data?.phase;
+	const bList = await listIn(b.data.id, 'B list');
 	must('delete B', await pb('DELETE', `/api/collections/phases/records/${b.data.id}`, { token }));
 	await tiles('middle delete: predecessor extends');
+	assert('B checklist moved to the previous phase', (await phaseOf(bList.id)) === p1.id);
 	must('delete first', await pb('DELETE', `/api/collections/phases/records/${p1.id}`, { token }));
+	assert(
+		'first delete: checklist moved to the next phase',
+		(await phaseOf(bList.id)) === c.data.id
+	);
 	const afterFirst = await tiles('first delete: next phase starts at the trip start');
 	assert(
 		'C is now first',

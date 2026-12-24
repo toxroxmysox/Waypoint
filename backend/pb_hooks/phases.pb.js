@@ -413,6 +413,26 @@ onRecordDeleteRequest((e) => {
 		);
 	}
 
+	// #616 — checklists.phase has cascadeDelete, so move them (their tasks come
+	// along) before the delete: to the previous phase, or the next one when the
+	// first phase goes. Inlined per the goja sandbox.
+	{
+		const found = e.app.findRecordsByFilter('phases', 'trip = {:t}', '', 0, 0, { t: tripId });
+		const ps = [];
+		for (const p of found) ps.push(p);
+		const startOf = (p) => p.getString('start_date').substring(0, 10);
+		ps.sort((a, b) => (startOf(a) < startOf(b) ? -1 : startOf(a) > startOf(b) ? 1 : 0));
+		const at = ps.findIndex((p) => p.id === e.record.id);
+		const into = ps[at > 0 ? at - 1 : 1];
+		const rows = e.app.findRecordsByFilter('checklists', 'phase = {:p}', '', 0, 0, {
+			p: e.record.id
+		});
+		for (const row of rows) {
+			row.set('phase', into.id);
+			e.app.save(row);
+		}
+	}
+
 	e.next();
 
 	// #411 — retile the trip's phases (ADR-0021 boundary model) before
