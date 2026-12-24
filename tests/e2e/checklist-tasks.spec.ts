@@ -26,6 +26,7 @@ test.describe('Inline item checklist (#48 primitive · #55 ledger)', () => {
 		await page.getByRole('link', { name: 'New Trip' }).click();
 		await page.waitForURL(`${BASE}/trips/new`);
 		await page.fill('input[name="title"]', tripTitle);
+		await page.fill('input[name="timezone"]', Intl.DateTimeFormat().resolvedOptions().timeZone);
 		const today = new Date().toISOString().split('T')[0];
 		const nextWeek = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
 		await page.fill('input[name="start_date"]', today);

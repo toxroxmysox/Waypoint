@@ -14,7 +14,7 @@ export const actions: Actions = {
 		const title = data.get('title')?.toString().trim();
 		const startDate = data.get('start_date')?.toString();
 		const endDate = data.get('end_date')?.toString();
-		const timezone = data.get('timezone')?.toString() || '';
+		const timezone = data.get('timezone')?.toString().trim() || '';
 		const locationSummary = data.get('location_summary')?.toString().trim() || '';
 		const aiAccess = data.get('ai_access') === 'on';
 		// #503 — "AI can make changes" needs read. With read off the checkbox is
@@ -61,6 +61,12 @@ export const actions: Actions = {
 				return fail(400, {
 					error: 'This trip already has dates — they can be changed, but not removed.'
 				});
+			}
+
+			// #602 — a zone can be changed, not taken away. A trip that never had
+			// one can still save its other settings.
+			if (trip.timezone && !timezone) {
+				return fail(400, { error: 'A trip needs a time zone.', field: 'timezone' });
 			}
 
 			await locals.pb.collection('trips').update(trip.id, {

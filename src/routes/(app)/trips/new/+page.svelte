@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount, untrack } from 'svelte';
+	import { untrack } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { validateForm, revealServerError } from '$lib/shell/actions/validate-form';
 	import ServerErrorAlert from '$lib/ui/ServerErrorAlert.svelte';
@@ -7,6 +7,7 @@
 	import NavBar from '$lib/ui/NavBar.svelte';
 	import Card from '$lib/ui/Card.svelte';
 	import Button from '$lib/ui/Button.svelte';
+	import TimezoneField from '$lib/shell/components/TimezoneField.svelte';
 
 	let { form } = $props();
 
@@ -16,7 +17,7 @@
 	let title = $state(initial?.title ?? '');
 	let startDate = $state(initial?.start_date ?? '');
 	let endDate = $state(initial?.end_date ?? '');
-	let timezone = $state(initial?.timezone ?? '');
+	let locationSummary = $state(initial?.location_summary ?? '');
 	let loading = $state(false);
 
 	// #395 — same-name heads-up (the caller's own trip, or a co-traveler's).
@@ -48,10 +49,6 @@
 		formEl.addEventListener('keydown', onKey);
 		return { destroy: () => formEl.removeEventListener('keydown', onKey) };
 	}
-
-	onMount(() => {
-		if (!timezone) timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-	});
 
 	let duration = $derived(
 		startDate && endDate
@@ -112,7 +109,7 @@
 					type="text"
 					id="location_summary"
 					name="location_summary"
-					value={initial?.location_summary ?? ''}
+					bind:value={locationSummary}
 					class="mt-1 block w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink"
 					placeholder="Spain & Portugal"
 				/>
@@ -166,46 +163,12 @@
 				</div>
 			</div>
 
-			<div>
-				<label for="timezone" class="block text-sm font-medium text-ink-soft">Timezone</label>
-				<input
-					type="text"
-					id="timezone"
-					name="timezone"
-					list="timezone-list"
-					bind:value={timezone}
-					class="mt-1 block w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink"
-					placeholder="America/Chicago"
-				/>
-				<datalist id="timezone-list">
-					<option value="America/New_York"></option>
-					<option value="America/Chicago"></option>
-					<option value="America/Denver"></option>
-					<option value="America/Los_Angeles"></option>
-					<option value="America/Phoenix"></option>
-					<option value="America/Anchorage"></option>
-					<option value="Pacific/Honolulu"></option>
-					<option value="Europe/London"></option>
-					<option value="Europe/Paris"></option>
-					<option value="Europe/Berlin"></option>
-					<option value="Europe/Madrid"></option>
-					<option value="Europe/Rome"></option>
-					<option value="Europe/Amsterdam"></option>
-					<option value="Europe/Zurich"></option>
-					<option value="Europe/Athens"></option>
-					<option value="Europe/Istanbul"></option>
-					<option value="Asia/Dubai"></option>
-					<option value="Asia/Kolkata"></option>
-					<option value="Asia/Bangkok"></option>
-					<option value="Asia/Singapore"></option>
-					<option value="Asia/Shanghai"></option>
-					<option value="Asia/Tokyo"></option>
-					<option value="Asia/Seoul"></option>
-					<option value="Australia/Sydney"></option>
-					<option value="Pacific/Auckland"></option>
-				</datalist>
-				<p class="mt-1 text-xs text-ink-muted">Leave blank to use your local timezone.</p>
-			</div>
+			<TimezoneField
+				value={initial?.timezone ?? ''}
+				onCity={(name) => {
+					if (!locationSummary.trim()) locationSummary = name;
+				}}
+			/>
 
 			{#if duplicate}
 				<div

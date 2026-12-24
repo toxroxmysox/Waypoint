@@ -51,8 +51,8 @@ export const actions: Actions = {
 		const title = data.get('title')?.toString().trim();
 		const startDate = data.get('start_date')?.toString();
 		const endDate = data.get('end_date')?.toString();
-		const timezone =
-			data.get('timezone')?.toString().trim() || Intl.DateTimeFormat().resolvedOptions().timeZone;
+		// #602 — no default: a silent server or device zone put trips on the wrong clock.
+		const timezone = data.get('timezone')?.toString().trim() ?? '';
 		const locationSummary = data.get('location_summary')?.toString().trim() || '';
 
 		// #375 — `field` names the control the client should focus; it never
@@ -69,6 +69,12 @@ export const actions: Actions = {
 		}
 		if (startDate && endDate && new Date(startDate) > new Date(endDate)) {
 			return fail(400, { error: 'Start date must be before end date.', field: 'start_date' });
+		}
+		if (!timezone) {
+			return fail(400, {
+				error: 'Which time zone is the trip in? Pick a city, or enter one.',
+				field: 'timezone'
+			});
 		}
 		if (!isValidTimeZone(timezone)) {
 			return fail(400, { error: `"${timezone}" is not a valid timezone.`, field: 'timezone' });

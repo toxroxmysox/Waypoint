@@ -461,6 +461,24 @@
 		</LevelHeader>
 	{/if}
 
+	{#if data.zoneProblem}
+		<!-- #602 — every "today" and "now" on the trip runs on this zone. -->
+		<a
+			href="/trips/{data.trip.slug}/settings"
+			class="block rounded-lg border border-clay/40 bg-surface p-3 text-sm text-ink"
+			data-testid="zone-warning"
+		>
+			{#if data.zoneProblem.kind === 'blank'}
+				This trip has no time zone, so it runs on UTC.
+				{#if data.zoneProblem.suggested}Its places are in {data.zoneProblem.suggested}.{/if}
+			{:else}
+				This trip runs on {data.trip.timezone}, but its places are in
+				{data.zoneProblem.suggested}.
+			{/if}
+			<span class="font-medium text-accent underline underline-offset-2">Fix in Settings</span>
+		</a>
+	{/if}
+
 	{#if !isClosed && !isForming}
 		{#if showWelcomeCard}
 			<!-- #274 Onboarding spine — the unified welcome card. Renders ABOVE the day list

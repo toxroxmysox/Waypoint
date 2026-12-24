@@ -28,6 +28,7 @@ test.describe('Trip Mode checklist check-off (#52)', () => {
 		await page.getByRole('link', { name: 'New Trip' }).click();
 		await page.waitForURL(`${BASE}/trips/new`);
 		await page.fill('input[name="title"]', `E2E TripMode ${stamp}`);
+		await page.fill('input[name="timezone"]', Intl.DateTimeFormat().resolvedOptions().timeZone);
 		const start = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
 		const nextWeek = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
 		await page.fill('input[name="start_date"]', start);

@@ -64,6 +64,10 @@ test.describe('Trip create: same name across users (#395)', () => {
 		const owner = await devLogin(browser, EMAILS.owner);
 		await owner.page.goto(`${BASE}/trips/new`, { waitUntil: 'networkidle' });
 		await owner.page.fill('input[name="title"]', title);
+		await owner.page.fill(
+			'input[name="timezone"]',
+			Intl.DateTimeFormat().resolvedOptions().timeZone
+		);
 		await owner.page.getByRole('button', { name: 'Create trip' }).click();
 		await owner.page.waitForURL(`${BASE}/trips/${slug}`, { timeout: 15000 });
 
@@ -73,6 +77,10 @@ test.describe('Trip create: same name across users (#395)', () => {
 		const traveler = await devLogin(browser, EMAILS.traveler);
 		await traveler.page.goto(`${BASE}/trips/new`, { waitUntil: 'networkidle' });
 		await traveler.page.fill('input[name="title"]', `${title}!`);
+		await traveler.page.fill(
+			'input[name="timezone"]',
+			Intl.DateTimeFormat().resolvedOptions().timeZone
+		);
 		await traveler.page.getByRole('button', { name: 'Create trip' }).click();
 		const warn = traveler.page.getByTestId('duplicate-trip');
 		await expect(warn).toBeVisible();
@@ -102,6 +110,10 @@ test.describe('Trip create: same name across users (#395)', () => {
 		//    Editing the name away from the clash dismisses the heads-up.
 		await owner.page.goto(`${BASE}/trips/new`, { waitUntil: 'networkidle' });
 		await owner.page.fill('input[name="title"]', title);
+		await owner.page.fill(
+			'input[name="timezone"]',
+			Intl.DateTimeFormat().resolvedOptions().timeZone
+		);
 		await owner.page.getByRole('button', { name: 'Create trip' }).click();
 		const mine = owner.page.getByTestId('duplicate-trip');
 		await expect(mine).toContainText(`You already have a trip called “${title}”`);

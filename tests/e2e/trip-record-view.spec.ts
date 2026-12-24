@@ -26,6 +26,7 @@ async function createPastTrip(page: import('@playwright/test').Page): Promise<st
 	await page.waitForURL('**/trips/new');
 
 	await page.fill('input[name="title"]', title);
+	await page.fill('input[name="timezone"]', Intl.DateTimeFormat().resolvedOptions().timeZone);
 	const start = new Date(Date.now() - 35 * 86_400_000).toISOString().split('T')[0];
 	const end = new Date(Date.now() - 30 * 86_400_000).toISOString().split('T')[0];
 	// #270 (name-first create): dates are OPTIONAL and shown INLINE — no "I know the
