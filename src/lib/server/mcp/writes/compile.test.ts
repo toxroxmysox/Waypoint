@@ -13,8 +13,7 @@ const TRIP = {
 	start_date: '2026-11-01 00:00:00.000Z',
 	end_date: '2026-11-08 00:00:00.000Z',
 	ai_access: true,
-	ai_write: true,
-	auto_approve_suggestions: false
+	ai_write: true
 } as Trip;
 const DAYS = Array.from({ length: 8 }, (_, i) => ({
 	id: `day0${i + 1}`,
@@ -190,24 +189,18 @@ describe('compileOps', () => {
 		expect(c.after.created_by).toBe('mOwner');
 	});
 
-	it('an owner item create is saved; a traveler one becomes a suggestion', async () => {
-		const [own] = await compile([
-			{ action: 'create', collection: 'items', data: { title: 'Dinner', date: '2026-11-03' } }
-		]);
-		expect(own).toMatchObject({ via: 'record', outcome: 'saved' });
-		const [off] = await compile(
+	it('a traveler adds items as themselves, but not ones already done', async () => {
+		const [mine] = await compile(
 			[{ action: 'create', collection: 'items', data: { title: 'Dinner' } }],
 			'traveler'
 		);
-		expect(off).toMatchObject({ via: 'suggestion', outcome: 'suggested' });
-		const [on] = await compile(
-			[{ action: 'create', collection: 'items', data: { title: 'Dinner' } }],
-			'traveler',
-			{
-				auto_approve_suggestions: true
-			}
-		);
-		expect(on).toMatchObject({ via: 'suggestion', outcome: 'idea' });
+		expect(mine.after).toMatchObject({ status: 'unplanned', created_by: 'mTrav' });
+		await expect(
+			compile(
+				[{ action: 'create', collection: 'items', data: { title: 'Dinner', status: 'done' } }],
+				'traveler'
+			)
+		).rejects.toThrow("Travelers can't add an item that's already done or considered.");
 	});
 
 	it('refuses a traveler editing an item the app would not let them edit', async () => {

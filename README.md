@@ -70,7 +70,7 @@ pnpm test:e2e:clean         # Playwright against a disposable PB on :8097
 bash scripts/backend-harnesses.sh   # every PB harness, each on a fresh PB
 ```
 
-The PocketBase harnesses (`backend/test-*.mjs`) drive a live server over REST and cover collection rules, membership lifecycle, invites, suggestions, and money. **They are not order-independent** — `test-members` makes the non-member fixture user a real co-traveler, which then legitimately flips a `users` cross-read cell in `test-rules`. `scripts/backend-harnesses.sh` gives each one a freshly-migrated database, which is why it exists.
+The PocketBase harnesses (`backend/test-*.mjs`) drive a live server over REST and cover collection rules, membership lifecycle, invites, comments and traveler adds, and money. **They are not order-independent** — `test-members` makes the non-member fixture user a real co-traveler, which then legitimately flips a `users` cross-read cell in `test-rules`. `scripts/backend-harnesses.sh` gives each one a freshly-migrated database, which is why it exists.
 
 `pnpm lint` is currently red on main (prettier formatting plus eslint rules that were never scoped to the goja hooks in `backend/pb_hooks/`). CI reports it without blocking.
 

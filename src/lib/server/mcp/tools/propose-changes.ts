@@ -1,5 +1,5 @@
 // #503 / ADR-0025 §3 — propose: compile the AI's ops against the can't-list and
-// the trip, preview them (old → new, the user's words, the real outcome, every
+// the trip, preview them (old → new, the user's words, every
 // cascade) and hold them 15 minutes for commit_changes. Writes nothing.
 import { z } from 'zod';
 import { resolveTrip } from '../context';
@@ -9,7 +9,7 @@ import { compileOps } from '../writes/compile';
 import { QUOTE_MAX } from '../writes/commit';
 import { assertCanWrite } from '../writes/gate';
 import { loadLabels, loadSnapshot, pbLoader } from '../writes/loader';
-import { outcomeLine, previewCards, rangeText } from '../writes/preview';
+import { previewCards, SAVED, rangeText } from '../writes/preview';
 import { saveProposal } from '../writes/proposals';
 import type { WriteOp } from '../writes/types';
 import type { ToolDef } from './types';
@@ -65,7 +65,7 @@ export const proposeChanges: ToolDef = {
 			changes,
 			cascade
 		});
-		const outcome = outcomeLine(changes);
+		const outcome = SAVED;
 		const cards = previewCards(changes, cascade, ref.trip, labels);
 		const calendar =
 			cascade?.tripBefore && cascade.tripAfter

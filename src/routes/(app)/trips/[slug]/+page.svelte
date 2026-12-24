@@ -477,7 +477,7 @@
 					     (#275). The invited member usually lands in an already-populated trip, so
 					     a one-tap VOTE is the lowest-friction first win — but only when there's
 					     something left to rate. `data.votable.hasVotable` flips the primary action:
-					     unrated content → "Weigh in on what's been suggested" (→ swipe deck);
+					     unrated content → "Weigh in on the group's ideas" (→ swipe deck);
 					     nothing to rate (all voted) → "Add what you want" (→ /goals/capture). The
 					     other doors are always NAMED in the copy regardless. -->
 						<p class="font-display text-base text-ink-soft italic">Welcome aboard.</p>
@@ -495,7 +495,7 @@
 								<form method="POST" action="?/completeOnboarding" use:enhance={onboardEnhance}>
 									<input type="hidden" name="redirect_to" value={data.votable.swipeHref} />
 									<Button type="submit" variant="moss" size="sm" loading={onboardSubmitting}>
-										Weigh in on what's been suggested
+										Weigh in on the group's ideas
 									</Button>
 								</form>
 							{:else}

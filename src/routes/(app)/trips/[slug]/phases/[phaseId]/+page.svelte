@@ -58,31 +58,18 @@
 
 	let editing = $state(false);
 	let loading = $state(false);
-	let error = $derived(form?.error ?? form?.reviewError ?? '');
+	let error = $derived(form?.error ?? '');
 
 	// #375 — a server fail() renders its explanation at the top of the page,
 	// out of sight from the submit control. Scroll it (or the named field) back
 	// into view and give it focus.
 	let alertEl = $state<HTMLElement | null>(null);
 	$effect(() => {
-		if (form?.error || form?.reviewError) revealServerError(alertEl, errorField(form));
+		if (form?.error) revealServerError(alertEl, errorField(form));
 	});
 	const parkingLotItems = $derived(data.phaseItems.filter((it) => it.status === 'unplanned'));
-	// #248 — pending suggestions for this phase, as Ghost Cards (dotted "pending"),
-	// sourced from the pure parking-lot-cards merge so they tag + sort consistently.
-	const ghostCards = $derived(data.parkingCards.filter((c) => c.kind === 'ghost'));
-	// Viewers see ghosts read-only-but-can-see (no cast buttons).
-	const canVoteGhosts = $derived(data.viewerRole !== 'viewer');
-	// #249/#250 — owner/co_owner get in-place approve/reject on each ghost.
-	const canReviewGhosts = $derived(data.viewerRole === 'owner' || data.viewerRole === 'co_owner');
-
-	// #249/#250 — surface the review outcome as a toast (enhance already re-ran load,
-	// so the ghost has already promoted/left by the time this fires).
-	$effect(() => {
-		if (form?.approved) toast.show('Idea approved');
-		else if (form?.rejected) toast.show('Idea rejected');
-	});
-	const parkingLotCount = $derived(parkingLotItems.length + ghostCards.length);
+	const canVote = $derived(data.viewerRole !== 'viewer');
+	const parkingLotCount = $derived(parkingLotItems.length);
 
 	// #57 — quick-add an idea into this phase's parking lot.
 	let addingIdea = $state(false);
@@ -383,23 +370,20 @@
 				{/if}
 
 				{#if data.parkingCards.length > 0}
-					<!-- #424 — the phase's ideas (items + pending Ghost Cards, #248) grouped
-					     by type, each group sorted by vote score. -->
+					<!-- #424 — the phase's ideas grouped by type, each group by vote score. -->
 					<PhaseIdeas
 						cards={data.parkingCards}
 						tripSlug={data.trip.slug}
 						members={data.members}
 						myMemberId={data.myMemberId}
-						{canVoteGhosts}
-						{canReviewGhosts}
-						place={data.trip.location_summary}
+						{canVote}
 						planRows={data.planRows}
 						{canPlanIds}
 						{onPlanned}
 					/>
 				{/if}
 
-				{#if parkingLotItems.length === 0 && ghostCards.length === 0 && !addingIdea}
+				{#if parkingLotItems.length === 0 && !addingIdea}
 					<div class="px-4 py-7 text-center">
 						<p class="font-display text-base text-ink-soft italic">No ideas yet.</p>
 						<p class="mt-1 text-[13px] text-ink-muted">

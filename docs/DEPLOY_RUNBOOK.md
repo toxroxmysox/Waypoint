@@ -62,6 +62,14 @@ curl -s -X POST http://localhost:8090/api/backups \
 
 Record row counts for every collection via the admin API (same TOKEN trick as step 1), and save them to a file. For each **data** migration in `git diff --name-only <deployed> <SHA> -- backend/pb_migrations`, run its own filter read-only against live, so you know the exact number of rows it will rewrite. (Example, v3.0.0: `0073` predicted 10 notification bodies; the boot log said `rewrote 10 notification bodies, 0 tombstone names`.) After the deploy, diff the counts. The only differences allowed are the ones you predicted.
 
+**#608 (ADR-0029) — waiting suggestions become items. Scott sees these counts before the deploy.** Read-only, superuser token as in step 1:
+
+- trips with auto-approve off: `GET /pb/api/collections/trips/records?perPage=1&filter=(auto_approve_suggestions=false)` → `totalItems`
+- waiting suggestions (rows `0092` turns into items): `GET /pb/api/collections/suggestions/records?perPage=1&filter=(status='pending'%26%26target_type='new_item')` → `totalItems`
+- suggestion votes: `GET /pb/api/collections/suggestion_votes/records?perPage=1` → `totalItems`
+
+Afterwards `items` is up by exactly the waiting count and no waiting rows remain.
+
 **v3.2 (#503/#411) — duplicate phase starts.** #411's tiling hooks assume no two phases of a trip share a `start_date` (review M2). Before shipping v3.2, dry-run on live (admin API, read-only): list phases sorted by `trip,start_date` and look for any trip with two rows on the same day. Expect 0. Anything else is a hard stop: surface the trips to Scott; fix by hand, never by script.
 
 **v3.2.1 (#506) — viewers in expense splits.** Run `PUBLIC_PB_URL=http://127.0.0.1:8091/pb node scripts/audit-viewer-splits.mjs` on basecamp (read-only). It lists every expense that names a current viewer as payer or in its split, with a proposed fix each. Hard stop: surface the list to Scott; nothing is rewritten without his OK. The new hook only blocks _changing_ a split to include a viewer, so un-fixed rows still save on unrelated edits.

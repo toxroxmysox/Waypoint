@@ -1,10 +1,9 @@
 // #503 / ADR-0025 §5 — undo an AI Change, from chat ("undo that") or Account →
 // Recent AI changes. Best-effort and never clobbering (story 27): a field is put
 // back only if it still holds what the AI wrote; a record the AI created is
-// removed; a traveler's suggestion is withdrawn while still pending. Runs with
-// the user's own PB client, so PB rules apply as in the app; only the private
-// audit row (reverted_at) and a pending suggestion's withdrawal (suggestions
-// have no member delete rule) go through the superuser.
+// removed. Runs with the user's own PB client, so PB rules apply as in the app;
+// only the private audit row (reverted_at) and removing an item the user added
+// as a traveler (they have no delete rule, ADR-0029) go through the superuser.
 import type PocketBase from 'pocketbase';
 import { adminPb } from '../admin-pb';
 import { pbErrorText } from './commit';
@@ -24,18 +23,14 @@ export function inverseOf(
 	current: Record<string, unknown> | null
 ): { data: Record<string, unknown> | null; delete: boolean; skipped: string[] } {
 	if (!change.committed) return { data: null, delete: false, skipped: [] };
+	// ADR-0029 — the suggestion it made no longer exists as one.
+	if (change.via === 'suggestion')
+		return {
+			data: null,
+			delete: false,
+			skipped: [`${change.title}: was sent as a suggestion, so I can't undo it`]
+		};
 	if (!current) return { data: null, delete: false, skipped: [`${change.title} was deleted`] };
-	if (change.via === 'suggestion') {
-		return current.status === 'pending'
-			? { data: null, delete: true, skipped: [] }
-			: {
-					data: null,
-					delete: false,
-					skipped: [
-						`${change.title}: already ${current.status || 'handled'} — remove the item in the app`
-					]
-				};
-	}
 	if (change.action === 'create') {
 		// Story 27: someone has built on it since → leave it, say so.
 		const edited = Object.entries(change.after).some(
@@ -81,6 +76,24 @@ async function hasOthersWork(pb: PocketBase, itemId: string): Promise<boolean> {
 	return counts.some((n) => n > 0);
 }
 
+/** True when this user is a traveler on the trip and the item is credited to them. */
+async function addedAsTraveler(
+	pb: PocketBase,
+	userId: string,
+	tripId: string,
+	item: Record<string, unknown> | null
+): Promise<boolean> {
+	const filter = pb.filter('trip = {:t} && user = {:u} && removed_at = ""', {
+		t: tripId,
+		u: userId
+	});
+	const me = await pb
+		.collection('trip_members')
+		.getFirstListItem(filter, { requestKey: null })
+		.catch(() => null);
+	return me?.role === 'traveler' && item?.created_by === me.id;
+}
+
 /** #520 — mark the change undone unless every step that ran failed (a transient PB error), so a retry can still run. */
 export const revertSettled = (restored: number, failed: number) => restored > 0 || failed === 0;
 
@@ -119,26 +132,15 @@ export async function revertChange(
 	const failed: string[] = [];
 	const changes = ((row.changes as CommittedChange[]) ?? []).slice().reverse();
 	for (const c of changes) {
-		const target =
-			c.via === 'suggestion'
-				? { collection: 'suggestions', id: c.suggestionId ?? '' }
-				: { collection: c.collection, id: c.id };
-		const current = target.id
-			? await pb
-					.collection(target.collection)
-					.getOne(target.id, { requestKey: null })
-					.then((r) => r as Record<string, unknown>)
-					.catch(() => null)
-			: null;
+		const current = await pb
+			.collection(c.collection)
+			.getOne(c.id, { requestKey: null })
+			.then((r) => r as Record<string, unknown>)
+			.catch(() => null);
 		const inv = inverseOf(c, current);
 		// Story 27: an added item others have since commented on, voted on or
 		// attached something to is theirs too now; leave it.
-		if (
-			inv.delete &&
-			c.via === 'record' &&
-			c.collection === 'items' &&
-			(await hasOthersWork(pb, c.id))
-		) {
+		if (inv.delete && c.collection === 'items' && (await hasOthersWork(pb, c.id))) {
 			skipped.push(
 				`${c.title} has comments or votes now — remove it in the app if you still want it gone`
 			);
@@ -146,11 +148,12 @@ export async function revertChange(
 		}
 		skipped.push(...inv.skipped);
 		try {
-			if (inv.delete && c.via === 'suggestion') {
-				await (await adminPb()).collection('suggestions').delete(target.id, { requestKey: null });
-				restored.push(`${c.title}: suggestion withdrawn`);
-			} else if (inv.delete) {
-				await pb.collection(c.collection).delete(c.id, { requestKey: null });
+			if (inv.delete) {
+				const own =
+					c.collection === 'items' &&
+					(await addedAsTraveler(pb, userId, String(row.trip), current));
+				const client = own ? await adminPb() : pb;
+				await client.collection(c.collection).delete(c.id, { requestKey: null });
 				restored.push(`${c.title} removed`);
 			} else if (inv.data) {
 				await pb.collection(c.collection).update(c.id, inv.data, { requestKey: null });

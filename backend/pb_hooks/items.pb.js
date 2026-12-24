@@ -1,7 +1,6 @@
 /// <reference path="../pb_data/types.d.ts" />
-// #175 — items role gate. SPEC §4: items are owner/co_owner only. Travelers
-// *suggest* (route through /api/suggestions/create, which creates the item in
-// admin context and bypasses these hooks); viewers are read-only. The PB rules
+// #175 — items role gate (SPEC §4). Travelers add items as themselves
+// (ADR-0029) but edit only their own; viewers are read-only. The PB rules
 // stay at MEMBER_VIA_TRIP (membership) because the acting caller's role can't be
 // correlated in a rule for update/delete, and import/closeout create items
 // without `created_by` — so the owner/co_owner gate is enforced here, resolving
@@ -13,8 +12,8 @@
 // handler. Handler-first signature (cerebrum Do-Not-Repeat [2026-06-05]).
 
 // ---------------------------------------------------------------------------
-// Before create: only owner/co_owner may create items directly. Travelers and
-// viewers are denied (travelers go through the suggestion endpoint instead).
+// Before create: any member but a viewer (ADR-0029). A traveler's item is
+// credited to them and is planned or an idea by whether it has a day.
 // ---------------------------------------------------------------------------
 onRecordCreateRequest((e) => {
 	const authId = e.requestInfo().auth?.id;
@@ -27,7 +26,7 @@ onRecordCreateRequest((e) => {
 	try {
 		callerMember = e.app.findFirstRecordByFilter(
 			'trip_members',
-			'trip = {:tripId} && user = {:uid}',
+			'trip = {:tripId} && user = {:uid} && removed_at = ""',
 			{ tripId: tripId, uid: authId }
 		);
 	} catch (_) {
@@ -71,9 +70,17 @@ onRecordCreateRequest((e) => {
 			}
 		}
 		if (!allowed) {
-			throw new ForbiddenError(
-				'Only an owner or co-owner can add items directly; travelers suggest items.'
-			);
+			if (role !== 'traveler') throw new ForbiddenError("Viewers can't add items.");
+			const st = e.record.getString('status');
+			if (st === 'done' || st === 'considered') {
+				throw new ForbiddenError("Travelers can't add an item that's already done or considered.");
+			}
+			const by = e.record.getString('created_by');
+			if (by && by !== callerMember.id) {
+				throw new ForbiddenError('You can only add an item as yourself.');
+			}
+			e.record.set('created_by', callerMember.id);
+			e.record.set('status', e.record.getString('day') ? 'planned' : 'unplanned');
 		}
 	}
 
@@ -288,9 +295,14 @@ onRecordUpdateRequest((e) => {
 }, 'items');
 
 // ---------------------------------------------------------------------------
-// Before delete: only owner/co_owner may delete items.
+// Before delete: only owner/co_owner may delete items. Superusers pass: AI undo
+// removes the item a traveler's own connector added (ADR-0029).
 // ---------------------------------------------------------------------------
 onRecordDeleteRequest((e) => {
+	if (e.hasSuperuserAuth()) {
+		e.next();
+		return;
+	}
 	const authId = e.requestInfo().auth?.id;
 	if (!authId) throw new UnauthorizedError('Authentication required');
 
@@ -317,7 +329,7 @@ onRecordDeleteRequest((e) => {
 
 // ---------------------------------------------------------------------------
 // #411 — item validity, on EVERY validated save: REST (any member's token) and
-// admin-context saves (suggestion approval, import, clone, trip date hooks).
+// admin-context saves (migration, import, clone, trip date hooks).
 // The SvelteKit actions keep their own checks for field-level errors; this is
 // the backstop, with the same messages. onRecordValidate (not a request hook) so
 // e.app.save is covered too; PB's own reference cleanup on a phase/day delete
@@ -435,8 +447,7 @@ onRecordValidate((e) => {
 // #402 — going / not going are EXCLUSIVE: a member is in at most one of
 // `assigned_to` (going) and `not_going` (said not going); in neither = no answer.
 // "Setting one clears the other." MODEL hooks (not request hooks), so they run on
-// every save — REST writes AND internal e.app.save calls (members/remove reassign,
-// suggestion approval) — after the request hooks above have authorised the write.
+// every save — REST writes AND internal e.app.save calls (members/remove reassign) — after the request hooks above have authorised the write.
 //
 // Resolution for a member found in both lists after a change:
 //   - newly added to not_going and NOT newly added to assigned_to → they just

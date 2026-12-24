@@ -517,7 +517,7 @@ export const actions: Actions = {
 			// #196 invariant carried into the move: an unplanned item must keep a
 			// phase or it falls into the no-surface limbo. If the move would leave
 			// it unplanned-and-phase-less, fall back to the trip's first phase (by
-			// order) so it stays renderable — same policy as the suggestion hook.
+			// order) so it stays renderable — same as when an item is added.
 			if (patch.status === 'unplanned' && !patch.phase) {
 				const firstPhase = await locals.pb
 					.collection('phases')

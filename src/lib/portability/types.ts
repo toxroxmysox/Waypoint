@@ -12,7 +12,6 @@ export interface TripExport {
 		photo_album_url: string;
 		archive_enabled: boolean;
 		archive_publish_after_days: number;
-		auto_approve_suggestions: boolean;
 		/** #401 — Trip Notes. Optional: older exports have none. */
 		notes?: string;
 	};

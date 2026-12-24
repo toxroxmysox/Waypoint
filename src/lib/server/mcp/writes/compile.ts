@@ -3,8 +3,8 @@
 // (and only the collection's real field names, so PB's `field+` / `+field`
 // modifiers can't slip past it), that every op and every link it sets lands in
 // the proposal's trip (Review Focus 1), friendly inputs (a date, a 24h time,
-// "$ref:name"), author stamps, what the app's forms fill in, and the app's
-// Suggestion routing. Roles, tiling and item validity stay PB's call at
+// "$ref:name"), author stamps, what the app's forms fill in, and who
+// may add or edit items. Roles, tiling and item validity stay PB's call at
 // commit; the phase rules are also run here so the preview can't promise
 // what the hooks will refuse.
 import { randomBytes } from 'node:crypto';
@@ -17,7 +17,7 @@ import {
 } from '$lib/itinerary/phase-tiling';
 import { shiftStoredDays } from '$lib/shell/trip-time';
 import { blockedReason, WRITABLE, type WritableSpec } from './registry';
-import type { Outcome, PlannedChange, WriteOp } from './types';
+import type { PlannedChange, WriteOp } from './types';
 
 export const MAX_OPS = 50;
 
@@ -62,7 +62,6 @@ const LINKS: Record<string, string> = {
 	checklist: 'checklists',
 	goal: 'trip_goals',
 	scenario: 'scenarios',
-	suggestion: 'suggestions',
 	paid_by: 'trip_members',
 	assigned_to: 'trip_members',
 	not_going: 'trip_members',
@@ -221,13 +220,11 @@ export async function compileOps(
 				);
 		}
 
-		// Role routing, as the app does it (#175 items are owner/co_owner).
-		let via: PlannedChange['via'] = 'record';
-		let outcome: Outcome = 'saved';
+		// Travelers add their own items (ADR-0029) but edit only their own.
 		if (op.collection === 'items' && !isPrivileged(ref)) {
 			if (op.action === 'create') {
-				via = 'suggestion';
-				outcome = trip.auto_approve_suggestions ? 'idea' : 'suggested';
+				if (data.status === 'done' || data.status === 'considered')
+					throw new Error("Travelers can't add an item that's already done or considered.");
 			} else {
 				const own = record?.created_by === ref.memberId;
 				const keys = Object.keys(data);
@@ -347,12 +344,10 @@ export async function compileOps(
 			action: op.action,
 			collection: op.collection,
 			id,
-			via,
 			before: record
 				? Object.fromEntries(Object.keys(data).map((k) => [k, record![k] ?? null]))
 				: null,
 			after: data,
-			outcome,
 			title: titleOf(record, data, spec)
 		});
 	}

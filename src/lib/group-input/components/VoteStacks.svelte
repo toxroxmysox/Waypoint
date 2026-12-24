@@ -9,7 +9,7 @@
 	import Avatar from '$lib/ui/Avatar.svelte';
 
 	// Target-agnostic (ADR-0004/0009): item `Vote`, `GoalVote`, and
-	// `SuggestionVote` all satisfy `DisplayVote`, so this stack renders any of them.
+	// all satisfy `DisplayVote`, so this stack renders any of them.
 	let {
 		votes = [],
 		members = [],

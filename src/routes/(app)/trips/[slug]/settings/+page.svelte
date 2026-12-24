@@ -128,22 +128,6 @@
 				<label class="flex items-center gap-3">
 					<input
 						type="checkbox"
-						name="auto_approve_suggestions"
-						checked={data.trip.auto_approve_suggestions}
-						class="h-4 w-4 rounded border-line"
-					/>
-					<div>
-						<span class="block text-sm font-medium text-ink">Auto-approve traveler suggestions</span
-						>
-						<span class="block text-xs text-ink-muted"
-							>When on, traveler suggestions are added immediately without owner review.</span
-						>
-					</div>
-				</label>
-
-				<label class="flex items-center gap-3">
-					<input
-						type="checkbox"
 						name="ai_access"
 						bind:checked={aiRead}
 						class="h-4 w-4 rounded border-line"

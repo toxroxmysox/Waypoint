@@ -6,8 +6,7 @@
 //   - a note can't be booked (meals can: #462 reservations)
 //   - end_date needs a day, falls after that day, and on/before the trip's end
 //   - no day + status "planned" is stored as "unplanned"
-// Also proves the model hook covers admin saves (an owner's auto-approved
-// suggestion, saved by suggestions.pb.js in admin context).
+// The model hook also covers admin saves (import, migration).
 //
 // Fixture trip (rules-fixture) runs 2026-06-01..03 with two phases; a second
 // trip from the same owner supplies the foreign day/phase/item.
@@ -234,21 +233,6 @@ async function main() {
 	);
 	accepts('title-only edit', await patch(item.id, { title: 'Renamed' }));
 
-	// An owner's suggestion auto-approves: suggestions.pb.js builds the item and
-	// saves it in admin context (e.app.save), where request hooks don't fire.
-	console.log('\n[admin saves]');
-	const suggest = (payload) =>
-		pb('POST', '/api/suggestions/create', {
-			token: owner,
-			body: { trip_id: fx.tripId, payload: { title: 'Admin-path item', ...payload } }
-		});
-	accepts('admin save: valid item', await suggest({ day: fx.dayId, type: 'activity' }));
-	rejects(
-		'admin save: booked note',
-		await suggest({ day: fx.dayId, type: 'note', booked: true }),
-		'Note items cannot be marked as booked.'
-	);
-
 	// Trip shrink (trips.pb.js) unschedules the pruned days' items in admin
 	// context. They must stay valid: keep a phase, drop the span, go unplanned.
 	console.log('\n[trip shrink]');
@@ -374,7 +358,8 @@ async function main() {
 			msg: r3.data?.message
 		});
 		const r3b = await create({ day: day0.id, status: 'planned', title: 'Sneaky' }, traveler);
-		assert('closeout: traveler cannot add a planned item', r3b.status === 403, r3b.status);
+		// ADR-0029: a traveler may add a planned item at any time, as themselves.
+		assert('closeout: traveler adds a planned item', r3b.status === 200, r3b.status);
 
 		const c = await mk('planned');
 		const r4 = await patch(c.id, { title: 'Hacked', status: 'done' }, traveler);

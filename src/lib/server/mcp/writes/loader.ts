@@ -16,8 +16,7 @@ const PARENT: Record<string, string> = {
 	item: 'items',
 	checklist: 'checklists',
 	goal: 'trip_goals',
-	scenario: 'scenarios',
-	suggestion: 'suggestions'
+	scenario: 'scenarios'
 };
 
 export function pbLoader(pb: PocketBase): RecordLoader {
@@ -94,7 +93,7 @@ async function loadRecordNames(
 				.collection(collection)
 				.getFullList({
 					filter: [...ids].map((id) => pb.filter('id = {:id}', { id })).join(' || '),
-					fields: collection === 'suggestions' ? 'id,payload' : 'id,title',
+					fields: 'id,title',
 					requestKey: null
 				})
 				.catch(() => []);

@@ -34,7 +34,7 @@ import type {
  *  is stripped. The kept file is therefore a complete BACKUP OF RECORD; import is a
  *  structural/plan restore. (Archive export — #208 — is deferred and builds on this.)
  *
- *  Out entirely: item-level votes, documents/files, suggestion queue, sensitive
+ *  Out entirely: item-level votes, documents/files, comments, sensitive
  *  tokens (public_share_token), assignees.
  *
  * DATE FORMAT (the round-trip bug): PocketBase stores dates as full datetimes
@@ -89,7 +89,6 @@ export function buildTripExport(
 			photo_album_url: trip.photo_album_url || '',
 			archive_enabled: trip.archive_enabled,
 			archive_publish_after_days: trip.archive_publish_after_days,
-			auto_approve_suggestions: trip.auto_approve_suggestions,
 			notes: trip.notes || ''
 		},
 		phases: phases.map((p) => ({

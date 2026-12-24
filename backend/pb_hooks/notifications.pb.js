@@ -2,7 +2,6 @@
 // M2f: notification triggers.
 //
 // Fires on:
-//   suggestion_added  — pending new_item → owners + co_owners
 //   comment_added     — comment → all trip members minus author
 //   member_joined     — invite accepted → owners + co_owners + the joiner
 //
@@ -12,82 +11,6 @@
 // Helper: create one notification record (must be inlined — not callable across callbacks).
 // Called inline below; the function is defined at module scope only as documentation.
 // ---------------------------------------------------------------------------
-
-// ---------------------------------------------------------------------------
-// Trigger: suggestion created (pending new_item)
-// ---------------------------------------------------------------------------
-onRecordAfterCreateSuccess((e) => {
-	if (e.record.get('target_type') !== 'new_item') return;
-	if (e.record.get('status') !== 'pending') return;
-
-	const tripId = e.record.get('trip');
-	const authorMemberId = e.record.get('author');
-
-	// Load author's display name for the body.
-	let authorName = 'Someone';
-	try {
-		const authorMember = e.app.findRecordById('trip_members', authorMemberId);
-		authorName =
-			authorMember.get('display_name') || authorMember.get('placeholder_name') || 'Someone';
-	} catch (_) {}
-
-	// Load the suggestion payload for a title hint.
-	let payloadTitle = '';
-	try {
-		let rawPayload = e.record.get('payload');
-		if (Array.isArray(rawPayload)) {
-			try {
-				rawPayload = JSON.parse(toString(rawPayload));
-			} catch (_) {}
-		} else if (typeof rawPayload === 'string') {
-			try {
-				rawPayload = JSON.parse(rawPayload);
-			} catch (_) {}
-		}
-		if (rawPayload && rawPayload.title) payloadTitle = rawPayload.title;
-	} catch (_) {}
-
-	const body = payloadTitle
-		? `${authorName} suggested: ${payloadTitle}`
-		: `${authorName} submitted a new suggestion`;
-
-	// Get trip slug for the link.
-	let tripSlug = '';
-	try {
-		const trip = e.app.findRecordById('trips', tripId);
-		tripSlug = trip.get('slug') || '';
-	} catch (_) {}
-
-	const link = tripSlug ? `/trips/${tripSlug}/inbox` : '';
-
-	// Notify all owners + co_owners (excluding the author, who already knows).
-	let recipients;
-	try {
-		recipients = e.app.findRecordsByFilter(
-			'trip_members',
-			'trip = {:tripId} && (role = "owner" || role = "co_owner") && id != {:authorId}',
-			'-id',
-			0,
-			0,
-			{ tripId: tripId, authorId: authorMemberId }
-		);
-	} catch (_) {
-		return;
-	}
-
-	const notifCol = e.app.findCollectionByNameOrId('notifications');
-	for (const member of recipients) {
-		try {
-			const notif = new Record(notifCol);
-			notif.set('trip', tripId);
-			notif.set('recipient', member.id);
-			notif.set('type', 'suggestion_added');
-			notif.set('body', body);
-			notif.set('link', link);
-			e.app.save(notif);
-		} catch (_) {}
-	}
-}, 'suggestions');
 
 // ---------------------------------------------------------------------------
 // Trigger: comment created

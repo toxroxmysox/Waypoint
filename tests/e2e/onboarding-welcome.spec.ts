@@ -17,7 +17,7 @@ import { E2E_BASE } from './e2e-env';
 //       again on the same trip OR a freshly-seeded other trip.
 //     - 375px: card present, no horizontal overflow.
 //   #275 (adaptive CTA):
-//     - VOTABLE content present → primary CTA "Weigh in on what's been suggested".
+//     - VOTABLE content present → primary CTA "Weigh in on the group's ideas".
 //     - Member has rated everything (no votable content left) → primary CTA falls
 //       back to "Add what you want" (→ goals). Both doors are always NAMED.
 //
@@ -139,7 +139,7 @@ test.describe('#274 + #275 Onboarding welcome card', () => {
 			// #275: the traveler hasn't voted on anything → primary CTA is the vote deck,
 			// NOT the goals capture. "Got it" still dismisses.
 			await expect(
-				card.getByRole('button', { name: /weigh in on what's been suggested/i })
+				card.getByRole('button', { name: /weigh in on the group's ideas/i })
 			).toBeVisible();
 			await expect(card.getByRole('button', { name: /add what you want/i })).toHaveCount(0);
 			await expect(card.getByRole('button', { name: /got it/i })).toBeVisible();
@@ -177,7 +177,7 @@ test.describe('#274 + #275 Onboarding welcome card', () => {
 			// Now there's nothing left to vote on → the goals CTA, NOT the vote deck.
 			await expect(card.getByRole('button', { name: /add what you want/i })).toBeVisible();
 			await expect(
-				card.getByRole('button', { name: /weigh in on what's been suggested/i })
+				card.getByRole('button', { name: /weigh in on the group's ideas/i })
 			).toHaveCount(0);
 		} finally {
 			await ctx.close();

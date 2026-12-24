@@ -1,6 +1,6 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import type { Phase, Day, Item, TripMember, Suggestion, SuggestionVote, Vote } from '$lib/types';
+import type { Phase, Day, Item, TripMember, Vote } from '$lib/types';
 import { nextSortOrder, insertBetween, reorderUpdates } from '$lib/itinerary/sort-order';
 import { summarizeDays } from '$lib/itinerary/day-card';
 import { withAvatarUrls } from '$lib/group-input/member-avatar';
@@ -21,20 +21,9 @@ import {
 	isOrganizer,
 	isViewer
 } from '$lib/server/trip-access';
-import { pbBaseUrl } from '$lib/shell/pb';
 import { PARKING_LOT_FILTER } from '$lib/itinerary/parking-lot';
 
-// #249/#250 — ghost approve/reject reuse the same /api/suggestions/review hook
-// endpoint the Inbox uses (server-side: owner gate + author attribution + vote
-// migration + author notification). Hit it server-to-server with the caller's token.
-
 const IDEA_TYPES = ['activity', 'meal', 'lodging', 'transportation', 'flight', 'note'] as const;
-
-// Raw `suggestions` record (the collection stores `author` as a trip_members.id;
-// the app-facing Suggestion shape uses `author_id`/`author_name`).
-type SuggestionRecord = Omit<Suggestion, 'author_id' | 'author_name' | 'author_role'> & {
-	author: string;
-};
 
 export const load: PageServerLoad = async ({ params, locals, parent }) => {
 	const { trip, membership } = await parent();
@@ -56,7 +45,7 @@ export const load: PageServerLoad = async ({ params, locals, parent }) => {
 	// #401: the trip's items, not just this phase's — a Travel Day is shared, so the
 	// train homed on Tokyo is also Kanazawa's Arrival, and a day's fullness counts
 	// every item on it whichever phase it is homed on.
-	const [allDays, tripItems, pendingRaw, members, myVotes] = await Promise.all([
+	const [allDays, tripItems, members, myVotes] = await Promise.all([
 		locals.pb.collection('days').getFullList<Day>({
 			filter: `trip = "${trip.id}"`,
 			sort: 'date'
@@ -64,12 +53,6 @@ export const load: PageServerLoad = async ({ params, locals, parent }) => {
 		locals.pb.collection('items').getFullList<Item>({
 			filter: `trip = "${trip.id}"`,
 			sort: 'sort_order'
-		}),
-		// #248 — pending suggestions become Ghost Cards. Fetch the trip's pending
-		// suggestions; the pure module scopes them to this phase via payload.phase.
-		locals.pb.collection('suggestions').getFullList<SuggestionRecord>({
-			filter: `trip = "${trip.id}" && status = "pending" && target_type = "new_item"`,
-			sort: 'created'
 		}),
 		locals.pb.collection('trip_members').getFullList<TripMember>({
 			filter: `trip = "${trip.id}" && removed_at = ""`,
@@ -88,37 +71,9 @@ export const load: PageServerLoad = async ({ params, locals, parent }) => {
 	// stay chip, one source — over every item on the phase's days.
 	const daySummaries = summarizeDays(tripItems, days);
 
-	// Resolve the viewer's own membership (id + role) — drives the ghost vote
-	// affordance (viewers read-only; the author can't vote their own).
+	// The viewer's own membership — drives the vote affordance (viewers read-only).
 	const me = members.find((m) => m.user === locals.user?.id);
 	const myMemberId = me?.id ?? '';
-	const viewerRole = me?.role ?? 'viewer';
-
-	// Hydrate pending suggestions into the app Suggestion shape (author → author_id
-	// + resolved name/role) so the pure module + GhostCard read a consistent record.
-	const memberById = new Map(members.map((m) => [m.id, m]));
-	const pendingSuggestions: Suggestion[] = pendingRaw.map((s) => {
-		const author = memberById.get(s.author);
-		return {
-			...s,
-			author_id: s.author,
-			author_name: author?.display_name || author?.placeholder_name || '',
-			author_role: author?.role ?? 'traveler'
-		};
-	});
-
-	// Load votes for this phase's pending suggestions (the Ghost Cards' vote stacks).
-	const phaseGhostIds = pendingSuggestions
-		.filter((s) => (s.payload?.phase as string | undefined) === phase.id)
-		.map((s) => s.id);
-	const suggestionVotes =
-		phaseGhostIds.length > 0
-			? await locals.pb.collection('suggestion_votes').getFullList<SuggestionVote>({
-					filter: phaseGhostIds.map((id) => `suggestion = "${id}"`).join(' || ')
-				})
-			: [];
-	const votesBySuggestion: Record<string, SuggestionVote[]> = {};
-	for (const v of suggestionVotes) (votesBySuggestion[v.suggestion] ??= []).push(v);
 
 	// #424: item votes for this phase's ideas — the in-group sort (weighted score)
 	// needs them. One trip-scoped query kept to the shown ids (an id-per-clause OR
@@ -136,12 +91,7 @@ export const load: PageServerLoad = async ({ params, locals, parent }) => {
 	for (const v of itemVotes) (votesByItem[v.item] ??= []).push(v);
 
 	// The single ordered, vote-tagged card list every parking-lot surface renders.
-	const parkingCards = parkingLotCards(unplanned, pendingSuggestions, {
-		phaseId: phase.id,
-		viewerRole,
-		votesByItem,
-		votesBySuggestion
-	});
+	const parkingCards = parkingLotCards(unplanned, votesByItem);
 
 	// #401 — In / Staying / Out, the "On which day?" rows, and who may plan which idea.
 	const canPrivileged = isOrganizer(membership.role);
@@ -168,7 +118,7 @@ export const load: PageServerLoad = async ({ params, locals, parent }) => {
 		parkingCards,
 		members: withAvatarUrls(locals.pb, members),
 		myMemberId,
-		viewerRole
+		viewerRole: me?.role ?? 'viewer'
 	};
 };
 
@@ -376,131 +326,5 @@ export const actions: Actions = {
 			const message = err instanceof Error ? err.message : 'Failed to reorder.';
 			return fail(500, { error: message });
 		}
-	},
-
-	// #248 — cast (or change) my vote on a pending Ghost Card. Writes a
-	// suggestion_votes row; PB rules (migration 0049) enforce member-only,
-	// non-viewer, can't-vote-your-own-suggestion, and self-as-member. An existing
-	// vote by this member is updated (change of mind), else a new one is created.
-	voteGhost: async ({ request, params, locals }) => {
-		const trip = await getTripBySlug(locals.pb, params.slug);
-
-		const data = await request.formData();
-		const suggestionId = data.get('suggestion_id')?.toString();
-		const value = data.get('value')?.toString();
-		if (!suggestionId) return fail(400, { error: 'Missing suggestion.' });
-		if (!value || !['love', 'like', 'flexible', 'dislike'].includes(value)) {
-			return fail(400, { error: 'Invalid vote.' });
-		}
-
-		let membership: TripMember;
-		try {
-			membership = await getActiveMembership(locals.pb, trip.id, locals.user?.id);
-		} catch {
-			return fail(403, { error: 'Not a member of this trip.' });
-		}
-
-		try {
-			// Upsert: change an existing vote, else create one. The unique
-			// (suggestion, member) index forbids duplicates either way.
-			const existing = await locals.pb.collection('suggestion_votes').getFullList({
-				filter: locals.pb.filter('suggestion = {:s} && member = {:m}', {
-					s: suggestionId,
-					m: membership.id
-				}),
-				fields: 'id'
-			});
-			if (existing.length > 0) {
-				await locals.pb.collection('suggestion_votes').update(existing[0].id, { value });
-			} else {
-				await locals.pb
-					.collection('suggestion_votes')
-					.create({ suggestion: suggestionId, member: membership.id, value });
-			}
-			return { success: true };
-		} catch (err: unknown) {
-			const message = err instanceof Error ? err.message : 'Failed to vote.';
-			return fail(500, { error: message });
-		}
-	},
-
-	// #248 — clear my vote on a Ghost Card. Deletes my suggestion_votes row; the
-	// delete rule is SELF_ONLY (member.user = auth), so I can only clear my own.
-	unvoteGhost: async ({ request, locals }) => {
-		const data = await request.formData();
-		const voteId = data.get('vote_id')?.toString();
-		if (!voteId) return fail(400, { error: 'Missing vote.' });
-		try {
-			await locals.pb.collection('suggestion_votes').delete(voteId);
-			return { success: true };
-		} catch (err: unknown) {
-			const message = err instanceof Error ? err.message : 'Failed to clear vote.';
-			return fail(500, { error: message });
-		}
-	},
-
-	// #249 — approve a pending Ghost Card contextually, in place. Same
-	// /api/suggestions/review endpoint the Inbox uses (owner/co_owner gate +
-	// author attribution + vote migration + author notification live server-side).
-	// On success, enhance re-runs load() → the ghost vanishes from pendingRaw and
-	// its now-real item appears in the parking lot, in place.
-	approveGhost: async ({ request, locals }) => {
-		const data = await request.formData();
-		const suggestionId = data.get('suggestion_id')?.toString() || '';
-		if (!suggestionId) return fail(400, { reviewError: 'Missing suggestion.' });
-
-		const token = locals.pb.authStore.token;
-		try {
-			const res = await fetch(`${pbBaseUrl()}/api/suggestions/review`, {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-				body: JSON.stringify({ suggestion_id: suggestionId, action: 'approve' })
-			});
-			if (!res.ok) {
-				const err = await res.json().catch(() => ({}));
-				return fail(res.status, {
-					reviewError: (err as { message?: string }).message || 'Failed to approve.'
-				});
-			}
-		} catch (err: unknown) {
-			const message = err instanceof Error ? err.message : 'Failed to approve.';
-			return fail(500, { reviewError: message });
-		}
-		return { approved: true };
-	},
-
-	// #250 — reject a pending Ghost Card with a REQUIRED one-line note. Same
-	// endpoint as the Inbox; the server enforces the note + archives the
-	// suggestion + notifies the author only. On success the ghost leaves every
-	// member's parking lot (status → rejected, no longer pending).
-	rejectGhost: async ({ request, locals }) => {
-		const data = await request.formData();
-		const suggestionId = data.get('suggestion_id')?.toString() || '';
-		const reviewNote = data.get('review_note')?.toString().trim() || '';
-		if (!suggestionId) return fail(400, { reviewError: 'Missing suggestion.' });
-		if (!reviewNote) return fail(400, { reviewError: 'A note is required to reject.' });
-
-		const token = locals.pb.authStore.token;
-		try {
-			const res = await fetch(`${pbBaseUrl()}/api/suggestions/review`, {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-				body: JSON.stringify({
-					suggestion_id: suggestionId,
-					action: 'reject',
-					review_note: reviewNote
-				})
-			});
-			if (!res.ok) {
-				const err = await res.json().catch(() => ({}));
-				return fail(res.status, {
-					reviewError: (err as { message?: string }).message || 'Failed to reject.'
-				});
-			}
-		} catch (err: unknown) {
-			const message = err instanceof Error ? err.message : 'Failed to reject.';
-			return fail(500, { reviewError: message });
-		}
-		return { rejected: true };
 	}
 };
