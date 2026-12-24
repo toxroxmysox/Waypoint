@@ -92,3 +92,9 @@ describe('resolveChromeMode (#197 B-011)', () => {
 		expect(resolveChromeMode(`${P}/documents`, true, 'planning')).toBe('planning');
 	});
 });
+
+describe('getActiveTab: Money Units (#574)', () => {
+	it('highlights Money on /money-units while planning', () => {
+		expect(getActiveTab('/trips/x/money-units', 'planning')).toBe('money');
+	});
+});
