@@ -4,8 +4,7 @@ import { E2E_BASE } from './e2e-env';
 // #445 — desktop day page. The context rail (>= 1280px) shows Up next as mini day
 // cards and holds the phase Ideas as a drag source: the mouse drags a whole idea
 // straight away, the timeline offers itself as a drop target while it is in flight,
-// and dropping plans the idea. AppShell renders the page twice: every locator is
-// scoped to the visible tree.
+// and dropping plans the idea.
 
 const BASE = E2E_BASE;
 const PB_BASE = process.env.PUBLIC_PB_URL ?? 'http://127.0.0.1:8090';
@@ -36,7 +35,7 @@ test.describe('Desktop day page (#445)', () => {
 
 	test('Up next shows each day as a mini card with a title and an item count', async ({ page }) => {
 		await open(page);
-		const cards = page.locator('[data-up-next-day]:visible');
+		const cards = page.locator('[data-up-next-day]');
 		await expect(cards.first()).toBeVisible();
 		await expect(cards.first()).toContainText(/\d+ items?/);
 	});
@@ -48,9 +47,9 @@ test.describe('Desktop day page (#445)', () => {
 		async ({ page }) => {
 			await open(page);
 			const idea = page
-				.locator('[data-rail-ideas]:visible [data-parking-zone]')
+				.locator('[data-rail-ideas] [data-parking-zone]')
 				.getByRole('listitem', { name: 'The American Club' });
-			const target = page.locator('[data-day-timeline]:visible > div').first();
+			const target = page.locator('[data-day-timeline] > div').first();
 			await expect(idea).toBeVisible();
 			const from = (await idea.boundingBox())!;
 			const to = (await target.boundingBox())!;
@@ -63,20 +62,15 @@ test.describe('Desktop day page (#445)', () => {
 			await page.mouse.down();
 			await page.mouse.move(from.x + from.width / 2 - 30, from.y + 18, { steps: 4 });
 			await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 20 });
-			await expect(page.locator('[data-drop-prompt]:visible')).toHaveText('Drop to plan');
-			await expect(page.locator('[data-day-timeline]:visible')).toHaveAttribute(
-				'data-plan-drop',
-				'true'
-			);
+			await expect(page.locator('[data-drop-prompt]')).toHaveText('Drop to plan');
+			await expect(page.locator('[data-day-timeline]')).toHaveAttribute('data-plan-drop', 'true');
 			await page.mouse.up();
 			await planned;
 			await page.reload({ waitUntil: 'networkidle' });
 			await expect(
-				page.locator('[data-day-timeline]:visible').getByText('The American Club')
+				page.locator('[data-day-timeline]').getByText('The American Club')
 			).toBeVisible();
-			await expect(
-				page.locator('[data-rail-ideas]:visible').getByText('The American Club')
-			).toHaveCount(0);
+			await expect(page.locator('[data-rail-ideas]').getByText('The American Club')).toHaveCount(0);
 		}
 	);
 });

@@ -68,7 +68,7 @@
 <NavBar title={shortDayLabel()} subtitle={data.trip.title} back {backHref} />
 <DayNav days={data.days} currentDayId={data.day.id} tripSlug={data.trip.slug} />
 
-<main class="mx-auto w-full max-w-lg flex-1 space-y-4 px-4 pt-4 pb-24 md-desktop:max-w-2xl">
+<main class="mx-auto w-full max-w-lg flex-1 space-y-4 px-4 pt-4 pb-24 wide:max-w-2xl">
 	<!-- #401 — day Level Header; keyed by day id so an unsaved notes draft is discarded on day navigation -->
 	{#key data.day.id}
 		<LevelHeader

@@ -3,7 +3,7 @@ import { E2E_BASE, E2E_PB_BASE } from './e2e-env';
 
 // #440 (CARD_SYSTEM D6): "Are you going?" on the item page Hero. Answer Going, change
 // to Not going, see the struck bubble on the day page; no "+ Me" anywhere; viewers
-// get no controls. AppShell renders each page twice, so locators are visible-scoped.
+// get no controls.
 // Prefer `pnpm test:e2e:clean`.
 
 const BASE = E2E_BASE;
@@ -46,7 +46,7 @@ async function devLogin(browser: Browser, email: string, width = 375, height = 9
 	return { ctx, page };
 }
 
-const vis = (page: Page, sel: string) => page.locator(sel).filter({ visible: true });
+const vis = (page: Page, sel: string) => page.locator(sel);
 
 test.describe('Are you going? (#440)', () => {
 	test.skip(!process.env.E2E_TEST_EMAIL, 'Set E2E_TEST_EMAIL to run E2E tests');
@@ -88,9 +88,7 @@ test.describe('Are you going? (#440)', () => {
 		const { ctx, page } = await devLogin(browser, EMAILS.traveler);
 		try {
 			await page.goto(`${BASE}/trips/${SLUG}/items/${itemId}`, { waitUntil: 'networkidle' });
-			await expect(
-				page.getByRole('heading', { name: TITLE }).filter({ visible: true }).first()
-			).toBeVisible({
+			await expect(page.getByRole('heading', { name: TITLE }).first()).toBeVisible({
 				timeout: 10000
 			});
 			await page.waitForLoadState('networkidle');
@@ -115,16 +113,12 @@ test.describe('Are you going? (#440)', () => {
 
 			// Day page: a struck bubble after the going one, and no "+ Me" chip.
 			await page.goto(`${BASE}/trips/${SLUG}/days/${dayId}`, { waitUntil: 'networkidle' });
-			await expect(page.getByText(TITLE).filter({ visible: true }).first()).toBeVisible({
+			await expect(page.getByText(TITLE).first()).toBeVisible({
 				timeout: 10000
 			});
 			await page.waitForLoadState('networkidle');
-			await expect(
-				page.locator('[aria-label$=", not going"]').filter({ visible: true }).first()
-			).toBeVisible();
-			await expect(page.getByText('+ Me', { exact: true }).filter({ visible: true })).toHaveCount(
-				0
-			);
+			await expect(page.locator('[aria-label$=", not going"]').first()).toBeVisible();
+			await expect(page.getByText('+ Me', { exact: true })).toHaveCount(0);
 		} finally {
 			await ctx.close();
 		}
@@ -134,9 +128,7 @@ test.describe('Are you going? (#440)', () => {
 		const { ctx, page } = await devLogin(browser, EMAILS.viewer);
 		try {
 			await page.goto(`${BASE}/trips/${SLUG}/items/${itemId}`, { waitUntil: 'networkidle' });
-			await expect(
-				page.getByRole('heading', { name: TITLE }).filter({ visible: true }).first()
-			).toBeVisible({
+			await expect(page.getByRole('heading', { name: TITLE }).first()).toBeVisible({
 				timeout: 10000
 			});
 			await page.waitForLoadState('networkidle');

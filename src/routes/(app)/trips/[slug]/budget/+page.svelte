@@ -109,7 +109,7 @@
 </NavBar>
 <SubTabs tabs={moneyTabs(data.trip.slug)} />
 
-<main class="mx-auto w-full max-w-lg flex-1 px-4 pt-4 pb-8 md-desktop:max-w-2xl">
+<main class="mx-auto w-full max-w-lg flex-1 px-4 pt-4 pb-8 wide:max-w-2xl">
 	<!-- Budget envelope total. Header names the BUDGET (the limit you set), not the
 	     plan estimate or what's spent — those are shown as their own lines (#198). -->
 	<div class="mb-6 text-center">

@@ -35,7 +35,7 @@
 	backHref="/trips/{data.trip.slug}/lists"
 />
 
-<main class="mx-auto w-full max-w-lg flex-1 px-4 pt-4 pb-8 md-desktop:max-w-2xl">
+<main class="mx-auto w-full max-w-lg flex-1 px-4 pt-4 pb-8 wide:max-w-2xl">
 	<!-- Stat strip -->
 	<div class="mb-4 flex items-center gap-3.5 px-0.5">
 		<ProgressDonut done={doneCount} total={data.tasks.length} size={46} stroke={5} />

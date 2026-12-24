@@ -41,8 +41,8 @@ test.describe('Multi-day items', () => {
 		await page.waitForURL(`${BASE_URL}/trips/${tripSlug}`, { timeout: 10000 });
 
 		// First *visible* day link is the earliest day (today). The overview
-		// duplicates day links across mobile/desktop trees; scope to :visible.
-		const dayLinks = page.locator(`a[href^="/trips/${tripSlug}/days/"]:visible`);
+		// duplicates day links across mobile/desktop trees; scope to .
+		const dayLinks = page.locator(`a[href^="/trips/${tripSlug}/days/"]`);
 		await expect(dayLinks.first()).toBeVisible({ timeout: 5000 });
 		const startDayHref = await dayLinks.first().getAttribute('href');
 
@@ -55,28 +55,28 @@ test.describe('Multi-day items', () => {
 			.click();
 		await page.waitForURL(/\/items\/new/);
 
-		await page.locator('button:has-text("Lodging"):visible').first().click();
-		await page.locator('input[name="title"]:visible').first().fill('Test Hotel');
+		await page.locator('button:has-text("Lodging")').first().click();
+		await page.locator('input[name="title"]').first().fill('Test Hotel');
 		// Day is preselected from the day we came from, so the End date control is shown.
-		await page.locator('input[name="end_date"]:visible').first().fill(plus3);
-		await page.locator('button[type="submit"]:visible').first().click();
+		await page.locator('input[name="end_date"]').first().fill(plus3);
+		await page.locator('button[type="submit"]').first().click();
 
 		// Back on the start day view: banner shows the hotel + check-in label.
 		// (#423: the solid accent banner is now the neutral Span band.)
 		await page.waitForURL(new RegExp(startDayHref!.replace(/\//g, '\\/')), { timeout: 10000 });
-		const startBanner = page.locator('[data-span-band]:visible').first();
+		const startBanner = page.locator('[data-span-band]').first();
 		await expect(startBanner).toContainText('Test Hotel');
 		await expect(startBanner).toContainText(/Check-in/i);
 
 		// --- Walk to the next day (a middle day, inside [today, +3]) via DayNav ---
 		// Wait for the NEXT day's path: a bare /days/ pattern already matches the start
 		// day, so it returned before navigating and read the start day's banner (#384).
-		const nextDay = page.locator('a[aria-label^="Next day:"]:visible').first();
+		const nextDay = page.locator('a[aria-label^="Next day:"]').first();
 		const nextPath = (await nextDay.getAttribute('href'))!.split('?')[0];
 		await nextDay.click();
 		await page.waitForURL((u) => u.pathname === nextPath, { timeout: 10000 });
 		// Banner re-renders here with "night X of N" — proof it spans, not a timeline card.
-		const midBanner = page.locator('[data-span-band]:visible').first();
+		const midBanner = page.locator('[data-span-band]').first();
 		await expect(midBanner).toContainText('Test Hotel', { timeout: 5000 });
 		await expect(midBanner).toContainText(/Night \d+ of \d+/i);
 	});

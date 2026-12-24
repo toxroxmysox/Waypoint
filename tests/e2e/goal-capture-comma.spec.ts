@@ -56,26 +56,17 @@ test.describe('#404 goal capture keeps commas', () => {
 			await traveler.page.goto(`${BASE}/trips/${FIXTURE_SLUG}/goals/capture`, {
 				waitUntil: 'networkidle'
 			});
-			const input = traveler.page
-				.getByPlaceholder('Type a goal, press enter…')
-				.filter({ visible: true });
+			const input = traveler.page.getByPlaceholder('Type a goal, press enter…');
 			// Vote past any reaction cards (others' goals) to reach a prompt card.
 			for (let i = 0; i < 10 && !(await input.isVisible()); i++) {
-				await traveler.page
-					.getByRole('button', { name: /^Love/ })
-					.filter({ visible: true })
-					.click();
+				await traveler.page.getByRole('button', { name: /^Love/ }).click();
 				await traveler.page.waitForTimeout(400);
 			}
 			await input.fill('Kayak, then lunch');
-			await expect(
-				traveler.page.getByRole('button', { name: 'Add 1 & continue' }).filter({ visible: true })
-			).toBeVisible();
+			await expect(traveler.page.getByRole('button', { name: 'Add 1 & continue' })).toBeVisible();
 			await input.press('Enter');
 
-			const chip = traveler.page
-				.locator('span.rounded-full', { hasText: 'Kayak, then lunch' })
-				.filter({ visible: true });
+			const chip = traveler.page.locator('span.rounded-full', { hasText: 'Kayak, then lunch' });
 			await expect(chip).toHaveCount(1);
 			await expect(traveler.page.locator('span.rounded-full', { hasText: /^✓Kayak$/ })).toHaveCount(
 				0
@@ -84,11 +75,9 @@ test.describe('#404 goal capture keeps commas', () => {
 			// #403 — the goal keeps the prompt it answered: the list shows its kicker.
 			await traveler.page.waitForLoadState('networkidle');
 			await traveler.page.goto(`${BASE}/trips/${FIXTURE_SLUG}/goals`, { waitUntil: 'networkidle' });
-			const row = traveler.page
-				.locator('div.relative', {
-					has: traveler.page.getByRole('link', { name: 'Kayak, then lunch' })
-				})
-				.filter({ visible: true });
+			const row = traveler.page.locator('div.relative', {
+				has: traveler.page.getByRole('link', { name: 'Kayak, then lunch' })
+			});
 			await expect(row.locator('[data-goal-kicker]')).not.toHaveText('');
 		} finally {
 			await traveler.ctx.close();

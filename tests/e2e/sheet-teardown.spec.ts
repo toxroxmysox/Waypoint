@@ -104,19 +104,13 @@ test.describe('BottomSheet teardown (#379)', () => {
 			// Open the Add Expense sheet, then close it via the X.
 			await page
 				.getByRole('button', { name: /add expense/i })
-				.filter({ visible: true })
 				.first()
 				.click();
-			await expect(
-				page
-					.getByText(/amount/i)
-					.filter({ visible: true })
-					.first()
-			).toBeVisible({
+			await expect(page.getByText(/amount/i).first()).toBeVisible({
 				timeout: 5000
 			});
 
-			await page.getByRole('button', { name: 'Close' }).filter({ visible: true }).first().click();
+			await page.getByRole('button', { name: 'Close' }).first().click();
 
 			// The wrapper must actually LEAVE THE DOM. An `opacity: 0` wrapper still
 			// swallows taps, so a visibility assertion is not enough — count nodes.
@@ -136,15 +130,9 @@ test.describe('BottomSheet teardown (#379)', () => {
 			// End-to-end proof: a real click on page chrome still works.
 			await page
 				.getByRole('button', { name: /add expense/i })
-				.filter({ visible: true })
 				.first()
 				.click();
-			await expect(
-				page
-					.getByText(/amount/i)
-					.filter({ visible: true })
-					.first()
-			).toBeVisible({
+			await expect(page.getByText(/amount/i).first()).toBeVisible({
 				timeout: 5000
 			});
 		} finally {

@@ -29,7 +29,7 @@ Vitest for algorithmic logic, Playwright for critical paths. No tests for trivia
 ## E2E
 
 - One suite run per worktree: `E2E_SLOT` separates ports and PB data, not the build output.
-- Limit every locator to visible elements (`.filter({ visible: true })`), "not there" assertions included: pages render twice.
+- The side and context rails are CSS-hidden on narrow screens but stay in the DOM ("Add", phase names, ideas): filter a locator to visible when it can match them.
 - `.count()` does not wait, so a `test.skip` based on it can skip and look like a pass.
 - The config forces reduced motion: a transition bug needs its own context with `reducedMotion: 'no-preference'`.
 - Hunt flakes with `--retries=0`. `--repeat-each` needs `--workers=1`.
@@ -40,5 +40,5 @@ Vitest for algorithmic logic, Playwright for critical paths. No tests for trivia
 ## Visual checks
 
 - `pnpm verify:visual [route]` screenshots a seeded trip (disposable PB, never :8090) into `.visual/`. Route tokens `{slug}`, `{tripId}`, `{day1}`..`{day6}`; flags `--widths`, `--viewport` (full page is default, and fixed chrome then overlays mid-page), `--out`, `--keep`, `--timeout`; `VISUAL_DEBUG=1` shows PB and vite output. First run: `pnpm exec playwright install chromium`.
-- Seed by API, never by driving the UI: pages render twice and a locator can drive the hidden copy.
+- Seed by API, never by driving the UI.
 - The app's Browser pane runs as a hidden tab with no animation frames: confirm animation or teardown bugs in Playwright first.

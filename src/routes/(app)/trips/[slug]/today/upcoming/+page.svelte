@@ -56,7 +56,7 @@
 
 <!-- #84: reserve the home-indicator safe area so the fixed bottom nav doesn't clip the last items -->
 <main
-	class="mx-auto w-full max-w-lg flex-1 space-y-6 px-4 pt-4 pb-[calc(2rem+env(safe-area-inset-bottom))] md-desktop:max-w-2xl"
+	class="mx-auto w-full max-w-lg flex-1 space-y-6 px-4 pt-4 pb-[calc(2rem+env(safe-area-inset-bottom))] wide:max-w-2xl"
 >
 	{#if tripMode.timeline.upcomingDays.length === 0}
 		<Card>

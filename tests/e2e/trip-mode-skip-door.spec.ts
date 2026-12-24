@@ -8,8 +8,7 @@ import { E2E_BASE } from './e2e-env';
 // into the gap. Verified at 375px.
 //
 // Harness (same as multi-day.spec.ts): PocketBase :8090 (WAYPOINT_DEV_MODE=true,
-// E2E_TEST_EMAIL), SvelteKit preview :4173. AppShell renders +page.svelte twice
-// → scope assertions (incl. negatives) to the visible tree.
+// E2E_TEST_EMAIL), SvelteKit preview :4173.
 
 const BASE_URL = E2E_BASE;
 const PLANNED_TITLE = 'Tonight: closed restaurant';
@@ -67,12 +66,8 @@ test.describe('Trip Mode Door 2 — skip → parking lot + ideas strip (#246)', 
 		const phaseHref = await phaseLink.getAttribute('href');
 		await phaseLink.click();
 		await page.waitForURL(new RegExp(`/trips/${tripSlug}/phases/`));
-		await page
-			.getByRole('button', { name: '+ Add idea' })
-			.filter({ visible: true })
-			.first()
-			.click();
-		const ideaInput = page.locator('input[name="title"]:visible').first();
+		await page.getByRole('button', { name: '+ Add idea' }).first().click();
+		const ideaInput = page.locator('input[name="title"]').first();
 		await ideaInput.fill(IDEA_TITLE);
 		// Submit via Enter (real mobile path); the submit button is occluded by the
 		// fixed FAB/BottomNav below the fold (#168 hit-test scar).
@@ -85,11 +80,11 @@ test.describe('Trip Mode Door 2 — skip → parking lot + ideas strip (#246)', 
 		//     Add sheet → "Add item to today" → the item form, day preselected. ---
 		await page.goto(`${BASE_URL}/trips/${tripSlug}/now`, { waitUntil: 'networkidle' });
 		await page.waitForURL('**/now');
-		await page.locator('.md-desktop\\:hidden button[aria-label="Add"]').click();
+		await page.locator('nav button[aria-label="Add"]:visible').click();
 		await page.getByText('Add item to today').click();
 		await page.waitForURL(/\/items\/new/);
-		await page.locator('button:has-text("Activity"):visible').first().click();
-		const planInput = page.locator('input[name="title"]:visible').first();
+		await page.locator('button:has-text("Activity")').first().click();
+		const planInput = page.locator('input[name="title"]').first();
 		await planInput.fill(PLANNED_TITLE);
 		// Submit via Enter — the items/new submit is occluded below the fixed nav on
 		// mobile, so a synthetic click is stolen by the overlay (#168 hit-test scar).
@@ -98,24 +93,20 @@ test.describe('Trip Mode Door 2 — skip → parking lot + ideas strip (#246)', 
 		// Back on Now: the planned item renders in the "Coming up" rest list.
 		await page.waitForURL('**/now', { timeout: 10000 });
 		// Stretched-link card (#231): target by role/name (aria-label=title), not href+hasText.
-		const plannedCard = page
-			.getByRole('link', { name: PLANNED_TITLE })
-			.filter({ visible: true })
-			.first();
+		const plannedCard = page.getByRole('link', { name: PLANNED_TITLE }).first();
 		await expect(plannedCard).toBeVisible({ timeout: 7000 });
 
 		// --- Skip it via the card overflow → confirm in the little menu. ---
-		// The overflow button sits inside the planned item's card (visible tree).
+		// The overflow button sits inside the planned item's card.
 		const card = page
 			.locator('.no-callout:not(section[aria-label="Ideas for now"] .no-callout)', {
 				hasText: PLANNED_TITLE
 			})
-			.filter({ visible: true })
 			.first();
 		await card.getByRole('button', { name: 'Item actions' }).click();
 		await card.getByRole('menuitem', { name: /Skip/ }).click();
 		// #437's menu opens the Skip sheet; confirm there.
-		await page.getByRole('button', { name: 'Skip', exact: true }).filter({ visible: true }).click();
+		await page.getByRole('button', { name: 'Skip', exact: true }).click();
 
 		// After the skip the planned item is GONE from the "Coming up" rest list — it's
 		// unplanned now. Scope the negative to the rest-list CARD (the rail ItemCard's
@@ -124,16 +115,14 @@ test.describe('Trip Mode Door 2 — skip → parking lot + ideas strip (#246)', 
 		// re-plannable backup (#432: now an idea card, so the `.no-callout` locator excludes the strip). A page-wide
 		// link-count-0 would falsely catch that legitimate strip occurrence.
 		await expect(
-			page
-				.locator('.no-callout:not(section[aria-label="Ideas for now"] .no-callout)', {
-					hasText: PLANNED_TITLE
-				})
-				.filter({ visible: true })
+			page.locator('.no-callout:not(section[aria-label="Ideas for now"] .no-callout)', {
+				hasText: PLANNED_TITLE
+			})
 		).toHaveCount(0, { timeout: 7000 });
 
 		// The ideas strip is visible at the freed gap, offering the parked backup AND the
 		// just-skipped item (both are this phase's parking-lot ideas now).
-		const strip = page.locator('section[aria-label="Ideas for now"]:visible').first();
+		const strip = page.locator('section[aria-label="Ideas for now"]').first();
 		await expect(strip).toBeVisible({ timeout: 5000 });
 		await expect(strip.getByText(IDEA_TITLE)).toBeVisible();
 		await expect(strip.getByText(PLANNED_TITLE)).toBeVisible();

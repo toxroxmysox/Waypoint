@@ -14,7 +14,7 @@ paths:
 
 ## Pitfalls that pass `pnpm check`
 
-- AppShell renders each page twice, mobile and desktop, one hidden (#585): each copy has its own `$state`, and ids are duplicated.
+- AppShell renders each page once (#585). Breakpoints move the chrome, never the page: don't add a second copy for a layout.
 - Stored calendar days are shown with `formatCalendarDate()`. "Today" is `tripToday(tripTz(trip))`, never `toISOString()`. Tests run in UTC and hide both mistakes.
 - Tailwind fails silently: write whole class names (never interpolated), name z-index tokens `--z-index-*`, and pair `hover:` with `active:` because `hover:` does nothing on touch.
 - Shallow `replaceState` leaves `page.url` unchanged, and backing out of a shallow entry does not fire `onNavigate`.

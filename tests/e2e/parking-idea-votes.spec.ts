@@ -92,7 +92,7 @@ async function openDay(browser: Browser, width: number) {
 
 // The pill sits in the same card as the idea's title (`<p title=…>`).
 const ideaPill = (page: import('@playwright/test').Page) =>
-	page.locator(`p[title="${IDEA}"]:visible`).locator('xpath=..').locator('[data-vote-pills]');
+	page.locator(`p[title="${IDEA}"]`).locator('xpath=..').locator('[data-vote-pills]:visible');
 
 test.beforeAll(seed);
 
@@ -101,7 +101,7 @@ test.describe('Parking-lot idea votes on the day page (#394)', () => {
 
 	test('375px: the parking divider shows the idea’s vote pill', async ({ browser }) => {
 		const { ctx, page } = await openDay(browser, 375);
-		await page.locator('button[aria-expanded]:visible', { hasText: '2 ideas' }).click();
+		await page.locator('button[aria-expanded]', { hasText: '2 ideas' }).click();
 		await expect(ideaPill(page)).toBeVisible();
 		await expect(ideaPill(page)).toHaveAttribute('aria-label', '1 love, your vote love');
 		await ctx.close();
@@ -109,10 +109,10 @@ test.describe('Parking-lot idea votes on the day page (#394)', () => {
 
 	test('1280px: the desktop Ideas rail shows the idea’s vote pill', async ({ browser }) => {
 		const { ctx, page } = await openDay(browser, 1280);
-		const rail = page.locator('h3:visible', { hasText: 'Ideas' }).locator('xpath=..');
+		const rail = page.locator('h3', { hasText: 'Ideas' }).locator('xpath=..');
 		await expect(rail.locator(`p[title="${IDEA}"]`)).toBeVisible();
 		await expect(
-			rail.locator(`p[title="${IDEA}"]`).locator('xpath=..').locator('[data-vote-pills]')
+			rail.locator(`p[title="${IDEA}"]`).locator('xpath=..').locator('[data-vote-pills]:visible')
 		).toBeVisible();
 		await ctx.close();
 	});
@@ -145,7 +145,10 @@ const tap = async (
 };
 
 const group = (page: import('@playwright/test').Page, title: string, scope: string) =>
-	page.locator(`${scope} p[title="${title}"]`).locator('xpath=..').locator('[data-vote-pills]');
+	page
+		.locator(`${scope} p[title="${title}"]`)
+		.locator('xpath=..')
+		.locator('[data-vote-pills]:visible');
 
 test.describe('Tap-to-vote pills on ideas (#425)', () => {
 	test.skip(!process.env.E2E_TEST_EMAIL, 'Set E2E_TEST_EMAIL to run E2E tests');
@@ -156,8 +159,8 @@ test.describe('Tap-to-vote pills on ideas (#425)', () => {
 	}) => {
 		const { ctx, page } = await openDay(browser, 375);
 		await page.waitForLoadState('networkidle');
-		await page.locator('button[aria-expanded]:visible', { hasText: '2 ideas' }).click();
-		const zone = '[data-parking-zone]:visible';
+		await page.locator('button[aria-expanded]', { hasText: '2 ideas' }).click();
+		const zone = '[data-parking-zone]';
 		const kohler = group(page, IDEA, zone);
 
 		// All four pills always show; the accessible name reads the tally.
@@ -200,8 +203,8 @@ test.describe('Tap-to-vote pills on ideas (#425)', () => {
 	}) => {
 		const { ctx, page } = await openDay(browser, 375);
 		await page.waitForLoadState('networkidle');
-		await page.locator('button[aria-expanded]:visible', { hasText: '2 ideas' }).click();
-		await expect(group(page, IDEA, '[data-parking-zone]:visible')).toHaveAttribute(
+		await page.locator('button[aria-expanded]', { hasText: '2 ideas' }).click();
+		await expect(group(page, IDEA, '[data-parking-zone]')).toHaveAttribute(
 			'aria-label',
 			'1 love, your vote love'
 		);
@@ -213,8 +216,8 @@ test.describe('Tap-to-vote pills on ideas (#425)', () => {
 	}) => {
 		const { ctx, page } = await openDay(browser, 768);
 		await page.waitForLoadState('networkidle');
-		await page.locator('button[aria-expanded]:visible', { hasText: '2 ideas' }).click();
-		const zone = '[data-parking-zone]:visible';
+		await page.locator('button[aria-expanded]', { hasText: '2 ideas' }).click();
+		const zone = '[data-parking-zone]';
 		const writes: string[] = [];
 		page.on('request', (r) => {
 			if (r.method() === 'POST') writes.push(r.url());
@@ -235,11 +238,11 @@ test.describe('Tap-to-vote pills on ideas (#425)', () => {
 	test('1280px: the Ideas panel pills vote, and hovering shows who voted', async ({ browser }) => {
 		const { ctx, page } = await openDay(browser, 1280);
 		await page.waitForLoadState('networkidle');
-		const rail = page.locator('h3:visible', { hasText: 'Ideas' }).locator('xpath=..');
+		const rail = page.locator('h3', { hasText: 'Ideas' }).locator('xpath=..');
 		const kohler = rail
 			.locator(`p[title="${IDEA}"]`)
 			.locator('xpath=..')
-			.locator('[data-vote-pills]');
+			.locator('[data-vote-pills]:visible');
 		await expect(kohler).toHaveAttribute('aria-label', '1 love, your vote love');
 		await kohler.locator('[data-vote="love"]').hover();
 		await expect(kohler.locator('[data-vote-tip]')).toContainText('Love: You');
@@ -249,7 +252,7 @@ test.describe('Tap-to-vote pills on ideas (#425)', () => {
 	test('Phase Detail: pills vote on the phase ideas too', async ({ browser }) => {
 		const { ctx, page } = await openDay(browser, 375);
 		await page.goto(`${BASE}/trips/${SLUG}/phases/${phaseId}`, { waitUntil: 'networkidle' });
-		const walk = group(page, IDEA2, '[data-phase-ideas]:visible');
+		const walk = group(page, IDEA2, '[data-phase-ideas]');
 		await expect(walk).toHaveAttribute('aria-label', 'no votes');
 		await tap(page, walk.locator('[data-vote="flexible"]'));
 		await expect(walk).toHaveAttribute('aria-label', '1 flexible, your vote flexible');

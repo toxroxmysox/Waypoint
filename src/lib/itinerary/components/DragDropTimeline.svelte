@@ -279,13 +279,19 @@
 		}))
 	);
 
-	// #445: the desktop context rail hosts the day's ideas as a drag source. Only the
-	// instance in the desktop tree publishes (AppShell renders the page twice).
+	// #445: the desktop context rail hosts the day's ideas as a drag source. Publish
+	// only where the rail shows, so a phone has no hidden copy of the drop zones.
 	onMount(() => {
-		if (!reorderForm?.closest('[data-shell="desktop"]')) return;
+		const railShows = window.matchMedia('(min-width: 1280px)');
 		const mine = () => ({ zones: parkingZones, pullUp, dragDisabled: !canArrange, canPullUp });
-		dayRail.get = mine;
+		const sync = () => {
+			if (railShows.matches) dayRail.get = mine;
+			else if (dayRail.get === mine) dayRail.get = null;
+		};
+		sync();
+		railShows.addEventListener('change', sync);
 		return () => {
+			railShows.removeEventListener('change', sync);
 			if (dayRail.get === mine) dayRail.get = null;
 		};
 	});

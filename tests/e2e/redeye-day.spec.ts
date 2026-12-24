@@ -27,8 +27,7 @@ test.beforeAll(async () => {
 	[day1, day2] = [days[0].id, days[1].id];
 });
 
-// AppShell renders the page twice (one CSS-hidden): scope to the visible tree.
-const zone = (page: Page) => page.locator('[data-day-timeline]').filter({ visible: true });
+const zone = (page: Page) => page.locator('[data-day-timeline]');
 const wrappers = (page: Page) => zone(page).locator('> div');
 
 async function openDay(page: Page, dayId: string) {
@@ -47,9 +46,7 @@ test('departure day: a card by take-off, saying when it lands', async ({ page })
 	await expect(card).toContainText('Evening');
 	await expect(card).not.toHaveAttribute('data-pinned');
 	// #498 rule: never a Span banner.
-	await expect(page.locator('main').filter({ visible: true })).not.toContainText(
-		/Night \d|Day \d of/
-	);
+	await expect(page.locator('main')).not.toContainText(/Night \d|Day \d of/);
 });
 
 // svelte-dnd-action's live region: "Started dragging item <label>…" on a drag start.

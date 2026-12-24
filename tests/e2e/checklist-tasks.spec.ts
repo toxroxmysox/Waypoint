@@ -36,21 +36,19 @@ test.describe('Inline item checklist (#48 primitive · #55 ledger)', () => {
 		await page.waitForURL(`${BASE}/trips/${tripSlug}`, { timeout: 10000 });
 
 		// --- Open the first day and add an item ---
-		const dayLinks = page.locator(`a[href^="/trips/${tripSlug}/days/"]:visible`);
+		const dayLinks = page.locator(`a[href^="/trips/${tripSlug}/days/"]`);
 		await expect(dayLinks.first()).toBeVisible({ timeout: 5000 });
 		const dayHref = await dayLinks.first().getAttribute('href');
 		await dayLinks.first().click();
 
 		await page
 			.getByRole('link', { name: /^Add item$/i })
-			.filter({ visible: true })
 			.first()
 			.click();
 		await page.waitForURL(/\/items\/new/);
-		await page.locator('input[name="title"]:visible').first().fill('Grocery run');
+		await page.locator('input[name="title"]').first().fill('Grocery run');
 		await page
 			.getByRole('button', { name: /create|save/i })
-			.filter({ visible: true })
 			.first()
 			.click();
 		await page.waitForURL(new RegExp(dayHref!.replace(/\//g, '\\/')), { timeout: 10000 });
@@ -58,50 +56,35 @@ test.describe('Inline item checklist (#48 primitive · #55 ledger)', () => {
 		// --- Open the item detail ---
 		// #231: card is a stretched-link <a aria-label="<title>">; click the link, not the
 		// obscured text (getByText click is intercepted by the absolute-inset anchor).
-		await page.getByRole('link', { name: 'Grocery run' }).filter({ visible: true }).first().click();
+		await page.getByRole('link', { name: 'Grocery run' }).first().click();
 		await page.waitForURL(/\/items\/[a-z0-9]+(?:\?|$)/); // #361: item links carry ?from=
 
-		// The trip layout is a dual tree (mobile + desktop, one CSS-hidden), so scope
-		// every control to the visible subtree to avoid strict-mode violations.
 		// No checklist yet → the attach affordance is offered.
-		const addChecklist = page
-			.getByRole('button', { name: '+ Checklist', exact: true })
-			.filter({ visible: true })
-			.first();
+		const addChecklist = page.getByRole('button', { name: '+ Checklist', exact: true }).first();
 		await expect(addChecklist).toBeVisible();
 		await addChecklist.click();
 
 		// Add a grocery task via the ledger "Add an item" footer (Enter submits the row).
-		const taskInput = page.getByPlaceholder('Add an item').filter({ visible: true }).first();
+		const taskInput = page.getByPlaceholder('Add an item').first();
 		await expect(taskInput).toBeVisible();
 		await taskInput.fill('Apples');
 		await taskInput.press('Enter');
-		await expect(page.getByText('Apples').filter({ visible: true }).first()).toBeVisible();
+		await expect(page.getByText('Apples').first()).toBeVisible();
 
 		// Check it off → the ledger checkbox flips to "Uncheck task".
-		await page
-			.getByRole('button', { name: 'Check task' })
-			.filter({ visible: true })
-			.first()
-			.click();
-		await expect(
-			page.getByRole('button', { name: 'Uncheck task' }).filter({ visible: true }).first()
-		).toBeVisible();
+		await page.getByRole('button', { name: 'Check task' }).first().click();
+		await expect(page.getByRole('button', { name: 'Uncheck task' }).first()).toBeVisible();
 
 		// Assign via the ⋯ overflow → member sheet → Done. Opened while the
 		// check-off may still be saving: its form success runs invalidateAll(),
 		// which resets page.state in place — BottomSheet must not read that as a
 		// back press and close itself (it did, deterministically, from 2026-10-02).
-		await page
-			.getByRole('button', { name: 'Assign or remove task' })
-			.filter({ visible: true })
-			.first()
-			.click();
+		await page.getByRole('button', { name: 'Assign or remove task' }).first().click();
 		await expect(page.getByRole('heading', { name: 'Assign a member' })).toBeVisible();
 		await page.waitForLoadState('networkidle');
 		await expect(page.getByRole('heading', { name: 'Assign a member' })).toBeVisible();
-		await page.getByRole('radio').filter({ visible: true }).first().click();
-		await page.getByRole('button', { name: 'Done' }).filter({ visible: true }).first().click();
+		await page.getByRole('radio').first().click();
+		await page.getByRole('button', { name: 'Done' }).first().click();
 		await expect(page.getByRole('heading', { name: 'Assign a member' })).toBeHidden();
 	});
 });

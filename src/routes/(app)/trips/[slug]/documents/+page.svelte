@@ -90,7 +90,7 @@
 	{/snippet}
 </NavBar>
 
-<main class="mx-auto w-full max-w-lg flex-1 px-4 pt-4 pb-24 md-desktop:max-w-2xl">
+<main class="mx-auto w-full max-w-lg flex-1 px-4 pt-4 pb-24 wide:max-w-2xl">
 	{#if isEmpty}
 		<div class="flex flex-col items-center justify-center py-20 text-center">
 			<div class="mb-3 text-ink-muted">

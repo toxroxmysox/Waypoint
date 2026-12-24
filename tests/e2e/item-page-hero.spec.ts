@@ -4,7 +4,6 @@ import { E2E_BASE, E2E_PB_BASE } from './e2e-env';
 // #438 (CARD_SYSTEM D12): the item page's Hero header and body in Planning Mode.
 // A rich item (codes, a document, description, estimate + paid, booking link,
 // cancellation, a goal, comments) and a sparse one (empty Documents + Checklist).
-// AppShell renders each page twice, so every locator is visible-scoped.
 // Prefer `pnpm test:e2e:clean`.
 
 const BASE = E2E_BASE;
@@ -47,13 +46,11 @@ async function devLogin(browser: Browser, email: string, width = 375, height = 9
 	return { ctx, page };
 }
 
-const vis = (page: Page, sel: string) => page.locator(sel).filter({ visible: true });
+const vis = (page: Page, sel: string) => page.locator(sel);
 
 async function openItem(page: Page, id: string, title: string) {
 	await page.goto(`${BASE}/trips/${SLUG}/items/${id}`, { waitUntil: 'networkidle' });
-	await expect(
-		page.getByRole('heading', { name: title }).filter({ visible: true }).first()
-	).toBeVisible({
+	await expect(page.getByRole('heading', { name: title }).first()).toBeVisible({
 		timeout: 10000
 	});
 	await page.waitForLoadState('networkidle');
@@ -170,16 +167,10 @@ test.describe('Item page Hero + body (#438)', () => {
 				'Free cancellation'
 			);
 			// Goals, a Documents section (has one), and no add line for Documents.
-			await expect(page.getByText('Test Goal').filter({ visible: true }).first()).toBeVisible();
-			await expect(
-				page.getByRole('heading', { name: 'Documents' }).filter({ visible: true }).first()
-			).toBeVisible();
-			await expect(
-				page.getByRole('button', { name: '+ Document', exact: true }).filter({ visible: true })
-			).toHaveCount(0);
-			await expect(
-				page.getByRole('button', { name: '+ Checklist', exact: true }).filter({ visible: true })
-			).toHaveCount(1);
+			await expect(page.getByText('Test Goal').first()).toBeVisible();
+			await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
+			await expect(page.getByRole('button', { name: '+ Document', exact: true })).toHaveCount(0);
+			await expect(page.getByRole('button', { name: '+ Checklist', exact: true })).toHaveCount(1);
 		} finally {
 			await ctx.close();
 		}
@@ -189,7 +180,7 @@ test.describe('Item page Hero + body (#438)', () => {
 		const { ctx, page } = await devLogin(browser, EMAILS.owner);
 		try {
 			await openItem(page, richId, RICH);
-			const composer = page.getByPlaceholder('Add a comment…').filter({ visible: true }).first();
+			const composer = page.getByPlaceholder('Add a comment…').first();
 			const list = vis(page, '[data-testid="item-comments"]').first();
 			const cb = await composer.boundingBox();
 			const lb = await list.boundingBox();
@@ -208,9 +199,7 @@ test.describe('Item page Hero + body (#438)', () => {
 			const line = vis(page, '[data-testid="item-add-line"]').first();
 			await expect(line).toContainText('+ Document');
 			await expect(line).toContainText('+ Checklist');
-			await expect(
-				page.getByRole('heading', { name: 'Documents' }).filter({ visible: true })
-			).toHaveCount(0);
+			await expect(page.getByRole('heading', { name: 'Documents' })).toHaveCount(0);
 			// No estimate: Log payment is still its own Details row.
 			await expect(
 				vis(page, '[data-testid="item-details"] [data-detail="payment"]').first()
@@ -218,15 +207,11 @@ test.describe('Item page Hero + body (#438)', () => {
 			await expect(vis(page, '[data-testid="item-details"] [data-detail="cost"]')).toHaveCount(0);
 			// + Document opens the section and drops itself from the line.
 			await line.getByRole('button', { name: '+ Document' }).click();
-			await expect(
-				page.getByRole('heading', { name: 'Documents' }).filter({ visible: true }).first()
-			).toBeVisible();
+			await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
 			await expect(line).not.toContainText('+ Document');
 			// + Checklist attaches in place (form action) and the line goes.
 			await line.getByRole('button', { name: '+ Checklist' }).click();
-			await expect(
-				page.getByPlaceholder('Add an item').filter({ visible: true }).first()
-			).toBeVisible();
+			await expect(page.getByPlaceholder('Add an item').first()).toBeVisible();
 			await expect(vis(page, '[data-testid="item-add-line"]')).toHaveCount(0);
 		} finally {
 			await ctx.close();
@@ -238,26 +223,14 @@ test.describe('Item page Hero + body (#438)', () => {
 		try {
 			await openItem(page, richId, RICH);
 			const hero = await vis(page, '[data-hero]').first().boundingBox();
-			const comments = await page
-				.getByPlaceholder('Add a comment…')
-				.filter({ visible: true })
-				.first()
-				.boundingBox();
-			const docs = await page
-				.getByRole('heading', { name: 'Documents' })
-				.filter({ visible: true })
-				.first()
-				.boundingBox();
+			const comments = await page.getByPlaceholder('Add a comment…').first().boundingBox();
+			const docs = await page.getByRole('heading', { name: 'Documents' }).first().boundingBox();
 			expect(comments!.x).toBeGreaterThan(hero!.x + hero!.width - 1);
 			expect(docs!.x).toBeGreaterThan(hero!.x + hero!.width - 1);
 			// One-column on a phone: the Hero sits above everything.
 			await page.setViewportSize({ width: 375, height: 812 });
 			const heroM = await vis(page, '[data-hero]').first().boundingBox();
-			const commentsM = await page
-				.getByPlaceholder('Add a comment…')
-				.filter({ visible: true })
-				.first()
-				.boundingBox();
+			const commentsM = await page.getByPlaceholder('Add a comment…').first().boundingBox();
 			expect(commentsM!.y).toBeGreaterThan(heroM!.y + heroM!.height);
 		} finally {
 			await ctx.close();

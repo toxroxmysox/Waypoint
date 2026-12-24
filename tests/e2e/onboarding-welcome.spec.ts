@@ -130,8 +130,7 @@ test.describe('#274 + #275 Onboarding welcome card', () => {
 
 			// The card auto-shows regardless of trip content — the fixture trip has
 			// phases + VOTABLE items, so the old content-keyed hero would render nothing.
-			// Dual-tree layout (mobile + desktop both in DOM) → scope to the visible copy.
-			const card = page.getByTestId('welcome-card').filter({ visible: true }).first();
+			const card = page.getByTestId('welcome-card').first();
 			await expect(card).toBeVisible({ timeout: 10000 });
 			await expect(card.getByText(/welcome aboard/i)).toBeVisible();
 			// Names the OTHER doors in the copy (regardless of which CTA is primary).
@@ -172,7 +171,7 @@ test.describe('#274 + #275 Onboarding welcome card', () => {
 			}
 
 			await page.goto(`${BASE}/trips/${tripSlug}`, { waitUntil: 'networkidle' });
-			const card = page.getByTestId('welcome-card').filter({ visible: true }).first();
+			const card = page.getByTestId('welcome-card').first();
 			await expect(card).toBeVisible({ timeout: 10000 });
 			// Now there's nothing left to vote on → the goals CTA, NOT the vote deck.
 			await expect(card.getByRole('button', { name: /add what you want/i })).toBeVisible();
@@ -191,7 +190,7 @@ test.describe('#274 + #275 Onboarding welcome card', () => {
 		try {
 			await page.goto(`${BASE}/trips/${tripSlug}`, { waitUntil: 'networkidle' });
 
-			const card = page.getByTestId('welcome-card').filter({ visible: true }).first();
+			const card = page.getByTestId('welcome-card').first();
 			await expect(card).toBeVisible({ timeout: 10000 });
 
 			// Tap "Got it" — stamps the once-ever signal, card disappears in place.
@@ -224,14 +223,14 @@ test.describe('#274 + #275 Onboarding welcome card', () => {
 
 			// 2. The "Replay intro" entry lives in the trip "More" menu.
 			await page.goto(`${BASE}/trips/${tripSlug}/more`, { waitUntil: 'networkidle' });
-			const replay = page.getByTestId('replay-intro').filter({ visible: true }).first();
+			const replay = page.getByTestId('replay-intro').first();
 			await expect(replay).toBeVisible({ timeout: 10000 });
 
 			// 3. Tapping it lands on the overview with the welcome card FORCE-SHOWN —
 			//    the manual override ignores the once-ever signal (`?welcome=1`).
 			await replay.click();
 			await page.waitForURL((u) => /welcome=1/.test(u.search), { timeout: 10000 });
-			const card = page.getByTestId('welcome-card').filter({ visible: true }).first();
+			const card = page.getByTestId('welcome-card').first();
 			await expect(card).toBeVisible({ timeout: 10000 });
 			await expect(card.getByText(/welcome aboard/i)).toBeVisible();
 
@@ -261,7 +260,7 @@ test.describe('#274 + #275 Onboarding welcome card', () => {
 
 			// ?welcome=1 → force-shown regardless of the stamped flag.
 			await page.goto(`${BASE}/trips/${tripSlug}?welcome=1`, { waitUntil: 'networkidle' });
-			await expect(page.getByTestId('welcome-card').filter({ visible: true }).first()).toBeVisible({
+			await expect(page.getByTestId('welcome-card').first()).toBeVisible({
 				timeout: 10000
 			});
 		} finally {
@@ -275,7 +274,7 @@ test.describe('#274 + #275 Onboarding welcome card', () => {
 			await page.setViewportSize({ width: 375, height: 812 });
 			await page.goto(`${BASE}/trips/${tripSlug}`, { waitUntil: 'networkidle' });
 
-			await expect(page.getByTestId('welcome-card').filter({ visible: true }).first()).toBeVisible({
+			await expect(page.getByTestId('welcome-card').first()).toBeVisible({
 				timeout: 10000
 			});
 

@@ -58,7 +58,7 @@ test.describe('Trip create: same name across users (#395)', () => {
 		const title = `E2E Dup ${Date.now().toString(36)}`;
 		const slug = title.toLowerCase().replace(/\s+/g, '-');
 		const heading = (page: import('@playwright/test').Page) =>
-			page.getByRole('heading', { name: title }).filter({ visible: true }).first();
+			page.getByRole('heading', { name: title }).first();
 
 		// 1. Owner creates it — no heads-up, plain slug.
 		const owner = await devLogin(browser, EMAILS.owner);
