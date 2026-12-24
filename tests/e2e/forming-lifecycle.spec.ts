@@ -36,6 +36,7 @@ test.describe('Forming lifecycle (#270)', () => {
 		await page.goto(`${BASE}/trips/new`, { waitUntil: 'networkidle' });
 		await page.waitForURL('**/trips/new');
 		await page.fill('input[name="title"]', title);
+		await page.fill('input[name="timezone"]', Intl.DateTimeFormat().resolvedOptions().timeZone);
 		await page.fill('input[name="location_summary"]', 'Forming Location');
 		await page.getByRole('button', { name: /create/i }).click();
 		await page.waitForURL(`${BASE}/trips/${slug}`, { timeout: 10000 });
@@ -136,6 +137,7 @@ test.describe('Forming lifecycle (#270)', () => {
 		await page.goto(`${BASE}/trips/new`, { waitUntil: 'networkidle' });
 		await page.waitForURL('**/trips/new');
 		await page.fill('input[name="title"]', title);
+		await page.fill('input[name="timezone"]', Intl.DateTimeFormat().resolvedOptions().timeZone);
 		// #270 forming-polish (43ac497): the create form's date fields are now INLINE
 		// (the "I know the dates" expander was removed) — fill them directly.
 		const start = new Date(Date.now() + 10 * 86_400_000).toISOString().split('T')[0];

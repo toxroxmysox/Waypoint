@@ -22,6 +22,7 @@ test.describe('Closeout leaves checklists untouched (#53)', () => {
 		await page.getByRole('link', { name: 'New Trip' }).click();
 		await page.waitForURL(`${BASE}/trips/new`);
 		await page.fill('input[name="title"]', `E2E Closeout ${stamp}`);
+		await page.fill('input[name="timezone"]', Intl.DateTimeFormat().resolvedOptions().timeZone);
 		// #240: closeout is lifecycle-gated to wrap-up/closed — the trip MUST be past its
 		// end_date to reach the wizard. Both dates ~a month in the past (a 7-day span).
 		const start = new Date(Date.now() - 37 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
@@ -96,6 +97,7 @@ test.describe('Closeout leaves checklists untouched (#53)', () => {
 		await page.getByRole('link', { name: 'New Trip' }).click();
 		await page.waitForURL(`${BASE}/trips/new`);
 		await page.fill('input[name="title"]', `E2E Closeout AllDone ${stamp}`);
+		await page.fill('input[name="timezone"]', Intl.DateTimeFormat().resolvedOptions().timeZone);
 		// #240: closeout is lifecycle-gated to wrap-up/closed — past end_date required.
 		// Multi-day span (7 days) so we can navigate to Day 2 and prove we stay there.
 		const start = new Date(Date.now() - 37 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];

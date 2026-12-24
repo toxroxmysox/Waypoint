@@ -34,6 +34,7 @@ test.describe('M1 Happy Path', () => {
 		await page.waitForURL(`${BASE_URL}/trips/new`);
 
 		await page.fill('input[name="title"]', tripTitle);
+		await page.fill('input[name="timezone"]', Intl.DateTimeFormat().resolvedOptions().timeZone);
 
 		const today = new Date().toISOString().split('T')[0];
 		const nextWeek = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];

@@ -28,7 +28,9 @@ export const GET: RequestHandler = async ({ url, locals }) => {
 		},
 		body: JSON.stringify({
 			input,
-			sessionToken
+			sessionToken,
+			// #602 — the trip form asks for a city, not a venue.
+			...(url.searchParams.get('cities') ? { includedPrimaryTypes: ['(cities)'] } : {})
 		})
 	});
 

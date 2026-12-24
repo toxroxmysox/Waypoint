@@ -32,6 +32,7 @@ test.describe('Multi-day items', () => {
 		const nextWeek = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
 
 		await page.fill('input[name="title"]', tripTitle);
+		await page.fill('input[name="timezone"]', Intl.DateTimeFormat().resolvedOptions().timeZone);
 		await page.fill('input[name="start_date"]', today);
 		await page.fill('input[name="end_date"]', nextWeek);
 		await page.fill('input[name="location_summary"]', 'Test Location');

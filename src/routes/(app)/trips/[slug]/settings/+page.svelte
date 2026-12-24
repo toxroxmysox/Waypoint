@@ -1,4 +1,5 @@
 <script lang="ts">
+	import TimezoneField from '$lib/shell/components/TimezoneField.svelte';
 	import { untrack } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { validateForm } from '$lib/shell/actions/validate-form';
@@ -99,17 +100,9 @@
 					</div>
 				</div>
 
-				<div>
-					<label for="timezone" class="block text-sm font-medium text-ink-soft">Timezone</label>
-					<input
-						type="text"
-						id="timezone"
-						name="timezone"
-						value={data.trip.timezone}
-						class="mt-1 block w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink"
-						placeholder="Europe/Madrid"
-					/>
-				</div>
+				{#key data.trip.timezone}
+					<TimezoneField value={data.trip.timezone} required={!!data.trip.timezone} />
+				{/key}
 
 				<div>
 					<label for="location_summary" class="block text-sm font-medium text-ink-soft"

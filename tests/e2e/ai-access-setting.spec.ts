@@ -126,6 +126,10 @@ test('new trips default on', async ({ browser }) => {
 	const title = `E2E AI new ${Date.now().toString(36)}`;
 	await page.getByLabel('Trip name').filter({ visible: true }).fill(title);
 	await page
+		.getByLabel('Timezone')
+		.filter({ visible: true })
+		.fill(Intl.DateTimeFormat().resolvedOptions().timeZone);
+	await page
 		.getByRole('button', { name: /create/i })
 		.filter({ visible: true })
 		.first()

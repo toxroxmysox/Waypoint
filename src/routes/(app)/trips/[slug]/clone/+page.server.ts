@@ -1,3 +1,4 @@
+import { isValidTimeZone } from '$lib/shell/trip-time';
 import { fail, redirect, isRedirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import type { Phase, Day, Item } from '$lib/types';
@@ -47,6 +48,11 @@ export const actions: Actions = {
 			return fail(400, { error: 'Start date must be before end date.' });
 		}
 
+		// #602 — the copy takes this trip's zone, so it has to have one.
+		if (!isValidTimeZone(sourceTripRecord['timezone']?.toString() ?? '')) {
+			return fail(400, { error: 'Set a time zone in this trip’s Settings before copying it.' });
+		}
+
 		const sourceStart = new Date(
 			sourceTripRecord['start_date'].toString().split(/[T ]/)[0] + 'T00:00:00.000Z'
 		);
@@ -80,7 +86,7 @@ export const actions: Actions = {
 				slug: generateSlug(title) + '-' + Date.now().toString(36),
 				start_date: startDate + ' 00:00:00.000Z',
 				end_date: endDate + ' 00:00:00.000Z',
-				timezone: sourceTripRecord['timezone'] || 'UTC',
+				timezone: sourceTripRecord['timezone'],
 				location_summary: '',
 				countries: [],
 				archive_enabled: false,

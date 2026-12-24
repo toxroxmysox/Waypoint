@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import { raisesKeyboard } from '$lib/shell/raises-keyboard';
 	import StarIcons from '$lib/ui/StarIcons.svelte';
 	import { getActiveTab } from '$lib/shell/nav-tabs';
 	import type { NavConfig } from '$lib/shell/nav-tabs';
@@ -15,10 +16,7 @@
 	let inputFocused = $state(false);
 
 	function handleFocusIn(e: FocusEvent) {
-		const tag = (e.target as HTMLElement)?.tagName;
-		if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
-			inputFocused = true;
-		}
+		if (raisesKeyboard(e.target)) inputFocused = true;
 	}
 
 	function handleFocusOut() {

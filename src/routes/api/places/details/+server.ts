@@ -1,6 +1,7 @@
 import { json, error } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
 import { checkRateLimit, placeDetailsCache } from '$lib/server/rate-limit';
+import { zoneAt } from '$lib/server/zone-at';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async ({ url, locals }) => {
@@ -58,8 +59,11 @@ export const GET: RequestHandler = async ({ url, locals }) => {
 		location:
 			typeof raw?.location?.latitude === 'number' && typeof raw?.location?.longitude === 'number'
 				? { latitude: raw.location.latitude, longitude: raw.location.longitude }
-				: null
+				: null,
+		// #602 — offline lookup, no extra upstream call.
+		timeZone: null as string | null
 	};
+	if (data.location) data.timeZone = zoneAt(data.location.latitude, data.location.longitude);
 	placeDetailsCache.set(placeId, data);
 	return json(data);
 };

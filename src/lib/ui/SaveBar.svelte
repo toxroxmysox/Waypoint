@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Button from '$lib/ui/Button.svelte';
+	import { raisesKeyboard } from '$lib/shell/raises-keyboard';
 
 	// Shared anchored Save bar for the item create/edit forms (#344/#345).
 	// Extracted from items/new + items/[itemId]/edit, which carried byte-identical
@@ -8,33 +9,11 @@
 	let { loading = false, label }: { loading?: boolean; label: string } = $props();
 
 	// #236: the sticky bar collapses its BottomNav-clearance when a soft keyboard is
-	// open (BottomNav unmounts on focus, so the fixed 5rem clearance would leave the
-	// bar floating mid-viewport and jittering). #344: only treat a focus as
-	// "keyboard open" when the focused control actually raises a soft keyboard —
-	// a checkbox / radio / button / file / range / color <input> does NOT, so
-	// focusing "requires booking" must never hide the Create button.
-	const NON_KEYBOARD_INPUT_TYPES = new Set([
-		'checkbox',
-		'radio',
-		'button',
-		'submit',
-		'reset',
-		'file',
-		'range',
-		'color'
-	]);
-
+	// open (BottomNav unmounts then, so the fixed 5rem clearance would leave the
+	// bar floating mid-viewport and jittering).
 	let inputFocused = $state(false);
 	function handleFocusIn(e: FocusEvent) {
-		const el = e.target as HTMLElement | null;
-		if (!el) return;
-		const tag = el.tagName;
-		// <select> DOES raise a soft keyboard / iOS wheel that can cover the bar → hide.
-		if (tag === 'TEXTAREA' || tag === 'SELECT') {
-			inputFocused = true;
-		} else if (tag === 'INPUT') {
-			inputFocused = !NON_KEYBOARD_INPUT_TYPES.has((el as HTMLInputElement).type);
-		}
+		inputFocused = raisesKeyboard(e.target);
 	}
 	function handleFocusOut() {
 		inputFocused = false;

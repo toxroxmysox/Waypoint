@@ -105,9 +105,10 @@ test.describe('#277 Organic-path onboarding (empty /trips → welcome card)', ()
 			await onramp.getByRole('link', { name: /plan your first trip/i }).click();
 			await page.waitForURL(/\/trips\/new$/, { timeout: 10000 });
 
-			// timezone auto-fills from the browser zone on mount; title + dates are the
+			// title, dates and time zone (#602: never filled in silently) are the
 			// only fields the user must supply.
 			await page.fill('input[name="title"]', 'Organic Onramp Trip');
+			await page.fill('input[name="timezone"]', Intl.DateTimeFormat().resolvedOptions().timeZone);
 			// Future dates: an ended trip shows no welcome card (#599).
 			const inDays = (n: number) =>
 				new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
