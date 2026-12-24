@@ -61,7 +61,20 @@ async function setupFixture(email: string): Promise<Fixture> {
 		headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
 		body: JSON.stringify({ emails: EMAILS, slug: FIXTURE_SLUG })
 	});
-	return (await res.json()) as Fixture;
+	const fixture = (await res.json()) as Fixture;
+	// #599: an ended trip shows no welcome card, and the fixture's dates are past.
+	const ymd = (offset: number) =>
+		new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+	const dated = await fetch(`${PB_BASE}/api/collections/trips/records/${fixture.tripId}`, {
+		method: 'PATCH',
+		headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+		body: JSON.stringify({
+			start_date: `${ymd(-3)} 00:00:00.000Z`,
+			end_date: `${ymd(4)} 00:00:00.000Z`
+		})
+	});
+	expect(dated.ok).toBeTruthy();
+	return fixture;
 }
 
 // #276 — stamp a member's once-ever onboarding signal directly via PB REST, the

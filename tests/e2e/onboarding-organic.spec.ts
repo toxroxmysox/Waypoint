@@ -108,8 +108,11 @@ test.describe('#277 Organic-path onboarding (empty /trips → welcome card)', ()
 			// timezone auto-fills from the browser zone on mount; title + dates are the
 			// only fields the user must supply.
 			await page.fill('input[name="title"]', 'Organic Onramp Trip');
-			await page.fill('input[name="start_date"]', '2026-09-01');
-			await page.fill('input[name="end_date"]', '2026-09-05');
+			// Future dates: an ended trip shows no welcome card (#599).
+			const inDays = (n: number) =>
+				new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+			await page.fill('input[name="start_date"]', inDays(30));
+			await page.fill('input[name="end_date"]', inDays(34));
 			await page.getByRole('button', { name: /create trip/i }).click();
 
 			// The create action redirects (303) to /trips/<slug>: the convergence point.

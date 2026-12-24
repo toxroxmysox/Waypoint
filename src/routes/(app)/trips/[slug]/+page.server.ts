@@ -96,7 +96,8 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 	// stamps when `needsOnboarding(user)` — see the action below). So a veteran can
 	// replay the intro freely without altering their flag.
 	const forceWelcome = url.searchParams.get('welcome') === '1';
-	const showWelcome = forceWelcome || needsOnboarding(locals.user);
+	// #599 — no planning welcome on an ended trip, unless replayed on purpose.
+	const showWelcome = forceWelcome || (lifecycle !== 'wrap-up' && needsOnboarding(locals.user));
 
 	// Forming (#270/ADR-0022) → the dateless-trip home: the idea list + the
 	// prominent set-dates affordance. No days/phases exist yet (the create hook

@@ -106,8 +106,8 @@
 	// itinerary doors) lives INSIDE it, so a brand-new creator on an empty trip sees
 	// ONE unified card.
 	let welcomeMode = $derived(data.showWelcome === true);
-	// #599 — no planning welcome once the trip is over.
-	let showWelcomeCard = $derived(!isWrapUp && (welcomeMode || isEmptyTrip));
+	// #599 — no planning welcome once the trip is over (the server decides for welcomeMode).
+	let showWelcomeCard = $derived(welcomeMode || (isEmptyTrip && !isWrapUp));
 	let onboardSubmitting = $state(false);
 
 	// Set-complete enhance handler. On a "Got it" (no redirect) success, re-run load

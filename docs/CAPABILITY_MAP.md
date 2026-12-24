@@ -186,7 +186,7 @@ Old `CONTEXT.md` "Bounded Contexts" → this map, with **why each L1 exists** (e
 
 ## NOT on the map (boundary — points to charter, not mirrored)
 
-Off the table per the charter & `CLAUDE.md`: multi-currency · push notifications · embedded maps · real-time co-editing · native apps · AI-generated itineraries · trip-level messaging beyond comments. **Emotional register:** anticipation/hype is welcome (e.g. a trip **countdown** on the landing / trip-home) but **never via push** — in-app only. _(See `docs/app-audit/charter.md` for the authoritative NOT-list; this is a pointer.)_
+Off the table per the charter & `CLAUDE.md`: multi-currency balances and settle-up (expense entry in any currency is in, ADR-0028) · push notifications · embedded maps · real-time co-editing · native apps · AI-generated itineraries · trip-level messaging beyond comments. **Emotional register:** anticipation/hype is welcome (e.g. a trip **countdown** on the landing / trip-home) but **never via push** — in-app only. _(See `docs/app-audit/charter.md` for the authoritative NOT-list; this is a pointer.)_
 
 ## Open seams (🔴 hand-offs that drop data — notes, not capabilities)
 

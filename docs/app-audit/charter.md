@@ -35,7 +35,7 @@ structured enough that nothing is lost across the seams (planning→trip day, tr
 - **People-first, not AI-forward** — no AI-generated itineraries (also in CLAUDE.md off-the-table).
 - **Not real-time** — no live-sync UX; a vision stance, not just a tech constraint. Findings
   proposing realtime are dead on arrival.
-- Plus CLAUDE.md off-the-table: multi-currency, push notifications, embedded maps, native apps.
+- Plus CLAUDE.md off-the-table: multi-currency balances and settle-up (expense entry in any currency is in, ADR-0028), push notifications, embedded maps, native apps.
 
 ---
 

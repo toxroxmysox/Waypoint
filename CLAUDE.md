@@ -94,7 +94,7 @@ Rules paid for in real failures:
 
 ## Off the table
 
-Multi-currency, push notifications, embedded maps, real-time co-editing, native apps, AI-generated itineraries.
+Multi-currency balances or settle-up (expenses may be entered in any currency, ADR-0028), push notifications, embedded maps, real-time co-editing, native apps, AI-generated itineraries.
 
 ---
 
