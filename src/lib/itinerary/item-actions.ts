@@ -9,9 +9,8 @@ import type { Item } from './types';
 // real server gate; change the gate and this together, never this alone:
 //
 //   canEdit / canMove   items.pb.js onRecordUpdateRequest: owner/co_owner, or the
-//                       item's creator (`created_by` holds a trip_members id). The
-//                       creator check runs BEFORE the viewer block, so a creator
-//                       later lowered to viewer still passes. A move is an update.
+//                       item's creator (`created_by` holds a trip_members id) unless
+//                       they are now a viewer (#625). A move is an update.
 //   canDelete           items.pb.js onRecordDeleteRequest: owner/co_owner only.
 //   canSkip             the item page's skipItem action: owner/co_owner only; and
 //                       only a planned item that sits on a day has anything to skip.
@@ -49,7 +48,7 @@ export function itemPermissions(
 	const privileged = role === 'owner' || role === 'co_owner';
 	const contributor = privileged || role === 'traveler';
 	const creator = !!item.created_by && !!member.id && item.created_by === member.id;
-	const canEdit = privileged || (creator && (contributor || role === 'viewer'));
+	const canEdit = privileged || (creator && contributor);
 
 	return {
 		canEdit,
