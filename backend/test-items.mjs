@@ -507,6 +507,36 @@ async function main() {
 		assert('closeout: owner unaffected on an active trip', r10.status === 200, r10.status);
 	}
 
+	// #625 — making someone a viewer is how you hold them back (ADR-0029), so it
+	// covers the items they added while they were a traveler.
+	console.log('\n[creator lowered to viewer]');
+	{
+		const traveler = must(
+			'auth traveler',
+			await pb('POST', '/api/dev/auth-bypass', { body: { email: EMAILS.traveler } })
+		).token;
+		const setRole = async (role) =>
+			must(
+				'set role ' + role,
+				await pb('PATCH', `/api/collections/trip_members/records/${fx.memberIds.traveler}`, {
+					token: owner,
+					body: { role }
+				})
+			);
+		const mine = must(
+			'traveler item',
+			await create({ day: days[0].id, status: 'planned', title: 'Mine' }, traveler)
+		);
+		accepts('traveler edits their own item', await patch(mine.id, { title: 'Mine 2' }, traveler));
+		await setRole('viewer');
+		const edit = await patch(mine.id, { title: 'Mine 3' }, traveler);
+		assert('viewer edits an item they added', edit.status === 403, edit.status);
+		const move = await patch(mine.id, { day: '', status: 'unplanned' }, traveler);
+		assert('viewer moves an item they added', move.status === 403, move.status);
+		await setRole('traveler');
+		accepts('back to traveler: edits again', await patch(mine.id, { title: 'Mine 4' }, traveler));
+	}
+
 	console.log(`\n${fail === 0 ? 'PASS' : 'FAIL'}: ${pass}/${pass + fail}`);
 	exit(fail === 0 ? 0 : 1);
 }

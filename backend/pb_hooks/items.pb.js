@@ -102,7 +102,7 @@ onRecordCreateRequest((e) => {
 // Before update: only owner/co_owner may edit/move/book items (SPEC §4 —
 // travelers edit = suggest-only; viewers read-only).
 //
-// CREATOR EXCEPTION (#219): a member may edit ALL fields of an item THEY created
+// CREATOR EXCEPTION (#219): a member who isn't a viewer may edit ALL fields of an item THEY created
 // (created_by == the caller's own trip_members.id) DIRECTLY — no suggestion
 // queue, including booking/money fields. "Suggest-only" is about contributing to
 // OTHERS' plans; your own item is yours to edit. Delete stays owner/co_owner only
@@ -193,6 +193,12 @@ onRecordUpdateRequest((e) => {
 		return;
 	}
 
+	// Viewers are read-only: never a self-assign, and not the items they added as
+	// a traveler either (#625). Must stay above the creator exception.
+	if (role === 'viewer') {
+		throw new ForbiddenError('Only an owner or co-owner can edit items.');
+	}
+
 	// Creator exception (#219): the caller created this item → full direct edit.
 	// created_by holds a trip_members.id; compare to the caller's member id.
 	// String-coerce both sides (empty/relation fields read back as objects in
@@ -202,11 +208,6 @@ onRecordUpdateRequest((e) => {
 	if (createdBy && createdBy === '' + callerMember.id) {
 		e.next();
 		return;
-	}
-
-	// Viewers are read-only — never a self-assign.
-	if (role === 'viewer') {
-		throw new ForbiddenError('Only an owner or co-owner can edit items.');
 	}
 
 	// --- Closeout exception (#576) ---------------------------------------------

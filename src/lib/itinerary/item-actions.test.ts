@@ -43,9 +43,9 @@ describe('itemPermissions — edit and move (items.pb.js update gate)', () => {
 		expect(perms('traveler', { created_by: ME }).canMove).toBe(true);
 	});
 
-	it('the creator exception runs before the viewer block, as in the hook', () => {
-		// A creator later lowered to viewer still passes the update hook.
-		expect(perms('viewer', { created_by: ME }).canEdit).toBe(true);
+	it('a creator lowered to viewer may not edit or move (#625)', () => {
+		expect(perms('viewer', { created_by: ME }).canEdit).toBe(false);
+		expect(perms('viewer', { created_by: ME }).canMove).toBe(false);
 	});
 
 	it('an item with no creator (import, closeout) never matches the creator branch', () => {
@@ -152,8 +152,8 @@ describe('itemMenuEntries (#437)', () => {
 		expect(ids('traveler', { created_by: ME })).toEqual(['move']);
 	});
 
-	it('a viewer who created the item still gets Move only (creator check precedes the viewer block)', () => {
-		expect(ids('viewer', { created_by: ME })).toEqual(['move']);
+	it('a viewer who created the item gets no entries (#625)', () => {
+		expect(ids('viewer', { created_by: ME })).toEqual([]);
 	});
 
 	it('everyone else gets no entries, so no ⋯', () => {
