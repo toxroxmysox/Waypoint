@@ -811,7 +811,7 @@ API keys live in Pocketbase env vars or `.env` file, never in client code. Front
 
 Explicitly not building. Each is a future consideration but **must not creep in**:
 
-- Multi-currency (USD only)
+- Multi-currency balances, budgets or settle-up (USD only). Expenses may be entered in any currency: ADR-0028
 - Real-time collaborative editing (suggestions inbox is the model)
 - Email parsing for auto-import of bookings (TripIt's killer feature; reconsider in v2 if missed)
 - Push notifications (in-app badge only)
