@@ -15,6 +15,17 @@ paths:
 - `E2E_TEST_EMAILS` holds test addresses only: `clean:dev-trips` deletes every trip a listed account owns.
 - `POST /api/digest/run` without `dry_run` can send real email, even from a dev PB (test PBs load `.env.local`).
 
+## What to test
+
+Vitest for algorithmic logic, Playwright for critical paths. No tests for trivial CRUD.
+
+## E2E targets
+
+- `pnpm test:e2e:clean` (preferred): disposable PB on :8097, thrown away after.
+- `pnpm test:e2e`: the shared dev PB on :8090; leaves throwaway trips behind.
+- `E2E_SLOT=N`, one per worktree: offsets every verifier's ports and data dirs (PB :8097+N, preview :4173+N, `verify:visual` :5199+N). Default 0. Specs read `BASE` from `tests/e2e/e2e-env.ts`; never hardcode a port.
+- `pnpm clean:dev-trips`: purges test trips from :8090 (`--dry-run` first). Needs a :8090 superuser in `PB_ADMIN_EMAIL`/`PB_ADMIN_PASSWORD`.
+
 ## E2E
 
 - One suite run per worktree: `E2E_SLOT` separates ports and PB data, not the build output.
@@ -28,4 +39,6 @@ paths:
 
 ## Visual checks
 
+- `pnpm verify:visual [route]` screenshots a seeded trip (disposable PB, never :8090) into `.visual/`. Route tokens `{slug}`, `{tripId}`, `{day1}`..`{day6}`; flags `--widths`, `--viewport` (full page is default, and fixed chrome then overlays mid-page), `--out`, `--keep`, `--timeout`; `VISUAL_DEBUG=1` shows PB and vite output. First run: `pnpm exec playwright install chromium`.
+- Seed by API, never by driving the UI: pages render twice and a locator can drive the hidden copy.
 - The app's Browser pane runs as a hidden tab with no animation frames: confirm animation or teardown bugs in Playwright first.

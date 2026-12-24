@@ -10,7 +10,7 @@
 
 **Spec:** `docs/plans/2026-10-06-card-system/spec.md` §"Schema and API changes" item 4; the build decision in issue #402's body.
 
-**Intent sources:** `docs/adr/0011-item-card-avatars-denote-assignees.md` (amended 2026-10-06); `CONTEXT.md` (Assignment / Going); `docs/ITEM_ASSIGNMENT_PRD.md`; `docs/CARD_SYSTEM.md` D6; `backend/RULES.md`.
+**Intent sources:** `docs/adr/0011-item-card-avatars-denote-assignees.md` (amended 2026-10-06); `CONTEXT.md` (Assignment / Going); `docs/archive/ITEM_ASSIGNMENT_PRD.md`; `docs/CARD_SYSTEM.md` D6; `backend/RULES.md`.
 
 **Run:** `E2E_SLOT=2 bash scripts/backend-harnesses.sh rules suggestions` (disposable PB on :8099); `pnpm test:unit --run`; `pnpm check`.
 
@@ -144,7 +144,7 @@
 
 ### Task 6: Docs
 
-**Files:** `backend/RULES.md` (new section `## Going: self-assign and Not going (#226 / #402)` after "Items & Phases role gate (#175)"), `CONTEXT.md` (Assignment: name the `not_going` field, drop "needs #402"), `docs/SPEC.md` (role-matrix row + items schema row for `not_going`).
+**Files:** `backend/RULES.md` (new section `## Going: self-assign and Not going (#226 / #402)` after "Items & Phases role gate (#175)"), `CONTEXT.md` (Assignment: name the `not_going` field, drop "needs #402"), `docs/archive/SPEC.md` (role-matrix row + items schema row for `not_going`).
 
 - [ ] **Step 1:** write the three edits.
 - [ ] **Step 2:** commit `docs(#402): rules, glossary, spec for not_going`.

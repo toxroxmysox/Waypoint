@@ -3,7 +3,7 @@
 **Status:** Accepted
 **Date:** 2026-06-08
 **Deciders:** Scott
-**Context:** `docs/AVATARS_PRD.md` (Avatars); issue #59; reverses the self-only stance recorded in
+**Context:** `docs/archive/AVATARS_PRD.md` (Avatars); issue #59; reverses the self-only stance recorded in
 `backend/RULES.md` (the "cross-member lookup goes through `trip_members`, not other users' rows" note)
 and the `users.viewRule = SELF_ONLY` set in migration `0014_explicit_rules_audit.js`.
 

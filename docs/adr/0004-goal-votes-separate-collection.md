@@ -3,7 +3,7 @@
 **Status:** Accepted
 **Date:** 2026-06-07
 **Deciders:** Scott
-**Context:** `docs/V4_GROUP_INPUT_PRD.md` (Group-Input Cluster); `SPEC_BACKLOG.md` → Trip Goal / Swipe-Quiz
+**Context:** `docs/archive/V4_GROUP_INPUT_PRD.md` (Group-Input Cluster); `SPEC_BACKLOG.md` → Trip Goal / Swipe-Quiz
 
 ## Decision
 

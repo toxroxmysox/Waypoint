@@ -1,7 +1,7 @@
 # PRD — Membership Lifecycle (entry + exit)
 
 > Status: **Resolved — ready for slicing.** Grilled 2026-06-10 (HITL) against `CONTEXT.md`,
-> `backend/RULES.md`, `docs/AVATARS_PRD.md`, the live invite/claim/remove code
+> `backend/RULES.md`, `docs/archive/AVATARS_PRD.md`, the live invite/claim/remove code
 > (`backend/pb_hooks/invites.pb.js`, `members.pb.js`, `src/routes/invite/[code]/`), and the
 > `trip_members`-targeting relations across migrations 0006–0044.
 > Covers two issues: [#118](https://github.com/toxroxmysox/Waypoint/issues/118) (entry — shared

@@ -18,7 +18,7 @@
 // is transcoded to JPEG and stripped in this same pass. Chrome/Firefox cannot
 // decode HEIC; there `reencodeStripMetadata` rejects and the caller keeps the
 // original file. A full cross-browser HEIC transcode needs a libheif WASM bundle
-// (~1-2 MB) and is deliberately shelved (docs/TRIP_MEMORY_PRD.md "shared
+// (~1-2 MB) and is deliberately shelved (docs/archive/TRIP_MEMORY_PRD.md "shared
 // lib/image/heic.ts") — out of scope for #290.
 
 // --- Pure logic (DOM-free, unit-tested) --------------------------------------

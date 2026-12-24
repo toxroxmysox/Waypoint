@@ -1,5 +1,7 @@
 # Waypoint v2 — UI/UX Polish Specification
 
+> **Historical (archived 2026-12, #607).** Finished. Its acceptance test did not happen in the app.
+
 > Owner: Scott Vanden Warsen
 > Created: 2026-05-23
 > Source: UI audit, 53 findings + 2 server errors across two audit passes (audit report archived — see git history for `UI_AUDIT.md`)

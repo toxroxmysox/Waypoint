@@ -4,7 +4,7 @@
 
 **Goal:** Let lodging / transportation / flight / activity / note items span a date range (e.g. a hotel Jun 8–12), rendered as a context-aware banner at the top of every spanned day.
 
-**Architecture:** Add a single plain `end_date` date field to `items`. The start anchor stays the existing `day` relation (it carries phase membership, notes, indexes — see [ADR-0002](../../adr/0002-multi-day-item-storage-asymmetry.md)). "Multi-day" is _derived_ (`end_date > startDayDate`), never stored. Span→day bucketing is a pure, Vitest-tested helper (`multi-day.ts`), mirroring `timeline.ts`/`now-state.ts`/`trip-mode.ts`. Multi-day items are excluded from timeline slots and rendered as a banner instead. Phase is start-context only; spans cross phases freely.
+**Architecture:** Add a single plain `end_date` date field to `items`. The start anchor stays the existing `day` relation (it carries phase membership, notes, indexes — see [ADR-0002](../../../adr/0002-multi-day-item-storage-asymmetry.md)). "Multi-day" is _derived_ (`end_date > startDayDate`), never stored. Span→day bucketing is a pure, Vitest-tested helper (`multi-day.ts`), mirroring `timeline.ts`/`now-state.ts`/`trip-mode.ts`. Multi-day items are excluded from timeline slots and rendered as a banner instead. Phase is start-context only; spans cross phases freely.
 
 **Tech Stack:** PocketBase (JS migrations + relations), SvelteKit 2 / Svelte 5 runes, TypeScript, Vitest, Playwright, Tailwind.
 

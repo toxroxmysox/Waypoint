@@ -76,12 +76,12 @@ Order = **leverage × dependency × cheapness**, hard gates respected:
 ### Wave 1 — Onboarding + the front door (the NOW gap)
 
 **S4. Onboarding — GRILL** — feature(grill) · People & Membership → Onboarding · ✅ **DONE (2026-06-22)**
-**Outcome:** grilled → **`docs/ONBOARDING_PRD.md`**; #111 closed in favor of the PRD. Reframed: invited-member-first; a **single per-user once-ever welcome card** (not a wizard), **adaptive** first-action CTA (vote if votable content, else goals), keyed on the member not on trip-emptiness (fixes the ES-1 content-keyed gap), re-triggerable, **absorbs ES-1's hero**. App-home/visitor _acquisition_ surface deferred (#278). No ADR (glossary carries the data-model call).
-**Ref:** `docs/ONBOARDING_PRD.md` · `CONTEXT.md` Onboarding term
+**Outcome:** grilled → **`docs/archive/ONBOARDING_PRD.md`**; #111 closed in favor of the PRD. Reframed: invited-member-first; a **single per-user once-ever welcome card** (not a wizard), **adaptive** first-action CTA (vote if votable content, else goals), keyed on the member not on trip-emptiness (fixes the ES-1 content-keyed gap), re-triggerable, **absorbs ES-1's hero**. App-home/visitor _acquisition_ surface deferred (#278). No ADR (glossary carries the data-model call).
+**Ref:** `docs/archive/ONBOARDING_PRD.md` · `CONTEXT.md` Onboarding term
 
 **S5. Onboarding — EXECUTE** — feature · People & Membership → Onboarding · **sliced, ready**
 **How:** sliced into **#274 spine (tracer bullet) → #275 adaptive CTA · #276 re-trigger · #277 organic polish** (the last three blocked by #274). Labeled `afk` (fully PRD-specced). Signal = `users.onboarded_at` (append-only; **goja DateField-truthy scar** — use `getString`/boolean). 375px + `pnpm test:e2e` per slice.
-**Ref:** `docs/ONBOARDING_PRD.md` §Slices · `#274`–`#277`
+**Ref:** `docs/archive/ONBOARDING_PRD.md` §Slices · `#274`–`#277`
 
 ---
 
@@ -152,7 +152,7 @@ Order = **leverage × dependency × cheapness**, hard gates respected:
 **S16. Trip Memory — `memories` collection + capture/review surfaces** — feature · Records → Trip Memory · firm
 **Why:** De-risked 🔴 gap: PRD grilled, ADR-0007 accepted, **no `memories` collection exists** (verified). The **DB-enforced cap** (one photo + one thought per member per day, unique `(day, author)` index) _is the whole personality_ — it's what keeps this from becoming Apple Photos.
 **How:** **SKIP grill** (PRD pre-grilled) → SPEC amend → `to-issues` → exec → PR. Keep author **USER-resolvable** (so the Crew moonshot stays additive). Add a capture door to the Trip Execution Add workflow. **`heic.ts` does NOT exist** — HEIC transcoding is its _own_ slice, not a free pull.
-**Ref:** `docs/TRIP_MEMORY_PRD.md` · ADR-0007 · fresh issues from S2
+**Ref:** `docs/archive/TRIP_MEMORY_PRD.md` · ADR-0007 · fresh issues from S2
 
 **S17. codes → Documents migration (ADR-0016)** — refactor · Documents · firm
 **Why:** ADR accepted, **unbuilt**; codes still live on `items.confirmation_codes`, **read across 26 files** (verified — incl. export/portability/clone/import). Correctness-neutral plumbing, low urgency.

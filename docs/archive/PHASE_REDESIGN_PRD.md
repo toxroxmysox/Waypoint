@@ -105,6 +105,6 @@ Manual verification (preview tools, 375px) is required for each drag gesture, th
 
 ## Further Notes
 
-- Sequencing (3 slices): **Slice 1** — Parking lot = phase home; retire trip-wide page; add-idea entry (#57); no drag. **Slice 2** — Touch-drag foundation via `svelte-dnd-action` + per-phase day drop-divider (#60); revises the existing `docs/superpowers/plans/2026-06-07-mobile-touch-drag-reorder.md`, which predates the phase-scoped/per-phase decisions and must be brought in line. **Slice 3** — Phase sub-tab layout pass; day-card consistency overview↔phase (#65); retire "Promote to primary" language (#58).
+- Sequencing (3 slices): **Slice 1** — Parking lot = phase home; retire trip-wide page; add-idea entry (#57); no drag. **Slice 2** — Touch-drag foundation via `svelte-dnd-action` + per-phase day drop-divider (#60); revises the existing `docs/archive/superpowers/plans/2026-06-07-mobile-touch-drag-reorder.md`, which predates the phase-scoped/per-phase decisions and must be brought in line. **Slice 3** — Phase sub-tab layout pass; day-card consistency overview↔phase (#65); retire "Promote to primary" language (#58).
 - The existing Slice-2 implementation plan is partially stale: it assumed a single day parking section (now per-phase) and did not retire the trip-wide page. Revise before execution.
 - No glossary change needed — `CONTEXT.md`'s Parking Lot definition already encodes the phase-scoped decision; the code was the drift.

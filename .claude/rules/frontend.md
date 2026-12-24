@@ -5,7 +5,14 @@ paths:
 
 # SvelteKit frontend
 
-Pitfalls that pass `pnpm check`.
+## Patterns
+
+- Forms: SvelteKit form actions with progressive enhancement, not client-side fetch.
+- Loading: skeletons, not spinners, where the layout is known.
+- Errors in context for validation; toasts for transient confirmations.
+- Modals: bottom sheets on mobile, centred modals on tablet and up.
+
+## Pitfalls that pass `pnpm check`
 
 - AppShell renders each page twice, mobile and desktop, one hidden (#585): each copy has its own `$state`, and ids are duplicated.
 - Stored calendar days are shown with `formatCalendarDate()`. "Today" is `tripToday(tripTz(trip))`, never `toISOString()`. Tests run in UTC and hide both mistakes.

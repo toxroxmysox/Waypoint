@@ -3,7 +3,7 @@
 **Status:** Accepted
 **Date:** 2026-06-19
 **Deciders:** Scott
-**Context:** `docs/TRIP_MONEY_PRD.md` (#211) part-A deferral → issue #230, grilled 2026-06-19. The #227 glance is per-person (`my-budget` = group total ÷ heads; `my-spent` = reconciliation-aware share). Couples who share a card want it scoped to a UNIT ("are my wife and I on budget"), and `trip_members` is flat — no couple/household concept. The naive read suggested two heavy mechanisms (a joint-payer field; a top-down per-head budget partition); the grill rejected both.
+**Context:** `docs/archive/TRIP_MONEY_PRD.md` (#211) part-A deferral → issue #230, grilled 2026-06-19. The #227 glance is per-person (`my-budget` = group total ÷ heads; `my-spent` = reconciliation-aware share). Couples who share a card want it scoped to a UNIT ("are my wife and I on budget"), and `trip_members` is flat — no couple/household concept. The naive read suggested two heavy mechanisms (a joint-payer field; a top-down per-head budget partition); the grill rejected both.
 
 ## Decision
 

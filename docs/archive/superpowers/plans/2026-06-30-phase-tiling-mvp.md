@@ -31,7 +31,7 @@
 - **Modify:** `src/routes/(app)/trips/[slug]/phases/+page.svelte` — create form: drop end picker; remove reorder up/down buttons.
 - **Modify:** `src/routes/(app)/trips/[slug]/phases/[phaseId]/+page.svelte` — edit form: drop end picker; first-phase start locked.
 - **Modify:** `backend/pb_hooks/trips.pb.js` — seed phase name `"Trip"` → `"Phase 1"`.
-- **Modify:** `docs/SPEC.md` — phases/days notes (tiling invariant + shared boundary).
+- **Modify:** `docs/archive/SPEC.md` — phases/days notes (tiling invariant + shared boundary).
 - **Modify:** `backend/test-rules.mjs` (only if a new rule is added — none expected; the gate is unchanged).
 
 ---
@@ -546,11 +546,11 @@ git commit -am "feat(#323): retire phase reorder (order derived from start); see
 
 **Files:**
 
-- Modify: `docs/SPEC.md` (phases/days notes)
+- Modify: `docs/archive/SPEC.md` (phases/days notes)
 - Create: `tests/e2e/phase-tiling.spec.ts`
 - Run: `backend/test-rules.mjs` (expect unchanged pass count — the role gate is untouched)
 
-- [ ] **Step 1: SPEC reconciliation** — in `docs/SPEC.md`, update the `phases` section: phases tile the trip; a phase is defined by its start day, end derived = next phase's start (shared boundary day), last → trip end; `order` derived from start; no manual reorder; no arbitrary overlap. Update the `days` note: a day belongs to exactly one phase, or two on a shared boundary (travel) day. Cross-reference ADR-0021.
+- [ ] **Step 1: SPEC reconciliation** — in `docs/archive/SPEC.md`, update the `phases` section: phases tile the trip; a phase is defined by its start day, end derived = next phase's start (shared boundary day), last → trip end; `order` derived from start; no manual reorder; no arbitrary overlap. Update the `days` note: a day belongs to exactly one phase, or two on a shared boundary (travel) day. Cross-reference ADR-0021.
 
 - [ ] **Step 2: Write the e2e** (`tests/e2e/phase-tiling.spec.ts`) following the established harness patterns (cerebrum: rules-fixture EMAILS must include `non_member`; resolve ids from `memberIds`; deterministic slug; `:visible` scoping; submit via `input.press('Enter')` if a button is behind the FAB). Cover, on a fresh isolated PB (`:8097`):
   1. New trip seeds exactly one phase named "Phase 1" spanning the whole trip; its day view shows NO "Travel day" pill and ONE parking zone.
@@ -582,7 +582,7 @@ Expected: check 0 errors; tiling unit green; rules unchanged (gate untouched); e
 - [ ] **Step 4: Commit**
 
 ```bash
-git add docs/SPEC.md tests/e2e/phase-tiling.spec.ts
+git add docs/archive/SPEC.md tests/e2e/phase-tiling.spec.ts
 git commit -m "test(#323): phase-tiling e2e + SPEC reconciliation (ADR-0021)"
 ```
 
