@@ -475,29 +475,21 @@ onRecordAfterCreateSuccess((e) => {
 	// and buckets every generated day into it — no separate rebucket needed.
 	// phases has NO `created_by` field (schema 0004): set trip + name +
 	// start/end (the required/used fields) + order, mirroring trips/new.
+	const store = require(`${__hooks}/phase-store.js`);
 	try {
-		const phasesCollection = e.app.findCollectionByNameOrId('phases');
-		const seedPhase = new Record(phasesCollection);
-		seedPhase.set('trip', e.record.id);
-		seedPhase.set('name', 'Phase 1');
-		seedPhase.set('start_date', rawStart.substring(0, 10) + ' 00:00:00.000Z');
-		seedPhase.set('end_date', rawEnd.substring(0, 10) + ' 00:00:00.000Z');
-		seedPhase.set('order', 0);
-		e.app.save(seedPhase);
+		store.create(e.app, e.record.id, 'Phase 1', {
+			start: rawStart.substring(0, 10),
+			end: rawEnd.substring(0, 10),
+			order: 0
+		});
 	} catch (_) {
 		// If phase seeding fails, still generate days (best-effort).
 	}
 
 	const daysCollection = e.app.findCollectionByNameOrId('days');
 
-	let phases = [];
-	try {
-		phases = e.app.findRecordsByFilter('phases', 'trip = {:tripId}', '+order', 0, 0, {
-			tripId: e.record.id
-		});
-	} catch (_) {
-		phases = [];
-	}
+	const tiles = store.ranges(e.app, e.record.id);
+	const layout = require(`${__hooks}/phase-layout.js`);
 
 	const startDate = new Date(rawStart.substring(0, 10) + 'T00:00:00.000Z');
 	const endDate = new Date(rawEnd.substring(0, 10) + 'T00:00:00.000Z');
@@ -510,15 +502,7 @@ onRecordAfterCreateSuccess((e) => {
 		day.set('trip', e.record.id);
 		day.set('date', dateStr);
 
-		const matched = [];
-		for (const phase of phases) {
-			const pStart = phase.getString('start_date');
-			const pEnd = phase.getString('end_date');
-			if (!pStart || !pEnd) continue;
-			if (isoDay >= pStart.substring(0, 10) && isoDay <= pEnd.substring(0, 10)) {
-				matched.push(phase.id);
-			}
-		}
+		const matched = layout.phasesOn(isoDay, tiles);
 		if (matched.length > 0) {
 			day.set('phases', matched);
 		}
@@ -570,82 +554,27 @@ onRecordUpdateRequest((e) => {
 	// --- Promotion (#270): first-dating a forming trip. Seed the "Phase 1"
 	// phase spanning the whole trip BEFORE the phases query below, so the day
 	// generation buckets every new day into it — the exact create-path shape
-	// (#217/ADR-0021: a dated trip always has at least one phase). Inlined:
-	// hooks run in isolated sandboxes, no shared helpers.
+	// (#217/ADR-0021: a dated trip always has at least one phase).
+	const layout = require(`${__hooks}/phase-layout.js`);
+	const store = require(`${__hooks}/phase-store.js`);
 	const isPromotion = !oldStartDate && !!newStartDate;
 	if (isPromotion) {
 		try {
-			const phasesCollection = e.app.findCollectionByNameOrId('phases');
-			const seedPhase = new Record(phasesCollection);
-			seedPhase.set('trip', e.record.id);
-			seedPhase.set('name', 'Phase 1');
-			seedPhase.set('start_date', newStartDate.substring(0, 10) + ' 00:00:00.000Z');
-			seedPhase.set('end_date', newEndDate.substring(0, 10) + ' 00:00:00.000Z');
-			seedPhase.set('order', 0);
-			e.app.save(seedPhase);
+			store.create(e.app, e.record.id, 'Phase 1', {
+				start: newStartDate.substring(0, 10),
+				end: newEndDate.substring(0, 10),
+				order: 0
+			});
 		} catch (_) {
 			// Best-effort, matching the create hook: still generate days below.
 		}
 	}
 
 	// --- #411: retile the phases to the new dates (ADR-0021) BEFORE the day
-	// work below. Phases that no longer fit are merged, as deleting a phase on
-	// the phases page does: every phase that starts on/before the new trip start
-	// except the last of them merges into it (it becomes the first, pinned to
-	// the trip start); every later phase that starts on/after the new trip end
-	// merges into its predecessor. A merged phase's items and checklists are
-	// re-homed to the phase it merges into before it's deleted (checklists
-	// cascade-delete with their phase). Then: ends = next start, last ends at
-	// the trip end, order = position. Admin saves: no request hooks fire.
-	{
-		const tStart = newStartDate.substring(0, 10);
-		const tEnd = newEndDate.substring(0, 10);
-		let found = [];
-		try {
-			found = e.app.findRecordsByFilter('phases', 'trip = {:t}', '', 0, 0, { t: e.record.id });
-		} catch (_) {}
-		const ps = [];
-		for (const p of found) ps.push(p);
-		const startOf = (p) => p.getString('start_date').substring(0, 10);
-		ps.sort((a, b) => (startOf(a) < startOf(b) ? -1 : startOf(a) > startOf(b) ? 1 : 0));
-		let firstIdx = 0;
-		for (let i = 0; i < ps.length; i++) if (startOf(ps[i]) <= tStart) firstIdx = i;
-		const kept = [];
-		const merges = [];
-		for (let i = 0; i < ps.length; i++) {
-			if (i < firstIdx) merges.push([ps[i], ps[firstIdx]]);
-			else if (i > firstIdx && startOf(ps[i]) >= tEnd) merges.push([ps[i], kept[kept.length - 1]]);
-			else kept.push(ps[i]);
-		}
-		for (const [from, into] of merges) {
-			for (const col of ['items', 'checklists']) {
-				let rows = [];
-				try {
-					rows = e.app.findRecordsByFilter(col, 'phase = {:p}', '', 0, 0, { p: from.id });
-				} catch (_) {}
-				for (const row of rows) {
-					row.set('phase', into.id);
-					e.app.save(row);
-				}
-			}
-			e.app.delete(from);
-		}
-		for (let i = 0; i < kept.length; i++) {
-			const p = kept[i];
-			const start = i === 0 ? tStart : startOf(p);
-			const end = i < kept.length - 1 ? startOf(kept[i + 1]) : tEnd;
-			if (
-				startOf(p) === start &&
-				p.getString('end_date').substring(0, 10) === end &&
-				p.getInt('order') === i
-			)
-				continue;
-			p.set('start_date', start + ' 00:00:00.000Z');
-			p.set('end_date', end + ' 00:00:00.000Z');
-			p.set('order', i);
-			e.app.save(p);
-		}
-	}
+	// work below. Phases that no longer fit are merged, as deleting a phase does:
+	// their items and checklists move to the phase they merge into. Admin saves:
+	// no request hooks fire.
+	store.changeDates(e.app, e.record.id, newStartDate, newEndDate);
 
 	const daysCollection = e.app.findCollectionByNameOrId('days');
 
@@ -666,14 +595,7 @@ onRecordUpdateRequest((e) => {
 		current.setUTCDate(current.getUTCDate() + 1);
 	}
 
-	let phases = [];
-	try {
-		phases = e.app.findRecordsByFilter('phases', 'trip = {:tripId}', '+order', 0, 0, {
-			tripId: e.record.id
-		});
-	} catch (_) {
-		phases = [];
-	}
+	const tiles = store.ranges(e.app, e.record.id);
 
 	// Create missing days
 	for (const dateStr of Object.keys(neededDates)) {
@@ -681,37 +603,14 @@ onRecordUpdateRequest((e) => {
 		const day = new Record(daysCollection);
 		day.set('trip', e.record.id);
 		day.set('date', dateStr + ' 00:00:00.000Z');
-		const matched = [];
-		for (const phase of phases) {
-			const pStart = phase.getString('start_date');
-			const pEnd = phase.getString('end_date');
-			if (!pStart || !pEnd) continue;
-			if (dateStr >= pStart.substring(0, 10) && dateStr <= pEnd.substring(0, 10)) {
-				matched.push(phase.id);
-			}
-		}
+		const matched = layout.phasesOn(dateStr, tiles);
 		if (matched.length > 0) day.set('phases', matched);
 		e.app.save(day);
 	}
 
 	// #411: the retile above moved phase ranges, so re-bucket the days that stay.
 	for (const [dateStr, day] of Object.entries(existingByDate)) {
-		if (!neededDates[dateStr]) continue;
-		const matched = [];
-		for (const phase of phases) {
-			const pStart = phase.getString('start_date');
-			const pEnd = phase.getString('end_date');
-			if (!pStart || !pEnd) continue;
-			if (dateStr >= pStart.substring(0, 10) && dateStr <= pEnd.substring(0, 10))
-				matched.push(phase.id);
-		}
-		const cur = [];
-		const raw = day.get('phases');
-		if (raw) for (let i = 0; i < raw.length; i++) cur.push('' + raw[i]);
-		if (cur.slice().sort().join(',') !== matched.slice().sort().join(',')) {
-			day.set('phases', matched);
-			e.app.save(day);
-		}
+		if (neededDates[dateStr]) store.bucket(e.app, day, tiles);
 	}
 
 	// Remove days outside the new range; unlink their items first so items
@@ -727,18 +626,11 @@ onRecordUpdateRequest((e) => {
 		} catch (_) {
 			// No items to unlink
 		}
-		// The surviving phase covering this date (the last one starting on/before
-		// it), else the first. Read fresh: the retile above may have merged phases.
-		let fallbackPhase = '';
-		try {
-			const live = e.app.findRecordsByFilter('phases', 'trip = {:t}', '+start_date', 0, 0, {
-				t: e.record.id
-			});
-			for (const p of live) {
-				if (!fallbackPhase || p.getString('start_date').substring(0, 10) <= dateStr)
-					fallbackPhase = p.id;
-			}
-		} catch (_) {}
+		// Read fresh: the retile above may have merged phases.
+		const fallbackPhase = layout.covering(
+			dateStr,
+			store.records(e.app, e.record.id).map(store.plain)
+		);
 		for (const item of items) {
 			item.set('day', '');
 			item.set('end_date', '');

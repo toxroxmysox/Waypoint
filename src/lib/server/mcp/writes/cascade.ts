@@ -5,7 +5,7 @@
 // a start move or a new phase), with retilePhases (ADR-0021) as the shared
 // spec. Divergence from the hooks is a bug: mcp-writes.spec.ts's cascade case
 // compares this preview with the committed phases.
-import { retilePhases, toDay } from '$lib/itinerary/phase-tiling';
+import { coveringPhaseId, planDateChange, retilePhases, toDay } from '$lib/itinerary/phase-tiling';
 import type { Cascade, PlannedChange } from './types';
 
 export type { Cascade };
@@ -72,30 +72,12 @@ export function cascadeFor(changes: PlannedChange[], snapshot: CascadeSnapshot):
 		nameOf.set('__phase1', 'Phase 1');
 	}
 
-	// trips.pb.js retile: the last phase starting on/before the new start becomes
-	// the first; earlier ones merge into it; ones starting on/after the new end
-	// merge into their predecessor.
-	const merged = new Map<string, string>();
-	let kept = [...starts].sort((a, b) => a.start.localeCompare(b.start));
-	if (datesMoved) {
-		let firstIdx = 0;
-		kept.forEach((p, i) => {
-			if (p.start <= newStart) firstIdx = i;
-		});
-		const survivors: typeof kept = [];
-		kept.forEach((p, i) => {
-			if (i < firstIdx) merged.set(p.id, kept[firstIdx].id);
-			else if (i > firstIdx && p.start >= newEnd)
-				merged.set(p.id, survivors[survivors.length - 1].id);
-			else survivors.push(p);
-		});
-		if (survivors.length) survivors[0] = { ...survivors[0], start: newStart };
-		kept = survivors;
-	}
-	const tiled = retilePhases(
-		kept.map((p) => ({ id: p.id, start_date: p.start })),
-		newEnd
-	);
+	// PB's retile: phases that no longer fit the new dates merge (planDateChange).
+	const layout = starts.map((p) => ({ id: p.id, start_date: p.start }));
+	const change = datesMoved
+		? planDateChange(layout, newStart, newEnd)
+		: { phases: retilePhases(layout, newEnd), merges: new Map<string, string>() };
+	const { phases: tiled, merges: merged } = change;
 	const after = new Map(tiled.map((p) => [p.id, [p.start, p.end] as [string, string]]));
 	const ids = [...new Set([...snapshot.phases.map((p) => p.id), ...starts.map((p) => p.id)])];
 	const phases = ids.map((id) => ({
@@ -114,11 +96,6 @@ export function cascadeFor(changes: PlannedChange[], snapshot: CascadeSnapshot):
 	// pruned day's items lose the day and keep their phase, else take the
 	// surviving phase covering that date (the last starting on/before it).
 	const finalPhase = (id: string) => merged.get(id) ?? id;
-	const covering = (date: string) => {
-		let pick = tiled[0]?.id ?? '';
-		for (const p of tiled) if (p.start <= date) pick = p.id;
-		return pick;
-	};
 	const dateOf = new Map(snapshot.days.map((d) => [d.id, toDay(d.date)]));
 	const pruned = new Set(daysRemoved);
 	const moves: Cascade['moves'] = [];
@@ -127,7 +104,7 @@ export function cascadeFor(changes: PlannedChange[], snapshot: CascadeSnapshot):
 		const dayGone = !!date && pruned.has(date);
 		const phaseGone = !!item.phase && merged.has(item.phase);
 		if (!dayGone && !phaseGone && !(item.phase === '' && !oldStart)) continue;
-		const to = item.phase ? finalPhase(item.phase) : covering(date ?? newStart);
+		const to = item.phase ? finalPhase(item.phase) : coveringPhaseId(date ?? newStart, tiled);
 		moves.push({
 			title: item.title,
 			from: dayGone ? date! : (nameOf.get(item.phase) ?? 'ideas'),

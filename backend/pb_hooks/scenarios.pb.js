@@ -382,16 +382,14 @@ routerAdd('POST', '/api/scenarios/promote', (e) => {
 			e.app.delete(p);
 		} catch (_) {}
 	}
-	const phasesCol = e.app.findCollectionByNameOrId('phases');
-	for (let i = 0; i < layout.length; i++) {
-		const end = i < layout.length - 1 ? layout[i + 1].start : dateEnd; // shared boundary
-		const p = new Record(phasesCol);
-		p.set('trip', tripId);
-		p.set('name', layout[i].name);
-		p.set('start_date', layout[i].start + ' 00:00:00.000Z');
-		p.set('end_date', end + ' 00:00:00.000Z');
-		p.set('order', i);
-		e.app.save(p);
+	const layoutRule = require(`${__hooks}/phase-layout.js`);
+	const store = require(`${__hooks}/phase-store.js`);
+	// The layout index stands in for an id until each phase is saved.
+	for (const t of layoutRule.tile(
+		layout.map((p, i) => ({ id: i, start: p.start })),
+		dateEnd
+	)) {
+		store.create(e.app, tripId, layout[t.id].name, t);
 	}
 
 	// Generate the day records for every date in the window, bucketed into the phases
@@ -399,18 +397,14 @@ routerAdd('POST', '/api/scenarios/promote', (e) => {
 	const phases = e.app.findRecordsByFilter('phases', 'trip = {:trip}', '+order', 0, 0, {
 		trip: tripId
 	});
+	const tiles = store.ranges(e.app, tripId);
 	const daysCol = e.app.findCollectionByNameOrId('days');
 	let cursor = dateStart;
 	while (cursor <= dateEnd) {
 		const day = new Record(daysCol);
 		day.set('trip', tripId);
 		day.set('date', cursor + ' 00:00:00.000Z');
-		const matched = [];
-		for (const p of phases) {
-			const ps = p.getString('start_date').substring(0, 10);
-			const pe = p.getString('end_date').substring(0, 10);
-			if (cursor >= ps && cursor <= pe) matched.push(p.id);
-		}
+		const matched = layoutRule.phasesOn(cursor, tiles);
 		if (matched.length > 0) day.set('phases', matched);
 		e.app.save(day);
 		cursor = addDays(cursor, 1);

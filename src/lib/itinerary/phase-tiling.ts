@@ -28,12 +28,19 @@ export interface TiledPhase {
  * NEXT phase's start (the shared travel/boundary day); the last phase's end is
  * the trip end; order = position. Single source of truth for a trip's phase
  * ranges — phases store only their start meaningfully; end + order are derived
- * from this; phases.pb.js persists it (#411).
+ * from this; PB persists it (#411). With `tripStart`, the first phase is pinned.
+ * The hooks' copy of these rules is backend/pb_hooks/phase-layout.js; both run
+ * the cases in phase-layout.test.ts.
  */
-export function retilePhases(phases: PhaseStart[], tripEnd: string): TiledPhase[] {
+export function retilePhases(
+	phases: PhaseStart[],
+	tripEnd: string,
+	tripStart?: string
+): TiledPhase[] {
 	const sorted = phases
 		.map((p) => ({ id: p.id, start: toDay(p.start_date) }))
 		.sort((a, b) => a.start.localeCompare(b.start));
+	if (tripStart && sorted.length) sorted[0].start = toDay(tripStart);
 	const end = toDay(tripEnd);
 	return sorted.map((p, i) => ({
 		id: p.id,
@@ -87,4 +94,51 @@ export function validateMovePhaseStart(
 		return `This phase must start between ${lower} and ${upper}.`;
 	}
 	return null;
+}
+
+/**
+ * New trip dates: every phase starting on/before the new start except the last
+ * of them merges into it; every later one starting on/after the new end merges
+ * into its predecessor. `merges` maps a merged phase to the one taking it.
+ */
+export function planDateChange(
+	phases: PhaseStart[],
+	tripStart: string,
+	tripEnd: string
+): { phases: TiledPhase[]; merges: Map<string, string> } {
+	const sorted = [...phases].sort((a, b) => toDay(a.start_date).localeCompare(toDay(b.start_date)));
+	let firstIdx = 0;
+	sorted.forEach((p, i) => {
+		if (toDay(p.start_date) <= toDay(tripStart)) firstIdx = i;
+	});
+	const kept: PhaseStart[] = [];
+	const merges = new Map<string, string>();
+	sorted.forEach((p, i) => {
+		if (i < firstIdx) merges.set(p.id, sorted[firstIdx].id);
+		else if (i > firstIdx && toDay(p.start_date) >= toDay(tripEnd))
+			merges.set(p.id, kept[kept.length - 1].id);
+		else kept.push(p);
+	});
+	return { phases: retilePhases(kept, tripEnd, tripStart), merges };
+}
+
+/** Where a deleted phase's contents go: the previous phase, or the next one when the first goes. */
+export function adjacentPhaseId(phases: PhaseStart[], phaseId: string): string | null {
+	const sorted = [...phases].sort((a, b) => toDay(a.start_date).localeCompare(toDay(b.start_date)));
+	const i = sorted.findIndex((p) => p.id === phaseId);
+	if (i === -1) return null;
+	return sorted[i > 0 ? i - 1 : 1]?.id ?? null;
+}
+
+/** Every phase whose range holds the day (two on a travel day). */
+export function phasesOn(day: string, tiled: TiledPhase[]): string[] {
+	const d = toDay(day);
+	return tiled.filter((p) => d >= p.start && d <= p.end).map((p) => p.id);
+}
+
+/** The phase an item takes when it loses its day: the last starting on/before it, else the first. */
+export function coveringPhaseId(day: string, tiled: TiledPhase[]): string {
+	let pick = tiled[0]?.id ?? '';
+	for (const p of tiled) if (p.start <= toDay(day)) pick = p.id;
+	return pick;
 }
