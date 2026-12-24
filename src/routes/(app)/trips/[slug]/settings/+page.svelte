@@ -1,4 +1,6 @@
 <script lang="ts">
+	import CoverImage from '$lib/shell/components/CoverImage.svelte';
+	import CoverInput from '$lib/shell/components/CoverInput.svelte';
 	import TimezoneField from '$lib/shell/components/TimezoneField.svelte';
 	import { untrack } from 'svelte';
 	import { enhance } from '$app/forms';
@@ -154,6 +156,33 @@
 				<Button type="submit" disabled={loading} {loading} variant="moss" size="md" class="w-full">
 					{loading ? 'Saving…' : 'Save changes'}
 				</Button>
+			</form>
+		</Card>
+		<Card>
+			<form
+				method="POST"
+				action="?/cover"
+				enctype="multipart/form-data"
+				use:enhance={() => {
+					return async ({ update, result }) => {
+						if (result.type === 'success') toast.show('Cover saved');
+						await update();
+					};
+				}}
+				class="space-y-3 p-4"
+			>
+				{#if data.trip.cover_image}
+					<div class="overflow-hidden rounded-md">
+						<CoverImage trip={data.trip} />
+					</div>
+				{/if}
+				<CoverInput label={data.trip.cover_image ? 'Replace cover photo' : 'Cover photo'} />
+				<div class="flex gap-2">
+					<Button type="submit" variant="moss" size="sm">Save cover</Button>
+					{#if data.trip.cover_image}
+						<Button type="submit" name="remove" value="1" variant="ghost" size="sm">Remove</Button>
+					{/if}
+				</div>
 			</form>
 		</Card>
 	{:else}

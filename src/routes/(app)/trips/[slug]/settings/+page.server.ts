@@ -9,6 +9,35 @@ export const load: PageServerLoad = async ({ parent }) => {
 };
 
 export const actions: Actions = {
+	// #587 — replace or remove the cover. Its own form: a photo shouldn't ride
+	// along with every settings save.
+	cover: async ({ request, locals, params }) => {
+		const data = await request.formData();
+		const remove = data.get('remove') === '1';
+		const file = data.get('cover_image');
+		if (!remove && !(file instanceof File && file.size > 0)) {
+			return fail(400, { error: 'Choose a photo first.' });
+		}
+		try {
+			const trip = await locals.pb
+				.collection('trips')
+				.getFirstListItem(locals.pb.filter('slug = {:slug}', { slug: params.slug }));
+			const membership = await locals.pb
+				.collection('trip_members')
+				.getFirstListItem(
+					`trip = "${trip.id}" && user = "${locals.pb.authStore.record?.id}" && removed_at = ""`
+				);
+			if (membership.role !== 'owner' && membership.role !== 'co_owner') {
+				return fail(403, { error: 'Only trip owners can change settings.' });
+			}
+			await locals.pb.collection('trips').update(trip.id, { cover_image: remove ? null : file });
+			return { success: true };
+		} catch (err) {
+			console.error('[settings cover] failed:', err);
+			return fail(400, { error: 'Couldn’t save that photo. Use a JPEG, PNG or WebP under 10 MB.' });
+		}
+	},
+
 	update: async ({ request, locals, params }) => {
 		const data = await request.formData();
 		const title = data.get('title')?.toString().trim();

@@ -4,6 +4,7 @@ import type { Trip, TripMember } from '$lib/types';
 import { tripToday, tripTz } from '$lib/shell/trip-time';
 import { pbFileUrl } from '$lib/shell/pb-file-url';
 import { pbBaseUrl } from '$lib/shell/pb';
+import { countdownLine } from '$lib/shell/countdown';
 
 export const load: PageServerLoad = async ({ locals, fetch }) => {
 	// Get all trip memberships for the current user
@@ -18,7 +19,15 @@ export const load: PageServerLoad = async ({ locals, fetch }) => {
 		.map((m) => ({
 			trip: m.expand?.trip as Trip | undefined,
 			role: m.role,
-			memberId: m.id
+			memberId: m.id,
+			// #587 — "in 23 days" / "Day 2 of 6" / "ended Nov 18", on the trip's clock.
+			countdown: m.expand?.trip
+				? countdownLine(
+						(m.expand.trip as Trip).start_date,
+						(m.expand.trip as Trip).end_date,
+						tripToday(tripTz(m.expand.trip as Trip))
+					)
+				: null
 		}))
 		.filter((m) => m.trip)
 		.sort((a, b) => {

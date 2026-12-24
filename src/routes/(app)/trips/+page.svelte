@@ -2,6 +2,7 @@
 	import { formatCalendarDate } from '$lib/shell/format';
 	import NavBar from '$lib/ui/NavBar.svelte';
 	import Card from '$lib/ui/Card.svelte';
+	import CoverImage from '$lib/shell/components/CoverImage.svelte';
 	import Pill from '$lib/ui/Pill.svelte';
 	import Button from '$lib/ui/Button.svelte';
 	import Avatar from '$lib/ui/Avatar.svelte';
@@ -327,24 +328,32 @@
 					<div class="flex items-baseline justify-between pt-1">
 						<h2 class="text-[11px] font-bold tracking-[0.2em] text-moss uppercase">On trip</h2>
 					</div>
-					{#each data.active as { trip }, i (trip?.id ?? i)}
-						<Card href="/trips/{trip?.slug}" strong accent="var(--color-clay)">
-							<div class="p-4">
-								<div class="flex items-start justify-between gap-2">
-									<h3 class="font-display text-lg leading-tight font-semibold text-ink">
-										{trip?.title}
-									</h3>
+					{#each data.active as { trip, countdown }, i (trip?.id ?? i)}
+						<Card
+							href="/trips/{trip?.slug}"
+							strong
+							accent="var(--color-clay)"
+							class="overflow-hidden"
+						>
+							<CoverImage trip={trip!} height="h-32">
+								<div class="flex items-end justify-between gap-2">
+									<div class="min-w-0">
+										<h3 class="font-display text-lg leading-tight font-semibold">{trip?.title}</h3>
+										{#if trip?.location_summary}
+											<p class="font-display text-sm italic opacity-90">{trip.location_summary}</p>
+										{/if}
+									</div>
 									<Pill variant="trip" size="sm">Now</Pill>
 								</div>
-								<p class="mt-1 font-mono text-[12px] text-ink-muted">
-									{formatDateRange(trip?.start_date ?? '', trip?.end_date ?? '')}
+							</CoverImage>
+							{#if trip?.start_date}
+								<p
+									class="flex justify-between gap-2 px-4 py-2 font-mono text-[12px] text-ink-muted"
+								>
+									<span>{formatDateRange(trip.start_date, trip.end_date)}</span>
+									<span class="text-ink-soft">{countdown}</span>
 								</p>
-								{#if trip?.location_summary}
-									<p class="mt-1 font-display text-sm text-ink-soft italic">
-										{trip.location_summary}
-									</p>
-								{/if}
-							</div>
+							{/if}
 						</Card>
 					{/each}
 				</section>
@@ -355,21 +364,26 @@
 					<div class="flex items-baseline justify-between pt-1">
 						<h2 class="text-[11px] font-bold tracking-[0.2em] text-moss uppercase">Upcoming</h2>
 					</div>
-					{#each data.upcoming as { trip }, i (trip?.id ?? i)}
-						<Card href="/trips/{trip?.slug}">
-							<div class="p-4">
-								<h3 class="font-display text-lg leading-tight font-semibold text-ink">
-									{trip?.title}
-								</h3>
-								<p class="mt-1 font-mono text-[12px] text-ink-muted">
-									{formatDateRange(trip?.start_date ?? '', trip?.end_date ?? '')}
+					{#each data.upcoming as { trip, countdown }, i (trip?.id ?? i)}
+						<Card href="/trips/{trip?.slug}" class="overflow-hidden">
+							<CoverImage trip={trip!} height="h-32">
+								<div class="flex items-end justify-between gap-2">
+									<div class="min-w-0">
+										<h3 class="font-display text-lg leading-tight font-semibold">{trip?.title}</h3>
+										{#if trip?.location_summary}
+											<p class="font-display text-sm italic opacity-90">{trip.location_summary}</p>
+										{/if}
+									</div>
+								</div>
+							</CoverImage>
+							{#if trip?.start_date}
+								<p
+									class="flex justify-between gap-2 px-4 py-2 font-mono text-[12px] text-ink-muted"
+								>
+									<span>{formatDateRange(trip.start_date, trip.end_date)}</span>
+									<span class="text-ink-soft">{countdown}</span>
 								</p>
-								{#if trip?.location_summary}
-									<p class="mt-1 font-display text-sm text-ink-soft italic">
-										{trip.location_summary}
-									</p>
-								{/if}
-							</div>
+							{/if}
 						</Card>
 					{/each}
 				</section>
@@ -383,20 +397,18 @@
 						<h2 class="text-[11px] font-bold tracking-[0.2em] text-moss uppercase">Taking shape</h2>
 					</div>
 					{#each data.forming as { trip }, i (trip?.id ?? i)}
-						<Card href="/trips/{trip?.slug}">
-							<div class="p-4">
-								<div class="flex items-start justify-between gap-2">
-									<h3 class="font-display text-lg leading-tight font-semibold text-ink">
-										{trip?.title}
-									</h3>
+						<Card href="/trips/{trip?.slug}" class="overflow-hidden">
+							<CoverImage trip={trip!} height="h-32">
+								<div class="flex items-end justify-between gap-2">
+									<div class="min-w-0">
+										<h3 class="font-display text-lg leading-tight font-semibold">{trip?.title}</h3>
+										{#if trip?.location_summary}
+											<p class="font-display text-sm italic opacity-90">{trip.location_summary}</p>
+										{/if}
+									</div>
 									<Pill size="sm">No dates yet</Pill>
 								</div>
-								{#if trip?.location_summary}
-									<p class="mt-1 font-display text-sm text-ink-soft italic">
-										{trip.location_summary}
-									</p>
-								{/if}
-							</div>
+							</CoverImage>
 						</Card>
 					{/each}
 				</section>
@@ -407,14 +419,26 @@
 					<div class="flex items-baseline justify-between pt-1">
 						<h2 class="text-[11px] font-bold tracking-[0.2em] text-ink-muted uppercase">Past</h2>
 					</div>
-					{#each data.past as { trip }, i (trip?.id ?? i)}
-						<Card href="/trips/{trip?.slug}" class="opacity-80">
-							<div class="p-4">
-								<h3 class="text-base leading-tight font-medium text-ink-soft">{trip?.title}</h3>
-								<p class="mt-1 font-mono text-[12px] text-ink-muted">
-									{formatDateRange(trip?.start_date ?? '', trip?.end_date ?? '')}
+					{#each data.past as { trip, countdown }, i (trip?.id ?? i)}
+						<Card href="/trips/{trip?.slug}" class="overflow-hidden opacity-80">
+							<CoverImage trip={trip!} height="h-24">
+								<div class="flex items-end justify-between gap-2">
+									<div class="min-w-0">
+										<h3 class="text-base leading-tight font-medium">{trip?.title}</h3>
+										{#if trip?.location_summary}
+											<p class="font-display text-sm italic opacity-90">{trip.location_summary}</p>
+										{/if}
+									</div>
+								</div>
+							</CoverImage>
+							{#if trip?.start_date}
+								<p
+									class="flex justify-between gap-2 px-4 py-2 font-mono text-[12px] text-ink-muted"
+								>
+									<span>{formatDateRange(trip.start_date, trip.end_date)}</span>
+									<span class="text-ink-soft">{countdown}</span>
 								</p>
-							</div>
+							{/if}
 						</Card>
 					{/each}
 				</section>
