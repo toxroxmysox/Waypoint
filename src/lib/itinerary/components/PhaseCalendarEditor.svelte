@@ -111,7 +111,8 @@
 		);
 		return deletePhaseMessage(
 			contents[id] ?? { items: 0, ideas: 0, checklists: 0 },
-			nameById.get(target ?? '') ?? 'the next phase'
+			nameById.get(target ?? '') ?? 'the next phase',
+			!!phases.find((p) => p.id === id)?.notes?.trim()
 		);
 	}
 

@@ -28,6 +28,12 @@ describe('deletePhaseMessage', () => {
 		);
 	});
 
+	it('warns that phase notes are deleted', () => {
+		expect(deletePhaseMessage({ items: 0, ideas: 0, checklists: 0 }, 'Kyoto', true)).toBe(
+			'Its days join Kyoto. Its phase notes are deleted.'
+		);
+	});
+
 	it('says only where the days go when the phase is empty', () => {
 		expect(deletePhaseMessage({ items: 0, ideas: 0, checklists: 0 }, 'Kyoto')).toBe(
 			'Its days join Kyoto.'

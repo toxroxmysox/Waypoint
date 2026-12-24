@@ -5,10 +5,9 @@
 //
 // IMPORTANT: PocketBase's JS hook runtime executes each callback in a pooled
 // goja runtime that does NOT have access to functions/variables defined at
-// file scope. The rebucket logic must therefore be fully inlined into every
-// callback body (same constraint trips.pb.js documents). A previous version
-// called a file-scope `rebucketDays()` helper, which threw a silently-
-// swallowed ReferenceError after e.next() — so days were never bucketed.
+// file scope. Share code by require()-ing a module inside the callback
+// (phase-layout.js, phase-store.js). A file-scope helper throws a silently-
+// swallowed ReferenceError after e.next().
 
 // ---------------------------------------------------------------------------
 // #175 — role gate. Phases are trip-structure: SPEC §4 puts them at the same
@@ -203,25 +202,6 @@ onRecordUpdateRequest((e) => {
 onRecordDeleteRequest((e) => {
 	const tripId = e.record.getString('trip');
 
-	// #217 — a trip must always have at least one phase. Block deleting the
-	// LAST remaining phase of its trip. Counted BEFORE e.next() so the throw
-	// aborts the delete (a throw after e.next() is too late — bug-114). Inlined
-	// per the goja isolated-sandbox constraint documented above.
-	let phaseCount = 0;
-	try {
-		const tripPhases = e.app.findRecordsByFilter('phases', 'trip = {:tripId}', '', 0, 0, {
-			tripId: tripId
-		});
-		phaseCount = tripPhases.length;
-	} catch (_) {
-		phaseCount = 0;
-	}
-	if (phaseCount <= 1) {
-		throw new BadRequestError(
-			'A trip must have at least one phase. Add another phase before deleting this one.'
-		);
-	}
-
 	// #541 — the phase's items, ideas and checklists move to the adjacent phase
 	// (checklists would cascade away with it), then it's deleted and the rest
 	// retiled, all in one transaction: if any part fails, nothing changes. Deleting
@@ -231,7 +211,14 @@ onRecordDeleteRequest((e) => {
 		e.app = txApp;
 		const layout = require(`${__hooks}/phase-layout.js`);
 		const store = require(`${__hooks}/phase-store.js`);
+		// #217 — a trip keeps at least one phase. Checked inside the transaction,
+		// so two deletes at once can't both pass.
 		const into = layout.adjacent(store.records(txApp, tripId).map(store.plain), e.record.id);
+		if (!into) {
+			throw new BadRequestError(
+				'A trip must have at least one phase. Add another phase before deleting this one.'
+			);
+		}
 		store.moveContents(txApp, e.record.id, into);
 		e.next();
 		store.relayout(txApp, tripId);

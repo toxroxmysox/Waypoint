@@ -378,6 +378,20 @@ async function main() {
 	).items;
 	assert('new day bucketed into the last phase', d12[0]?.phases?.includes(e.id), d12[0]?.phases);
 
+	// #541 — two deletes at once must not take the last two phases together.
+	must('create G', await create('G', D(11)));
+	const rest = await phases();
+	for (const p of rest.slice(2))
+		must('trim', await pb('DELETE', `/api/collections/phases/records/${p.id}`, { token }));
+	const pair = rest.slice(0, 2);
+	const both = await Promise.all(
+		pair.map((p) => pb('DELETE', `/api/collections/phases/records/${p.id}`, { token }))
+	);
+	assert('parallel deletes leave one phase', pair.length === 2 && (await phases()).length === 1, {
+		statuses: both.map((r) => r.status),
+		before: rest.length
+	});
+
 	console.log(`\n${fail === 0 ? 'PASS' : 'FAIL'}: ${pass}/${pass + fail}`);
 	exit(fail === 0 ? 0 : 1);
 }
