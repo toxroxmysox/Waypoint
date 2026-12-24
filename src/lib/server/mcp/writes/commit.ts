@@ -144,7 +144,12 @@ async function commitClaimed(
 		}
 	}
 
-	const committed: CommittedChange[] = p.changes.map((c) => ({ ...c, committed: true }));
+	const committed: CommittedChange[] = p.changes.map((c) => ({
+		...c,
+		// The previous version's undo checks for others' work only on 'record' rows (ADR-0030).
+		via: 'record' as const,
+		committed: true
+	}));
 	const outcome = SAVED;
 	// The data is written: never let the audit row turn that into an error (review I4).
 	try {

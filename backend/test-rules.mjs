@@ -3364,7 +3364,7 @@ async function runTripsGateNovelCases(tokens) {
 	fixture = await setupFixture();
 	const tAuto = await pbRequest('PATCH', `/api/collections/trips/records/${fixture.tripId}`, {
 		token: tokens.traveler,
-		body: { auto_approve_suggestions: true }
+		body: { auto_approve_suggestions: false }
 	});
 	recordResult(
 		'trips',

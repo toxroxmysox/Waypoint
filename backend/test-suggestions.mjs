@@ -150,6 +150,22 @@ for (const [method, path] of [
 	check(`${path.split('?')[0]} → 404`, r.status === 404, r);
 }
 
+console.log('\n[rollback safety]');
+{
+	const me = JSON.parse(Buffer.from(tokens.owner.split('.')[1], 'base64url').toString()).id;
+	const r = await api(
+		'POST',
+		'/api/collections/trips/records',
+		{ slug: `harness-rollback-${Date.now()}`, title: 'Rollback', created_by: me },
+		tokens.owner
+	);
+	check(
+		'a new trip stores auto-approve on for the previous version',
+		r.status === 200 && r.json.auto_approve_suggestions === true,
+		r
+	);
+}
+
 console.log('\n[comments]');
 {
 	const item = (await add('owner', { created_by: memberIds.owner })).json;

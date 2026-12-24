@@ -20,6 +20,17 @@ migrate(
 			return;
 		}
 
+		// Nothing waiting is lost, and nothing may stop the boot: a value the
+		// database refuses (a long field) is saved as it stands, and logged.
+		const save = (record, from) => {
+			try {
+				app.save(record);
+			} catch (err) {
+				console.log('0092: saving unvalidated for suggestion ' + from + ': ' + err);
+				app.saveNoValidate(record);
+			}
+		};
+
 		const onTrip = (collection, id, tripId) => {
 			if (!id) return '';
 			try {
@@ -46,8 +57,20 @@ migrate(
 				if (first.length) phase = first[0].id;
 			}
 			const members = (ids) =>
-				(Array.isArray(ids) ? ids : []).filter((id) => onTrip('trip_members', id, tripId));
-			const types = ['activity', 'meal', 'lodging', 'transportation', 'flight', 'note'];
+				(Array.isArray(ids) ? ids : []).filter(
+					(id) =>
+						onTrip('trip_members', id, tripId) &&
+						!app.findRecordById('trip_members', id).getString('removed_at')
+				);
+			const types = [
+				'activity',
+				'meal',
+				'lodging',
+				'transportation',
+				'flight',
+				'note',
+				'checklist'
+			];
 
 			const item = new Record(app.findCollectionByNameOrId('items'));
 			item.set('trip', tripId);
@@ -80,7 +103,7 @@ migrate(
 			const end = String(p.end_date || '');
 			const day10 = day ? app.findRecordById('days', day).getString('date').slice(0, 10) : '';
 			const tripEnd = app.findRecordById('trips', tripId).getString('end_date').slice(0, 10);
-			const spans = day && end.slice(0, 10) >= day10 && end.slice(0, 10) <= tripEnd;
+			const spans = day && end.slice(0, 10) > day10 && end.slice(0, 10) <= tripEnd;
 			item.set('end_date', spans ? end : '');
 			item.set('parent_item', onTrip('items', p.parent_item, tripId));
 			item.set('assigned_to', members(p.assigned_to));
@@ -89,14 +112,7 @@ migrate(
 			item.set('created_by', author);
 			item.set('status', day ? 'planned' : 'unplanned');
 
-			// Nothing waiting is lost: a value the database refuses (a long field)
-			// is saved as it stands, and logged.
-			try {
-				app.save(item);
-			} catch (err) {
-				console.log('0092: saving unvalidated suggestion ' + s.id + ': ' + err);
-				app.saveNoValidate(item);
-			}
+			save(item, s.id);
 
 			const codes = Array.isArray(p.confirmation_codes) ? p.confirmation_codes : [];
 			for (const entry of codes) {
@@ -109,7 +125,7 @@ migrate(
 				doc.set('code_label', String((entry && entry.label) || '').trim());
 				doc.set('code_value', value);
 				doc.set('uploaded_by', author);
-				app.save(doc);
+				save(doc, s.id);
 			}
 
 			for (const gv of app.findRecordsByFilter('suggestion_votes', 'suggestion = {:s}', '', 0, 0, {
@@ -120,13 +136,13 @@ migrate(
 				vote.set('item', item.id);
 				vote.set('member', gv.getString('member'));
 				vote.set('value', gv.getString('value'));
-				app.save(vote);
+				save(vote, s.id);
 			}
 
 			s.set('status', 'approved');
 			s.set('target_item', item.id);
 			s.set('reviewed_at', new Date().toISOString().replace('T', ' '));
-			app.save(s);
+			save(s, s.id);
 		}
 	},
 	() => {

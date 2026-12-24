@@ -70,8 +70,15 @@ async function hasOthersWork(pb: PocketBase, itemId: string): Promise<boolean> {
 				.getList(1, 1, { filter: by('item'), fields: 'id', requestKey: null }),
 			pb
 				.collection('expenses')
-				.getList(1, 1, { filter: by('linked_item'), fields: 'id', requestKey: null })
-		].map((p) => p.then((r) => r.totalItems).catch(() => 0))
+				.getList(1, 1, { filter: by('linked_item'), fields: 'id', requestKey: null }),
+			pb
+				.collection('checklists')
+				.getList(1, 1, { filter: by('item'), fields: 'id', requestKey: null }),
+			pb
+				.collection('items')
+				.getList(1, 1, { filter: by('parent_item'), fields: 'id', requestKey: null })
+			// A count that fails reads as "someone has": never delete on a guess.
+		].map((p) => p.then((r) => r.totalItems).catch(() => 1))
 	);
 	return counts.some((n) => n > 0);
 }
@@ -142,7 +149,7 @@ export async function revertChange(
 		// attached something to is theirs too now; leave it.
 		if (inv.delete && c.collection === 'items' && (await hasOthersWork(pb, c.id))) {
 			skipped.push(
-				`${c.title} has comments or votes now — remove it in the app if you still want it gone`
+				`${c.title} has been built on since — remove it in the app if you still want it gone`
 			);
 			continue;
 		}
@@ -152,6 +159,12 @@ export async function revertChange(
 				const own =
 					c.collection === 'items' &&
 					(await addedAsTraveler(pb, userId, String(row.trip), current));
+				// This delete goes past the traveler's rules, so any edit at all stops it,
+				// fields the AI never wrote included.
+				if (own && current?.updated !== current?.created) {
+					skipped.push(`${c.title} was changed since — ask an owner to remove it if it should go`);
+					continue;
+				}
 				const client = own ? await adminPb() : pb;
 				await client.collection(c.collection).delete(c.id, { requestKey: null });
 				restored.push(`${c.title} removed`);
