@@ -50,7 +50,7 @@ export function auditTrip(input: {
 	const gaps: AuditGap[] = [];
 
 	// Unused ideas take one line at every stage (#609).
-	const ideas = items.filter((x) => !x.day && x.status !== 'considered').length;
+	const ideas = items.filter((x) => !x.day).length;
 	const ideaLine: AuditGap[] = ideas
 		? [{ kind: 'unplaced_idea', title: `${ideas} ${ideas === 1 ? 'idea' : 'ideas'} not on a day` }]
 		: [];

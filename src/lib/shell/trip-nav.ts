@@ -7,7 +7,7 @@ export function getActiveSection(pathname: string): TripSection {
 	if (
 		pathname.includes('/expenses') ||
 		pathname.includes('/budget') ||
-		pathname.includes('/money-units')
+		/\/money(-units)?(\/|$)/.test(pathname)
 	)
 		return 'money';
 	if (pathname.includes('/members')) return 'members';

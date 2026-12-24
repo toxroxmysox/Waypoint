@@ -96,5 +96,8 @@ describe('resolveChromeMode (#197 B-011)', () => {
 describe('getActiveTab: Money Units (#574)', () => {
 	it('highlights Money on /money-units while planning', () => {
 		expect(getActiveTab('/trips/x/money-units', 'planning')).toBe('money');
+		// The Money summary is reachable on an ended trip, which has planning chrome.
+		expect(getActiveTab('/trips/x/money', 'planning')).toBe('money');
+		expect(getActiveTab('/trips/moneyball', 'planning')).toBe('itinerary');
 	});
 });

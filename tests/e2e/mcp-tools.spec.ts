@@ -447,7 +447,9 @@ test.describe('audit_trip', () => {
 		expect(t).toContain('TP 456 home');
 		expect(t).not.toMatch(/no confirmation code[^\n]*TP 123/);
 		expect(t).toMatch(/Port cellar tour[^\n]*River cruise|River cruise[^\n]*Port cellar tour/);
-		expect(t).toContain('Surf lesson in Matosinhos');
+		// #609 — unused ideas are one counted line, not a row each.
+		expect(t).toMatch(/\d+ ideas? not on a day/);
+		expect(t).not.toContain('Surf lesson in Matosinhos');
 		expect(t).toContain('Adapter for');
 		expect(t).not.toContain('Passports');
 	});
