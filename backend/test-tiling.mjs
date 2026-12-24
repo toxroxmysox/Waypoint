@@ -221,14 +221,51 @@ async function main() {
 		);
 	const phaseOf = async (id) =>
 		(await pb('GET', `/api/collections/checklists/records/${id}`, { token })).data?.phase;
+	const itemIn = async (body) =>
+		must(
+			body.title,
+			await pb('POST', '/api/collections/items/records', {
+				token,
+				body: { trip: tripId, type: 'activity', ...body }
+			})
+		);
+	const itemNow = async (id) =>
+		(await pb('GET', `/api/collections/items/records/${id}`, { token })).data;
 	const bList = await listIn(b.data.id, 'B list');
+	// #541 — ideas and planned items move too; a planned item keeps its day.
+	const bIdea = await itemIn({ phase: b.data.id, title: 'Idea in B' });
+	const [bDay] = must(
+		'a day in B',
+		await pb(
+			'GET',
+			`/api/collections/days/records?filter=${q(`trip="${tripId}" && phases~"${b.data.id}"`)}&sort=date`,
+			{ token }
+		)
+	).items;
+	const bPlan = await itemIn({
+		phase: b.data.id,
+		day: bDay.id,
+		title: 'Plan in B',
+		status: 'planned'
+	});
 	must('delete B', await pb('DELETE', `/api/collections/phases/records/${b.data.id}`, { token }));
 	await tiles('middle delete: predecessor extends');
 	assert('B checklist moved to the previous phase', (await phaseOf(bList.id)) === p1.id);
+	assert('B idea moved to the previous phase', (await itemNow(bIdea.id))?.phase === p1.id);
+	const planAfter = await itemNow(bPlan.id);
+	assert(
+		'B planned item moved and kept its day',
+		planAfter?.phase === p1.id && planAfter?.day === bDay.id,
+		planAfter && { phase: planAfter.phase, day: planAfter.day }
+	);
 	must('delete first', await pb('DELETE', `/api/collections/phases/records/${p1.id}`, { token }));
 	assert(
 		'first delete: checklist moved to the next phase',
 		(await phaseOf(bList.id)) === c.data.id
+	);
+	assert(
+		'first delete: idea moved to the next phase',
+		(await itemNow(bIdea.id))?.phase === c.data.id
 	);
 	const afterFirst = await tiles('first delete: next phase starts at the trip start');
 	assert(

@@ -11,7 +11,8 @@
 	// module; this component is the view + gesture wiring.
 	import { tick } from 'svelte';
 	import { enhance } from '$app/forms';
-	import { toDay, retilePhases } from '$lib/itinerary/phase-tiling';
+	import { toDay, retilePhases, adjacentPhaseId } from '$lib/itinerary/phase-tiling';
+	import { deletePhaseMessage, type PhaseContents } from '$lib/itinerary/phase-delete';
 	import { buildCalendar, addDays, dayDiff, paletteFor } from '$lib/itinerary/phase-calendar';
 	import Button from '$lib/ui/Button.svelte';
 	import { toast } from '$lib/shell/stores/toast';
@@ -20,8 +21,14 @@
 	let {
 		trip,
 		phases,
+		contents,
 		form
-	}: { trip: Trip; phases: Phase[]; form: Record<string, unknown> | null } = $props();
+	}: {
+		trip: Trip;
+		phases: Phase[];
+		contents: Record<string, PhaseContents>;
+		form: Record<string, unknown> | null;
+	} = $props();
 
 	const tripStart = $derived(toDay(String(trip.start_date)));
 	const tripEnd = $derived(toDay(String(trip.end_date)));
@@ -95,7 +102,21 @@
 		await tick();
 		moveForm?.requestSubmit();
 	}
+	// #541 — two-step inline confirm (the app's delete pattern) naming what moves.
+	let confirmingId = $state<string | null>(null);
+	function deleteMessage(id: string): string {
+		const target = adjacentPhaseId(
+			phases.map((p) => ({ id: p.id, start_date: String(p.start_date) })),
+			id
+		);
+		return deletePhaseMessage(
+			contents[id] ?? { items: 0, ideas: 0, checklists: 0 },
+			nameById.get(target ?? '') ?? 'the next phase'
+		);
+	}
+
 	async function deletePhase(phaseId: string) {
+		confirmingId = null;
 		fDeleteId = phaseId;
 		await tick();
 		deleteForm?.requestSubmit();
@@ -455,7 +476,8 @@
 						type="button"
 						class="shrink-0 p-1 text-ink-muted hover:text-clay active:text-clay"
 						aria-label="Remove {row.name}"
-						onclick={() => deletePhase(row.id)}
+						aria-expanded={confirmingId === row.id}
+						onclick={() => (confirmingId = confirmingId === row.id ? null : row.id)}
 					>
 						<svg
 							width="15"
@@ -473,6 +495,24 @@
 					</button>
 				{/if}
 			</div>
+			{#if confirmingId === row.id && rows.length > 1}
+				<div class="mb-2.5 rounded-xl border border-line bg-white p-3" role="group">
+					<p class="text-[13px] font-semibold break-words text-ink">Remove {row.name}?</p>
+					<p class="mt-0.5 text-[12.5px] break-words text-ink-muted">{deleteMessage(row.id)}</p>
+					<div class="mt-2.5 flex justify-end gap-2">
+						<button
+							type="button"
+							class="hit-44 rounded-md px-3 py-1.5 text-sm text-ink-muted hover:text-ink-soft active:text-ink-soft"
+							onclick={() => (confirmingId = null)}>Cancel</button
+						>
+						<button
+							type="button"
+							class="hit-44 rounded-md bg-error px-3 py-1.5 text-sm font-semibold text-paper hover:bg-error/90 active:bg-error/90"
+							onclick={() => deletePhase(row.id)}>Remove phase</button
+						>
+					</div>
+				</div>
+			{/if}
 			{#if row.index < rows.length - 1}
 				<div
 					class="flex items-center gap-2 border-y border-dashed border-line py-[7px] pl-[23px] text-[9.5px] font-bold tracking-[0.18em] text-ink-soft"

@@ -101,6 +101,11 @@ test.describe('#330 phase calendar editor', () => {
 				.filter({ visible: true })
 				.first()
 				.click();
+			await page
+				.getByRole('button', { name: 'Remove phase', exact: true })
+				.filter({ visible: true })
+				.first()
+				.click();
 			await expect(
 				page
 					.getByText(/1 phase · 0 travel days/)

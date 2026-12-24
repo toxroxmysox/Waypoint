@@ -27,6 +27,11 @@ function dateRange(start: string, end: string): string[] {
 	for (let d = start; d <= end; d = addDay(d, 1)) out.push(d);
 	return out;
 }
+/** #541 — does this change move dates? One answer for preview, commit and undo. */
+export const movesDates = (c: Pick<PlannedChange, 'collection' | 'after'>): boolean =>
+	(c.collection === 'trips' && ('start_date' in c.after || 'end_date' in c.after)) ||
+	(c.collection === 'phases' && 'start_date' in c.after);
+
 const str = (v: unknown) => (v === undefined || v === null ? '' : String(v));
 
 export function cascadeFor(changes: PlannedChange[], snapshot: CascadeSnapshot): Cascade | null {

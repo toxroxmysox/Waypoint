@@ -222,52 +222,19 @@ onRecordDeleteRequest((e) => {
 		);
 	}
 
-	// #196 — block-until-moved: a phase still holding unplanned ("idea") items
-	// cannot be deleted. items.phase has no cascadeDelete, so PB would clear
-	// item.phase and strand those ideas in phase-less limbo (renderable on no
-	// surface). Force the owner to re-home them first. Counted BEFORE e.next()
-	// so the throw aborts the delete (a throw after e.next() is too late —
-	// bug-114 / cerebrum). Planned items keep their day and survive a phase
-	// delete fine, so only status=unplanned blocks.
-	let orphanCount = 0;
-	try {
-		const stranded = e.app.findRecordsByFilter(
-			'items',
-			'phase = {:phaseId} && status = "unplanned"',
-			'',
-			0,
-			0,
-			{ phaseId: e.record.id }
-		);
-		orphanCount = stranded.length;
-	} catch (_) {
-		orphanCount = 0;
-	}
-	if (orphanCount > 0) {
-		throw new BadRequestError(
-			'Move ' +
-				orphanCount +
-				' idea' +
-				(orphanCount === 1 ? '' : 's') +
-				' out of this phase before deleting it.'
-		);
-	}
-
-	// #616 — checklists.phase has cascadeDelete, so move them (their tasks come
-	// along) before the delete.
-	{
+	// #541 — the phase's items, ideas and checklists move to the adjacent phase
+	// (checklists would cascade away with it), then it's deleted and the rest
+	// retiled, all in one transaction: if any part fails, nothing changes. Deleting
+	// a whole trip cascades without this hook, so nothing is re-homed there.
+	const originalApp = e.app;
+	e.app.runInTransaction((txApp) => {
+		e.app = txApp;
 		const layout = require(`${__hooks}/phase-layout.js`);
 		const store = require(`${__hooks}/phase-store.js`);
-		const into = layout.adjacent(store.records(e.app, tripId).map(store.plain), e.record.id);
-		const rows = e.app.findRecordsByFilter('checklists', 'phase = {:p}', '', 0, 0, {
-			p: e.record.id
-		});
-		for (const row of rows) {
-			row.set('phase', into);
-			e.app.save(row);
-		}
-	}
-
-	e.next();
-	require(`${__hooks}/phase-store.js`).relayout(e.app, tripId);
+		const into = layout.adjacent(store.records(txApp, tripId).map(store.plain), e.record.id);
+		store.moveContents(txApp, e.record.id, into);
+		e.next();
+		store.relayout(txApp, tripId);
+	});
+	e.app = originalApp;
 }, 'phases');

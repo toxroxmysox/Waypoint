@@ -1,6 +1,7 @@
 import { fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import type { Day, Item, Phase, Vote } from '$lib/types';
+import type { Checklist, Day, Item, Phase, Vote } from '$lib/types';
+import { phaseContents } from '$lib/itinerary/phase-delete';
 import { toDateOnly } from '$lib/itinerary/multi-day';
 import { PARKING_LOT_FILTER } from '$lib/itinerary/parking-lot';
 import {
@@ -16,16 +17,19 @@ export const load: PageServerLoad = async ({ locals, parent }) => {
 	// #391/#401 — one Phase Overview card per phase: its days (chips, with a dot
 	// when a day has planned items), its idea count and how many this member has
 	// left to rate. One query each for days, items and votes, bucketed in memory.
-	const [days, items, myVotes] = await Promise.all([
+	const [days, items, myVotes, checklists] = await Promise.all([
 		locals.pb.collection('days').getFullList<Day>({ filter: `trip = "${trip.id}"`, sort: 'date' }),
 		locals.pb.collection('items').getFullList<Item>({
-			filter: `trip = "${trip.id}" && (status = "planned" || status = "unplanned")`,
+			filter: `trip = "${trip.id}"`,
 			fields: 'id,phase,day,status,end_date'
 		}),
 		locals.pb.collection('votes').getFullList<Vote>({
 			filter: `trip = "${trip.id}" && member = "${membership.id}"`,
 			fields: 'item'
-		})
+		}),
+		locals.pb
+			.collection('checklists')
+			.getFullList<Checklist>({ filter: `trip = "${trip.id}"`, fields: 'phase' })
 	]);
 	const voted = new Set(myVotes.map((v) => v.item));
 	const plannedByDayAll: Record<string, number> = {};
@@ -45,14 +49,16 @@ export const load: PageServerLoad = async ({ locals, parent }) => {
 			days: phaseDays,
 			plannedByDay: Object.fromEntries(phaseDays.map((d) => [d.id, plannedByDayAll[d.id] ?? 0])),
 			ideaCount: ideas.length,
-			unratedCount: ideas.filter((it) => !voted.has(it.id)).length
+			unratedCount: ideas.filter((it) => !voted.has(it.id)).length,
+			// #541 — everything a delete of this phase would move.
+			contents: phaseContents(phase.id, items, checklists)
 		};
 	});
 
 	// #196 — catch-all for pre-existing orphans: unplanned items with no phase
 	// render on no surface (every parking lot is phase-scoped). Surface them here
-	// so they can be re-homed. New code can't create these (block-at-delete +
-	// phase-required validation), but legacy data may already have them.
+	// so they can be re-homed. New code can't create these (a phase delete moves
+	// its ideas; phase is required), but legacy data may already have them.
 	const orphans = await locals.pb.collection('items').getFullList<Item>({
 		filter: `trip = "${trip.id}" && ${PARKING_LOT_FILTER} && phase = ""`,
 		fields: 'id,title,type',
@@ -160,48 +166,18 @@ export const actions: Actions = {
 		}
 	},
 
-	delete: async ({ request, locals, params }) => {
+	delete: async ({ request, locals }) => {
 		const data = await request.formData();
 		const phaseId = data.get('phase_id')?.toString();
 		if (!phaseId) return fail(400, { error: 'Missing phase ID.' });
 
 		try {
-			const trip = await locals.pb
-				.collection('trips')
-				.getFirstListItem(locals.pb.filter('slug = {:slug}', { slug: params.slug }));
-			const tripEnd = toDay(String(trip['end_date']));
-
-			// Boundary model (ADR-0021): deleting a phase merges its span into the
-			// previous phase by start order (the first phase merges forward instead).
-			const all = await locals.pb.collection('phases').getFullList({
-				filter: `trip = "${trip.id}"`,
-				fields: 'id,start_date'
-			});
-			const tiled = retilePhases(all as unknown as { id: string; start_date: string }[], tripEnd);
-			const idx = tiled.findIndex((p) => p.id === phaseId);
-			const target = idx > 0 ? tiled[idx - 1] : tiled[idx + 1]; // undefined only if last (hook blocks that)
-
-			// Re-home this phase's PLANNED items to the merge target so they aren't
-			// stranded phase-less. (Unplanned items are blocked by the delete hook.)
-			if (target) {
-				const planned = await locals.pb.collection('items').getFullList({
-					filter: `phase = "${phaseId}" && status != "unplanned"`,
-					fields: 'id'
-				});
-				for (const it of planned) {
-					await locals.pb.collection('items').update(it.id, { phase: target.id });
-				}
-			}
-
-			// The merge itself (the previous phase's end grows; on a first-phase delete
-			// the next phase is pulled back to the trip start) is phases.pb.js's retile
-			// after the delete (#411).
+			// phases.pb.js moves the phase's contents to the adjacent phase and
+			// retiles (#541).
 			await locals.pb.collection('phases').delete(phaseId);
 			return { success: true };
 		} catch (err: unknown) {
-			// #196 — the delete hook throws "Move N ideas first" when the phase still
-			// holds unplanned items; PB nests it under .response.message. Surface it
-			// (not the SDK's generic .message) and return 400 for a validation failure.
+			// PB nests a hook's message under .response.message (e.g. the last phase).
 			const e = err as { status?: number; message?: string; response?: { message?: string } };
 			const hookMessage = e.response?.message;
 			if (hookMessage) {

@@ -1,107 +1,99 @@
 import { test, expect } from '@playwright/test';
+import { E2E_BASE, E2E_PB_BASE } from './e2e-env';
 
-// #196 — phase-delete block-until-moved (hook behaviour).
-// A phase that still holds unplanned ("idea") items must NOT be deletable:
-// items.phase has no cascadeDelete, so a raw delete would clear item.phase and
-// strand the ideas in a phase-less limbo that renders on no surface. The
-// phases.pb.js onRecordDeleteRequest hook throws a BadRequestError ("Move N
-// ideas first") before e.next() to abort the delete.
-//
-// Verified purely at the PB API level (no browser): create an unplanned item in
-// a fresh phase, attempt the delete (expect 400 + actionable message), then
-// remove the item and confirm the delete now succeeds.
-//
-// Requires: PB on :8090 with WAYPOINT_DEV_MODE=true + E2E_TEST_EMAIL set.
+// #541 — removing a phase moves its items, ideas and checklists to the adjacent
+// phase (replacing the #196 "move ideas first" block). The confirmation says
+// what moves and where. The last-phase block stays.
 
-const PB_BASE = process.env.PUBLIC_PB_URL ?? 'http://127.0.0.1:8090';
+const day = (n: number) => `2031-05-${String(n).padStart(2, '0')} 00:00:00.000Z`;
 
-const EMAILS = {
-	owner: 'rules-owner@e2e.test',
-	co_owner: 'rules-coowner@e2e.test',
-	traveler: 'rules-traveler@e2e.test',
-	viewer: 'rules-viewer@e2e.test',
-	non_member: 'rules-nonmember@e2e.test'
-};
-
-const FIXTURE_SLUG = 'e2e-phase-delete-block';
-
-async function authToken(email: string): Promise<string> {
-	const res = await fetch(`${PB_BASE}/api/dev/auth-bypass`, {
-		method: 'POST',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ email })
-	});
-	const { token } = (await res.json()) as { token: string };
-	return token;
-}
-
-test.describe('#196 phase delete block-until-moved', () => {
+test.describe('#541 removing a phase keeps what was in it', () => {
 	test.skip(!process.env.E2E_TEST_EMAIL, 'Set E2E_TEST_EMAIL to run E2E tests');
 
-	let token = '';
-	let tripId = '';
-	let phaseId = '';
-
-	test.beforeAll(async () => {
-		token = await authToken(EMAILS.owner);
-
-		// Fresh fixture trip (also seeds a phase covering the whole trip).
-		const fxRes = await fetch(`${PB_BASE}/api/dev/rules-fixture`, {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-			body: JSON.stringify({ emails: EMAILS, slug: FIXTURE_SLUG })
+	test('confirms what moves, moves it, and still refuses the last phase', async ({
+		page,
+		request
+	}) => {
+		const auth = await request.post(`${E2E_PB_BASE}/api/dev/auth-bypass`, {
+			data: { email: process.env.E2E_TEST_EMAIL }
 		});
-		const fx = (await fxRes.json()) as { tripId: string; phaseId: string };
-		tripId = fx.tripId;
-		phaseId = fx.phaseId;
-	});
+		const { token, record } = await auth.json();
+		const headers = { Authorization: `Bearer ${token}` };
+		const create = async (collection: string, data: Record<string, unknown>) => {
+			const res = await request.post(`${E2E_PB_BASE}/api/collections/${collection}/records`, {
+				headers,
+				data
+			});
+			expect(res.ok(), `${collection}: ${await res.text()}`).toBeTruthy();
+			return res.json();
+		};
+		const read = async (collection: string, id: string) =>
+			(
+				await request.get(`${E2E_PB_BASE}/api/collections/${collection}/records/${id}`, {
+					headers
+				})
+			).json();
 
-	test('a phase holding an unplanned idea cannot be deleted', async () => {
-		const auth = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
-
-		// Create an unplanned (no-day) item parked in the seeded phase.
-		const createRes = await fetch(`${PB_BASE}/api/collections/items/records`, {
-			method: 'POST',
-			headers: auth,
-			body: JSON.stringify({
-				trip: tripId,
-				phase: phaseId,
-				day: '',
-				type: 'activity',
-				title: 'Stranded idea',
-				status: 'unplanned',
-				sort_order: 0
-			})
+		const slug = `e2e-phase-delete-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+		const trip = await create('trips', {
+			title: 'Phase delete',
+			slug,
+			created_by: record.id,
+			timezone: 'UTC',
+			start_date: day(1),
+			end_date: day(8)
 		});
-		expect(createRes.status).toBe(200);
-		const item = (await createRes.json()) as { id: string };
-
-		// Attempt to delete the phase — the hook must block it.
-		const blockedRes = await fetch(`${PB_BASE}/api/collections/phases/records/${phaseId}`, {
-			method: 'DELETE',
-			headers: auth
+		const phasesUrl = `${E2E_PB_BASE}/api/collections/phases/records?filter=${encodeURIComponent(`trip="${trip.id}"`)}`;
+		const [first] = (await (await request.get(phasesUrl, { headers })).json()).items;
+		const second = await create('phases', {
+			trip: trip.id,
+			name: 'Coast',
+			start_date: day(5),
+			end_date: day(8),
+			order: 1
 		});
-		expect(blockedRes.status).toBe(400);
-		const blockedBody = (await blockedRes.json()) as { message?: string };
-		expect(blockedBody.message ?? '').toMatch(/move .*idea/i);
-
-		// The phase must still exist.
-		const stillThere = await fetch(`${PB_BASE}/api/collections/phases/records/${phaseId}`, {
-			headers: auth
+		const idea = await create('items', {
+			trip: trip.id,
+			phase: second.id,
+			type: 'activity',
+			title: 'Tide pools',
+			status: 'unplanned'
 		});
-		expect(stillThere.status).toBe(200);
-
-		// Remove the idea, then the delete should go through.
-		const delItem = await fetch(`${PB_BASE}/api/collections/items/records/${item.id}`, {
-			method: 'DELETE',
-			headers: auth
+		const list = await create('checklists', {
+			trip: trip.id,
+			phase: second.id,
+			title: 'Beach bag',
+			kind: 'manual'
 		});
-		expect(delItem.status).toBe(204);
 
-		const unblockedRes = await fetch(`${PB_BASE}/api/collections/phases/records/${phaseId}`, {
-			method: 'DELETE',
-			headers: auth
+		await page.setViewportSize({ width: 375, height: 812 });
+		await page.goto(`${E2E_BASE}/api/dev/login`);
+		await page.waitForURL(`${E2E_BASE}/trips`);
+		await page.goto(`${E2E_BASE}/trips/${slug}/phases`, { waitUntil: 'networkidle' });
+
+		const visible = (text: string | RegExp) => page.getByText(text).filter({ visible: true });
+		const button = (name: string) =>
+			page.getByRole('button', { name, exact: true }).filter({ visible: true });
+
+		await button('Remove Coast').click();
+		await expect(
+			visible('1 idea and 1 checklist move to Phase 1, and its days join it.')
+		).toBeVisible();
+		// Cancel leaves it alone.
+		await button('Cancel').click();
+		await expect(button('Remove phase')).toHaveCount(0);
+
+		await button('Remove Coast').click();
+		await button('Remove phase').click();
+		await expect(visible(/1 phase · 0 travel days/)).toBeVisible({ timeout: 10000 });
+
+		expect((await read('items', idea.id)).phase).toBe(first.id);
+		expect((await read('checklists', list.id)).phase).toBe(first.id);
+
+		const last = await request.delete(`${E2E_PB_BASE}/api/collections/phases/records/${first.id}`, {
+			headers
 		});
-		expect(unblockedRes.status).toBe(204);
+		expect(last.status()).toBe(400);
+		expect((await last.json()).message).toContain('at least one phase');
 	});
 });
