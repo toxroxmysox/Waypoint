@@ -67,7 +67,6 @@ export function phaseStaying(items: Item[], days: Day[], phase: Phase): PhaseSta
 	const lines: StayLine[] = [];
 	const covered = new Set<string>();
 	const lodging = items
-		.filter((i) => i.type === 'lodging')
 		.map((i) => ({ item: i, from: startDateOf(i, dayById) }))
 		.sort((a, b) => a.from.localeCompare(b.from));
 	for (const s of lodging) {

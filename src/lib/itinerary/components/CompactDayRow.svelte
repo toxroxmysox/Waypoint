@@ -7,8 +7,20 @@
 		day,
 		href,
 		plannedCount,
+		doneCount = 0,
+		ended = false,
 		travel
-	}: { day: Day; href: string; plannedCount: number; travel: boolean } = $props();
+	}: {
+		day: Day;
+		href: string;
+		plannedCount: number;
+		doneCount?: number;
+		ended?: boolean;
+		travel: boolean;
+	} = $props();
+	// #599 — "planned" is planning wording: an ended trip counts what the day held.
+	const count = $derived(ended ? plannedCount + doneCount : plannedCount);
+	const noun = $derived(ended ? (count === 1 ? 'item' : 'items') : 'planned');
 	const label = $derived(
 		`${formatCalendarDate(day.date, { weekday: 'short' })} ${formatCalendarDate(day.date, { day: 'numeric' })}`
 	);
@@ -23,5 +35,5 @@
 		{label}{#if travel}<span class="ml-1.5 text-xs text-ink-muted" aria-label="travel day">⇄</span
 			>{/if}
 	</span>
-	<span class={plannedCount > 0 ? 'text-ink-soft' : 'text-ink-muted'}>{plannedCount} planned</span>
+	<span class={count > 0 ? 'text-ink-soft' : 'text-ink-muted'}>{count} {noun}</span>
 </a>

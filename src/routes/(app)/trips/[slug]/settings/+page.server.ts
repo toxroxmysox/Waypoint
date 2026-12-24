@@ -135,52 +135,6 @@ export const actions: Actions = {
 		}
 	},
 
-	toggleArchive: async ({ request, locals, params }) => {
-		const data = await request.formData();
-		const archiveEnabled = data.get('archive_enabled') === 'on';
-		const publishDays = parseInt(data.get('archive_publish_after_days')?.toString() || '7', 10);
-
-		if (isNaN(publishDays) || publishDays < 0) {
-			return fail(400, { archiveError: 'Publish delay must be a non-negative number.' });
-		}
-
-		try {
-			const trip = await locals.pb
-				.collection('trips')
-				.getFirstListItem(locals.pb.filter('slug = {:slug}', { slug: params.slug }));
-
-			const membership = await locals.pb
-				.collection('trip_members')
-				.getFirstListItem<TripMember>(
-					`trip = "${trip.id}" && user = "${locals.user!.id}" && removed_at = ""`
-				);
-			if (membership.role !== 'owner' && membership.role !== 'co_owner') {
-				return fail(403, { archiveError: 'Only trip owners can change archive settings.' });
-			}
-
-			const updates: Record<string, unknown> = {
-				archive_enabled: archiveEnabled,
-				archive_publish_after_days: publishDays
-			};
-
-			if (archiveEnabled && !trip.public_share_token) {
-				const { generateArchiveToken } = await import('$lib/portability/archive-token');
-				updates.public_share_token = generateArchiveToken();
-			}
-
-			await locals.pb.collection('trips').update(trip.id, updates);
-			const updatedTrip = await locals.pb.collection('trips').getOne(trip.id);
-
-			return {
-				archiveSuccess: true,
-				shareToken: updatedTrip.public_share_token
-			};
-		} catch (err: unknown) {
-			const message = err instanceof Error ? err.message : 'Failed to update archive settings.';
-			return fail(500, { archiveError: message });
-		}
-	},
-
 	archiveTrip: async ({ locals, params }) => {
 		try {
 			const trip = await locals.pb

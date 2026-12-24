@@ -104,7 +104,10 @@
 		data.planRows.map((r) => ({
 			label: r.label,
 			href: `/trips/${data.trip.slug}/days/${r.dayId}`,
-			filled: (data.daySummaries[r.dayId]?.plannedCount ?? 0) > 0,
+			filled:
+				(data.daySummaries[r.dayId]?.plannedCount ?? 0) +
+					(data.daySummaries[r.dayId]?.doneCount ?? 0) >
+				0,
 			travel: r.travel
 		}))
 	);
