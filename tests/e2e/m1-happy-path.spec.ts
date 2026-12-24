@@ -46,72 +46,48 @@ test.describe('M1 Happy Path', () => {
 		await page.getByRole('button', { name: /create|save/i }).click();
 
 		await page.waitForURL(`${BASE_URL}/trips/${tripSlug}`, { timeout: 10000 });
-		// The trip layout is dual-tree (mobile + desktop, one CSS-hidden); scope all
-		// content/form locators to the visible subtree to avoid strict-mode violations.
-		await expect(
-			page.getByRole('heading', { name: tripTitle }).filter({ visible: true }).first()
-		).toBeVisible();
+		await expect(page.getByRole('heading', { name: tripTitle }).first()).toBeVisible();
 
 		// Day links are duplicated across trees *and* the desktop ContextRail "Up Next"
 		// list, so the visible count is not a clean 8 — assert the first day instead.
-		const dayLinks = page.locator(`a[href^="/trips/${tripSlug}/days/"]:visible`);
+		const dayLinks = page.locator(`a[href^="/trips/${tripSlug}/days/"]`);
 		await expect(dayLinks.first()).toBeVisible({ timeout: 5000 });
 
 		// --- Add phase ---
-		await page
-			.getByRole('link', { name: 'Phases', exact: true })
-			.filter({ visible: true })
-			.first()
-			.click();
+		await page.getByRole('link', { name: 'Phases', exact: true }).first().click();
 		await page.waitForURL(`${BASE_URL}/trips/${tripSlug}/phases`);
 
 		// #330 calendar editor: a phase is added by tapping a day to split the seed phase.
 		// The trip is 8 days (today..+7); tapping day 4 (strictly inside) splits it in two.
-		await page.locator('[data-day="4"]:visible').first().click();
-		await expect(
-			page
-				.getByText(/2 phases/)
-				.filter({ visible: true })
-				.first()
-		).toBeVisible({ timeout: 5000 });
-		await expect(page.getByText('New phase').filter({ visible: true }).first()).toBeVisible();
+		await page.locator('[data-day="4"]').first().click();
+		await expect(page.getByText(/2 phases/).first()).toBeVisible({ timeout: 5000 });
+		await expect(page.getByText('New phase').first()).toBeVisible();
 
 		// --- Navigate to first day via overview ---
-		await page
-			.getByRole('link', { name: 'Overview', exact: true })
-			.filter({ visible: true })
-			.first()
-			.click();
+		await page.getByRole('link', { name: 'Overview', exact: true }).first().click();
 		await page.waitForURL(`${BASE_URL}/trips/${tripSlug}`);
 
 		const firstDay = dayLinks.first();
 		const dayHref = await firstDay.getAttribute('href');
 		await firstDay.click();
 		// "Add item" matches both the inline link and the FAB → filter visible + first.
-		await expect(
-			page
-				.getByRole('link', { name: /^Add item$/i })
-				.filter({ visible: true })
-				.first()
-		).toBeVisible();
+		await expect(page.getByRole('link', { name: /^Add item$/i }).first()).toBeVisible();
 
 		// --- Add an item ---
 		await page
 			.getByRole('link', { name: /^Add item$/i })
-			.filter({ visible: true })
 			.first()
 			.click();
 		await page.waitForURL(/\/items\/new/);
 
-		await page.locator('input[name="title"]:visible').first().fill('Test Activity');
+		await page.locator('input[name="title"]').first().fill('Test Activity');
 		await page
 			.getByRole('button', { name: /create|save/i })
-			.filter({ visible: true })
 			.first()
 			.click();
 
 		await page.waitForURL(new RegExp(dayHref!.replace(/\//g, '\\/')), { timeout: 10000 });
-		await expect(page.getByText('Test Activity').filter({ visible: true }).first()).toBeVisible();
+		await expect(page.getByText('Test Activity').first()).toBeVisible();
 	});
 
 	test('no horizontal scroll on mobile viewport', async ({ page }) => {

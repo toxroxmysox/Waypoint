@@ -127,7 +127,7 @@ test.describe('#277 Organic-path onboarding (empty /trips → welcome card)', ()
 			// The SAME member-keyed welcome card an invited member sees. The organic
 			// creator's trip is brand-new + empty, so the unified card folds the
 			// empty-trip owner branch in (PRD §6) — one card, "Got it" to dismiss.
-			const card = page.getByTestId('welcome-card').filter({ visible: true }).first();
+			const card = page.getByTestId('welcome-card').first();
 			await expect(card).toBeVisible({ timeout: 10000 });
 			await expect(card.getByRole('button', { name: /got it/i })).toBeVisible();
 		} finally {

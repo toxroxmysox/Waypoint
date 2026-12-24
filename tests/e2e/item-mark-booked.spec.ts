@@ -3,8 +3,7 @@ import { E2E_BASE, E2E_PB_BASE } from './e2e-env';
 
 // #441 (spec stories 64, 65): Book ↗ and Mark booked on the item page. Mark booked with a
 // code, tick "Log what I paid next", land on the EXISTING Add expense prefilled from the
-// estimate. Booked and paid stay separate (ADR-0014). AppShell renders each page twice, so
-// locators are visible-scoped. Prefer `pnpm test:e2e:clean`.
+// estimate. Booked and paid stay separate (ADR-0014). Prefer `pnpm test:e2e:clean`.
 
 const BASE = E2E_BASE;
 const PB = E2E_PB_BASE;
@@ -47,7 +46,7 @@ async function devLogin(browser: Browser, email: string, width = 375, height = 9
 	return { ctx, page };
 }
 
-const vis = (page: Page, sel: string) => page.locator(sel).filter({ visible: true });
+const vis = (page: Page, sel: string) => page.locator(sel);
 
 test.describe('Book and Mark booked (#441)', () => {
 	test.skip(!process.env.E2E_TEST_EMAIL, 'Set E2E_TEST_EMAIL to run E2E tests');
@@ -101,9 +100,7 @@ test.describe('Book and Mark booked (#441)', () => {
 		const { ctx, page } = await devLogin(browser, EMAILS.owner);
 		try {
 			await page.goto(`${BASE}/trips/${SLUG}/items/${ids.pay}`, { waitUntil: 'networkidle' });
-			await expect(
-				page.getByRole('heading', { name: 'Harbor Hotel' }).filter({ visible: true }).first()
-			).toBeVisible({
+			await expect(page.getByRole('heading', { name: 'Harbor Hotel' }).first()).toBeVisible({
 				timeout: 10000
 			});
 			await page.waitForLoadState('networkidle');
@@ -123,13 +120,10 @@ test.describe('Book and Mark booked (#441)', () => {
 
 			// The existing Add expense, prefilled from the estimate.
 			await page.waitForURL('**/expenses**', { timeout: 10000 });
-			await expect(page.locator('input[name="amount_usd"]:visible').first()).toHaveValue(
-				String(EST),
-				{ timeout: 5000 }
-			);
-			await expect(page.locator('input[name="description"]:visible').first()).toHaveValue(
-				'Harbor Hotel'
-			);
+			await expect(page.locator('input[name="amount_usd"]').first()).toHaveValue(String(EST), {
+				timeout: 5000
+			});
+			await expect(page.locator('input[name="description"]').first()).toHaveValue('Harbor Hotel');
 
 			// Booked, not paid: no expense was written by Mark booked itself (ADR-0014).
 			const expenses = await pb(
@@ -145,7 +139,7 @@ test.describe('Book and Mark booked (#441)', () => {
 			await expect(vis(page, '[data-testid="hero-booked"]').first()).toBeVisible();
 			await expect(vis(page, '[data-needs-booking]')).toHaveCount(0);
 			await expect(vis(page, '[data-testid="hero-booking-actions"]')).toHaveCount(0);
-			await expect(page.getByText('HB-4471').filter({ visible: true }).first()).toBeVisible();
+			await expect(page.getByText('HB-4471').first()).toBeVisible();
 		} finally {
 			await ctx.close();
 		}
@@ -155,9 +149,7 @@ test.describe('Book and Mark booked (#441)', () => {
 		const { ctx, page } = await devLogin(browser, EMAILS.owner);
 		try {
 			await page.goto(`${BASE}/trips/${SLUG}/items/${ids.plain}`, { waitUntil: 'networkidle' });
-			await expect(
-				page.getByRole('heading', { name: 'Beach Cabin' }).filter({ visible: true }).first()
-			).toBeVisible({
+			await expect(page.getByRole('heading', { name: 'Beach Cabin' }).first()).toBeVisible({
 				timeout: 10000
 			});
 			await page.waitForLoadState('networkidle');
@@ -182,9 +174,7 @@ test.describe('Book and Mark booked (#441)', () => {
 		const { ctx, page } = await devLogin(browser, EMAILS.owner);
 		try {
 			await page.goto(`${BASE}/trips/${SLUG}/items/${ids.meal}`, { waitUntil: 'networkidle' });
-			await expect(
-				page.getByRole('heading', { name: 'Harbor Oysters' }).filter({ visible: true }).first()
-			).toBeVisible({
+			await expect(page.getByRole('heading', { name: 'Harbor Oysters' }).first()).toBeVisible({
 				timeout: 10000
 			});
 			await page.waitForLoadState('networkidle');
@@ -192,9 +182,7 @@ test.describe('Book and Mark booked (#441)', () => {
 			const actions = vis(page, '[data-testid="hero-booking-actions"]').first();
 			await expect(actions.getByRole('link', { name: /Reserve ↗/ })).toBeVisible();
 			await actions.getByRole('button', { name: 'Mark reserved' }).click();
-			await expect(
-				page.getByRole('heading', { name: 'Mark reserved' }).filter({ visible: true })
-			).toBeVisible();
+			await expect(page.getByRole('heading', { name: 'Mark reserved' })).toBeVisible();
 			await vis(page, '[data-testid="mark-booked-form"]')
 				.first()
 				.getByRole('button', { name: 'Save' })
@@ -216,9 +204,7 @@ test.describe('Book and Mark booked (#441)', () => {
 			const { ctx, page } = await devLogin(browser, email);
 			try {
 				await page.goto(`${BASE}/trips/${SLUG}/items/${ids.gate}`, { waitUntil: 'networkidle' });
-				await expect(
-					page.getByRole('heading', { name: 'Mountain Lodge' }).filter({ visible: true }).first()
-				).toBeVisible({
+				await expect(page.getByRole('heading', { name: 'Mountain Lodge' }).first()).toBeVisible({
 					timeout: 10000
 				});
 				await page.waitForLoadState('networkidle');

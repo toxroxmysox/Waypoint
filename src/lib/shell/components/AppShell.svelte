@@ -86,32 +86,10 @@
 	<!-- Full-screen takeover (swipe minigames): the deck owns the viewport, no app chrome. -->
 	{@render children()}
 {:else}
-	<!-- Mobile: content + bottom nav -->
+	<!-- #585: the page renders once. Breakpoints move or hide the chrome around it,
+	     never the page: <820 top + bottom nav, >=820 side rail, >=1280 context rail. -->
 	<div
-		class="pt-[var(--edge-top)] md-desktop:hidden"
-		style="--color-accent: {mode === 'trip'
-			? 'var(--color-clay)'
-			: 'var(--color-moss)'}; --color-accent-tint: {mode === 'trip'
-			? 'var(--color-clay-tint)'
-			: 'var(--color-moss-tint)'}"
-	>
-		<!-- Automatic offline banner (#255): self-hides when online; prominent at the
-		     top of every trip surface, most so in Trip Mode where the trip title shows. -->
-		<OfflineBanner tripTitle={trip?.title ?? ''} />
-		{#if active}
-			<div class="px-4 pt-3 pb-1">
-				<ModePill {mode} onToggle={toggleMode} />
-			</div>
-		{/if}
-		{@render children()}
-		<BottomNav config={navConfig} onAction={handleNavAction} />
-		<div class="h-16"></div>
-	</div>
-
-	<!-- Desktop: side rail + content + context rail -->
-	<div
-		class="hidden pt-[var(--edge-top)] md-desktop:block"
-		data-shell="desktop"
+		class="shell pt-[var(--edge-top)]"
 		style="--color-accent: {mode === 'trip'
 			? 'var(--color-clay)'
 			: 'var(--color-moss)'}; --color-accent-tint: {mode === 'trip'
@@ -129,9 +107,24 @@
 			{mode}
 			onAction={handleNavAction}
 		/>
-		<div class="md-desktop:ml-[72px] lg-desktop:mr-[320px] lg-desktop:ml-[240px]">
+		<div class="[grid-area:top]">
+			<!-- Automatic offline banner (#255): self-hides when online; prominent at the
+			     top of every trip surface, most so in Trip Mode where the trip title shows. -->
 			<OfflineBanner tripTitle={trip?.title ?? ''} />
+			{#if active}
+				<!-- The side rail carries its own mode toggle. -->
+				<div class="px-4 pt-3 pb-1 md-desktop:hidden">
+					<ModePill {mode} onToggle={toggleMode} />
+				</div>
+			{/if}
+		</div>
+		<div class="[grid-area:main]">
 			{@render children()}
+		</div>
+		<!-- Room for the fixed bottom nav. -->
+		<div class="h-16 [grid-area:nav] md-desktop:hidden"></div>
+		<div class="contents md-desktop:hidden">
+			<BottomNav config={navConfig} onAction={handleNavAction} />
 		</div>
 		<ContextRail {slug} {trip} {phases} {days} />
 	</div>
@@ -140,3 +133,31 @@
 		<AddSheet bind:open={addSheetOpen} slug={trip.slug} {todayDayId} />
 	{/if}
 {/if}
+
+<style>
+	/* The rails and the bottom nav are fixed; the grid's tracks keep their room. */
+	.shell {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-areas:
+			'top'
+			'main'
+			'nav';
+	}
+	@media (min-width: 820px) {
+		.shell {
+			grid-template-columns: 72px minmax(0, 1fr);
+			grid-template-areas:
+				'rail top'
+				'rail main';
+		}
+	}
+	@media (min-width: 1280px) {
+		.shell {
+			grid-template-columns: 240px minmax(0, 1fr) 320px;
+			grid-template-areas:
+				'rail top context'
+				'rail main context';
+		}
+	}
+</style>

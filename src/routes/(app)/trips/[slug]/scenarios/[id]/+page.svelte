@@ -60,7 +60,7 @@
 
 <NavBar title="Scenario" back backHref="/trips/{data.trip.slug}" />
 
-<main class="mx-auto w-full max-w-lg flex-1 space-y-4 px-4 pt-4 pb-10 md-desktop:max-w-2xl">
+<main class="mx-auto w-full max-w-lg flex-1 space-y-4 px-4 pt-4 pb-10 wide:max-w-2xl">
 	{#if form?.error}
 		<p role="alert" class="text-sm text-error-deep">{form.error}</p>
 	{/if}

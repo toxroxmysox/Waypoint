@@ -34,7 +34,7 @@
 
 <NavBar title="How we decided" back backHref="/trips/{data.trip.slug}/more" />
 
-<main class="mx-auto w-full max-w-lg flex-1 space-y-4 px-4 pt-4 pb-10 md-desktop:max-w-2xl">
+<main class="mx-auto w-full max-w-lg flex-1 space-y-4 px-4 pt-4 pb-10 wide:max-w-2xl">
 	<!-- The outcome -->
 	<Card strong accent="var(--color-moss)">
 		<div class="p-4">

@@ -55,7 +55,7 @@
 
 <NavBar title="Goal" subtitle={data.trip.title} back backHref="/trips/{data.trip.slug}/goals" />
 
-<main class="mx-auto w-full max-w-lg flex-1 space-y-4 px-4 pt-4 pb-8 md-desktop:max-w-2xl">
+<main class="mx-auto w-full max-w-lg flex-1 space-y-4 px-4 pt-4 pb-8 wide:max-w-2xl">
 	{#if form?.error}
 		<div
 			role="alert"

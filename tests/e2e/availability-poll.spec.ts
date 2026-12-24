@@ -132,26 +132,19 @@ test.describe('#271 availability poll', () => {
 		await app.goto(`${BASE}/api/dev/login`);
 		await app.waitForURL(/\/(trips|claim)/, { timeout: 15000 });
 		await app.goto(`${BASE}/trips/${slug}/availability`, { waitUntil: 'networkidle' });
-		await app.getByTestId('mode-group').filter({ visible: true }).first().click();
-		const greenCell = app.getByTestId(`day-${greenDay}`).filter({ visible: true }).first();
+		await app.getByTestId('mode-group').first().click();
+		const greenCell = app.getByTestId(`day-${greenDay}`).first();
 		await expect(greenCell).toHaveAttribute('data-status', 'green', { timeout: 10000 });
 
 		// --- 3. DIRECT PROMOTION: pick the green window → set the dates. -----------
-		await app.getByTestId('promote-toggle').filter({ visible: true }).first().click();
+		await app.getByTestId('promote-toggle').first().click();
 		// The window pre-fills to the green run; submit.
-		await app
-			.getByTestId('promote-form')
-			.filter({ visible: true })
-			.first()
-			.locator('button[type="submit"]')
-			.click();
+		await app.getByTestId('promote-form').first().locator('button[type="submit"]').click();
 		// Redirects to the (now dated) trip home.
 		await app.waitForURL(`${BASE}/trips/${slug}`, { timeout: 15000 });
 
 		// The trip is now dated (forming→dated cascade): the planning tabs appear.
-		await expect(
-			app.getByRole('link', { name: 'Phases' }).filter({ visible: true }).first()
-		).toBeVisible({ timeout: 10000 });
+		await expect(app.getByRole('link', { name: 'Phases' }).first()).toBeVisible({ timeout: 10000 });
 
 		// And PB confirms the dates are set.
 		const dated = await pbGet(`/api/collections/trips/records/${tripId}`, ownerToken);

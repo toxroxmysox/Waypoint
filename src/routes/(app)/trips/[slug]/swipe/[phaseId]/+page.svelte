@@ -30,7 +30,7 @@
 	// tablet+ uses a centered modal for detail; mobile uses a bottom sheet.
 	let isWide = $state(false);
 	$effect(() => {
-		const mq = window.matchMedia('(min-width: 900px)');
+		const mq = window.matchMedia('(min-width: 820px)');
 		const sync = () => (isWide = mq.matches);
 		sync();
 		mq.addEventListener('change', sync);

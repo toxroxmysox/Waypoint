@@ -69,7 +69,7 @@ test.describe('Offline — read-only active trip on a plane (#255)', () => {
 		// __data.json network-first as we visit; the app-open prefetch also fires.
 		const slug = await openActiveTrip(page);
 		await visitAndCache(page, `/trips/${slug}/now`);
-		await expect(page.locator('main:visible').first()).toBeVisible();
+		await expect(page.locator('main').first()).toBeVisible();
 		const dayHref = await firstDayHref(page, slug);
 
 		// ── Go offline and cold-launch (reload) the Now surface. The shell +
@@ -84,10 +84,10 @@ test.describe('Offline — read-only active trip on a plane (#255)', () => {
 		// Not the raw SW 503 body.
 		await expect(page.locator('body')).not.toHaveText(/^Offline$/);
 		// The app shell rendered (Waypoint chrome present) and trip content shows.
-		await expect(page.locator('main:visible').first()).toBeVisible();
+		await expect(page.locator('main').first()).toBeVisible();
 
 		// The automatic offline banner is up, prominent in Trip Mode, naming the trip.
-		const banner = page.locator('[data-testid="offline-banner"]:visible').first();
+		const banner = page.locator('[data-testid="offline-banner"]').first();
 		await expect(banner).toBeVisible();
 		await expect(banner).toContainText(/Offline — showing .* as of/);
 		const launchTime = await page.evaluate(() =>
@@ -103,21 +103,16 @@ test.describe('Offline — read-only active trip on a plane (#255)', () => {
 			await expect(page.locator('body')).not.toHaveText(/^Offline$/);
 			// #401: day notes live in the Level Header — "Add day notes" when empty,
 			// a pencil "Edit notes" when filled.
-			const notesBtn = page
-				.getByRole('button', { name: /^(Add day notes|Edit notes)$/ })
-				.filter({ visible: true })
-				.first();
+			const notesBtn = page.getByRole('button', { name: /^(Add day notes|Edit notes)$/ }).first();
 			await expect(notesBtn).toBeVisible();
 
 			// ── Write-guard: attempt to edit (a mutation) while offline → blocked
 			// with the offline toast; read navigation was unaffected above.
 			await notesBtn.click();
-			await page.locator('textarea[name="notes"]:visible').first().fill('offline edit attempt');
-			await page.getByRole('button', { name: /^Save/ }).filter({ visible: true }).first().click();
+			await page.locator('textarea[name="notes"]').first().fill('offline edit attempt');
+			await page.getByRole('button', { name: /^Save/ }).first().click();
 
-			await expect(
-				page.getByText("You're offline — reconnect to make changes").filter({ visible: true })
-			).toBeVisible();
+			await expect(page.getByText("You're offline — reconnect to make changes")).toBeVisible();
 		}
 
 		await context.setOffline(false);
@@ -130,7 +125,7 @@ test.describe('Offline — read-only active trip on a plane (#255)', () => {
 
 		await context.setOffline(true);
 		// Nudge the page to observe the offline event (emulation fires it on the context).
-		await expect(page.locator('[data-testid="offline-banner"]:visible').first()).toBeVisible();
+		await expect(page.locator('[data-testid="offline-banner"]').first()).toBeVisible();
 
 		await context.setOffline(false);
 		await expect(page.locator('[data-testid="offline-banner"]')).toHaveCount(0);
@@ -156,19 +151,14 @@ test.describe('Offline — read-only active trip on a plane (#255)', () => {
 		await page.goto(`${BASE}${dayHref}`, { waitUntil: 'domcontentloaded' });
 		expect(Date.now() - started).toBeLessThan(8_000);
 
-		const banner = page.locator('[data-testid="offline-banner"]:visible').first();
+		const banner = page.locator('[data-testid="offline-banner"]').first();
 		await expect(banner).toBeVisible();
 
-		const notesBtn = page
-			.getByRole('button', { name: /^(Add day notes|Edit notes)$/ })
-			.filter({ visible: true })
-			.first();
+		const notesBtn = page.getByRole('button', { name: /^(Add day notes|Edit notes)$/ }).first();
 		await notesBtn.click();
-		await page.locator('textarea[name="notes"]:visible').first().fill('lie-fi edit attempt');
-		await page.getByRole('button', { name: /^Save/ }).filter({ visible: true }).first().click();
-		await expect(
-			page.getByText("You're offline — reconnect to make changes").filter({ visible: true })
-		).toBeVisible();
+		await page.locator('textarea[name="notes"]').first().fill('lie-fi edit attempt');
+		await page.getByRole('button', { name: /^Save/ }).first().click();
+		await expect(page.getByText("You're offline — reconnect to make changes")).toBeVisible();
 
 		await context.unrouteAll({ behavior: 'ignoreErrors' });
 	});

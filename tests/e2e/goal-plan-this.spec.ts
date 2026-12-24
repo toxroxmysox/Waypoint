@@ -10,9 +10,6 @@ import { E2E_BASE } from './e2e-env';
 //
 // The rules-fixture seeds one goal titled "Test Goal" (authored by the traveler)
 // and returns its id as `goalId`. We drive the OWNER.
-//
-// Dual-tree scar (cerebrum): the item-form title input has a duplicate id across
-// the responsive trees, so target the visible subtree via input[name=...]:visible.
 
 const BASE = E2E_BASE;
 const PB_BASE = process.env.PUBLIC_PB_URL ?? 'http://127.0.0.1:8090';
@@ -75,10 +72,7 @@ test.describe('#263 Goal → "Plan this"', () => {
 			await owner.page.goto(`${BASE}/trips/${FIXTURE_SLUG}/goals/${ids.goalId}`, {
 				waitUntil: 'networkidle'
 			});
-			const planThis = owner.page
-				.getByRole('link', { name: /plan this/i })
-				.filter({ visible: true })
-				.first();
+			const planThis = owner.page.getByRole('link', { name: /plan this/i }).first();
 			await expect(planThis).toBeVisible({ timeout: 10000 });
 
 			// It routes to the composer carrying the goal id.
@@ -88,13 +82,11 @@ test.describe('#263 Goal → "Plan this"', () => {
 			});
 
 			// Title is pre-filled from the goal ("Test Goal"). Target the visible tree.
-			const titleField = owner.page.locator('input[name="title"]:visible').first();
+			const titleField = owner.page.locator('input[name="title"]').first();
 			await expect(titleField).toHaveValue(/test goal/i, { timeout: 10000 });
 
 			// The originating goal is pre-checked under "Addresses goal(s)".
-			const goalCheckbox = owner.page
-				.locator(`input[name="goals"][value="${ids.goalId}"]:visible`)
-				.first();
+			const goalCheckbox = owner.page.locator(`input[name="goals"][value="${ids.goalId}"]`).first();
 			await expect(goalCheckbox).toBeChecked();
 
 			// Give the item a phase so the unscheduled-item invariant passes, then submit.
@@ -103,7 +95,7 @@ test.describe('#263 Goal → "Plan this"', () => {
 			const itemTitle = `Plan-this item ${Date.now()}`;
 			await titleField.fill(itemTitle);
 
-			const phaseSelect = owner.page.locator('select[name="phase"]:visible').first();
+			const phaseSelect = owner.page.locator('select[name="phase"]').first();
 			if (await phaseSelect.count()) {
 				const optionValue = await phaseSelect
 					.locator('option')

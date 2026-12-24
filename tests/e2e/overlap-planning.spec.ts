@@ -4,7 +4,6 @@ import { E2E_BASE, E2E_PB_BASE } from './e2e-env';
 // #421 — Planning Mode overlaps. Seeds the rich day (seed-visual-trip { rich: true }):
 // Brunch 10:30-12:30 x Red Rocks hike 11:30-14:30 share Kevin (red); Museum 15:00-17:30 x
 // Spa hour 16:00-16:50 share nobody (ink). Trip Mode shows none: see trip-mode-rail.spec.ts.
-// AppShell renders the page twice, so every locator is scoped to the visible tree.
 
 const BASE = E2E_BASE;
 const SLUG = `e2e-overlap-${Date.now().toString(36)}`;
@@ -14,7 +13,6 @@ const card = (page: Page, title: string) =>
 	page
 		.locator('.no-callout')
 		.filter({ has: page.locator('[data-card="title"]', { hasText: new RegExp(`^${title}$`) }) })
-		.filter({ visible: true })
 		.first();
 const note = (page: Page, title: string) => card(page, title).locator('[data-strip="overlap"]');
 const isRed = (loc: ReturnType<Page['locator']>) =>

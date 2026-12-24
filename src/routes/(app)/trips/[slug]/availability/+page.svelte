@@ -57,7 +57,7 @@
 
 <NavBar title="When can everyone go?" back backHref="/trips/{data.trip.slug}" />
 
-<main class="mx-auto w-full max-w-lg flex-1 space-y-4 px-4 pt-4 pb-10 md-desktop:max-w-2xl">
+<main class="mx-auto w-full max-w-lg flex-1 space-y-4 px-4 pt-4 pb-10 wide:max-w-2xl">
 	<div class="px-0.5">
 		<p class="font-display text-base text-ink-soft italic">Paint the days you're free.</p>
 		<p class="mt-1 text-sm text-ink-muted">

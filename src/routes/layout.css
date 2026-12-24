@@ -75,7 +75,10 @@
 	--color-accent: var(--color-moss);
 	--color-accent-tint: var(--color-moss-tint);
 
-	--breakpoint-md-desktop: 900px;
+	/* #585: <600 and 600–819 share the phone layout (the second only widens the
+	   column), >=820 side rail, >=1280 context rail. */
+	--breakpoint-wide: 600px;
+	--breakpoint-md-desktop: 820px;
 	--breakpoint-lg-desktop: 1280px;
 
 	--font-sans: 'Inter', system-ui, sans-serif;

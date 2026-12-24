@@ -34,55 +34,45 @@ test.describe('Closeout leaves checklists untouched (#53)', () => {
 		await page.waitForURL(`${BASE}/trips/${tripSlug}`, { timeout: 10000 });
 
 		// --- Add an item with an inline checklist + task ---
-		const dayLinks = page.locator(`a[href^="/trips/${tripSlug}/days/"]:visible`);
+		const dayLinks = page.locator(`a[href^="/trips/${tripSlug}/days/"]`);
 		await expect(dayLinks.first()).toBeVisible({ timeout: 5000 });
 		await dayLinks.first().click();
 		await page
 			.getByRole('link', { name: /^Add item$/i })
-			.filter({ visible: true })
 			.first()
 			.click();
 		await page.waitForURL(/\/items\/new/);
-		await page.locator('input[name="title"]:visible').first().fill('Campsite');
+		await page.locator('input[name="title"]').first().fill('Campsite');
 		await page
 			.getByRole('button', { name: /create|save/i })
-			.filter({ visible: true })
 			.first()
 			.click();
 		await page.waitForURL(/\/days\//, { timeout: 10000 });
 
 		// #231: the card is a stretched-link <a aria-label="<title>"> overlaying the
 		// content, so getByText(...).click() is intercepted by the anchor. Target the link.
-		await page.getByRole('link', { name: 'Campsite' }).filter({ visible: true }).first().click();
+		await page.getByRole('link', { name: 'Campsite' }).first().click();
 		await page.waitForURL(/\/items\/[a-z0-9]+(?:\?|$)/); // #361: item links carry ?from=
 		const itemUrl = page.url();
-		await page
-			.getByRole('button', { name: '+ Checklist', exact: true })
-			.filter({ visible: true })
-			.first()
-			.click();
-		const addRow = page.getByPlaceholder('Add an item').filter({ visible: true }).first();
+		await page.getByRole('button', { name: '+ Checklist', exact: true }).first().click();
+		const addRow = page.getByPlaceholder('Add an item').first();
 		await addRow.fill('Tent');
 		await addRow.press('Enter');
-		await expect(page.getByText('Tent').filter({ visible: true }).first()).toBeVisible();
+		await expect(page.getByText('Tent').first()).toBeVisible();
 
 		// --- Closeout: mark the item done (reviews the Item) ---
 		await page.goto(`${BASE}/trips/${tripSlug}/closeout`, { waitUntil: 'networkidle' });
 		// #576: Done became Recommend / Don't recommend / Didn't do.
-		await page
-			.getByRole('button', { name: 'Recommend', exact: true })
-			.filter({ visible: true })
-			.first()
-			.click();
+		await page.getByRole('button', { name: 'Recommend', exact: true }).first().click();
 		// #576 F1: the done row keeps the rating toggle, now pressed.
 		await expect(
-			page.getByRole('button', { name: 'Recommend', exact: true }).filter({ visible: true }).first()
+			page.getByRole('button', { name: 'Recommend', exact: true }).first()
 		).toHaveAttribute('aria-pressed', 'true', { timeout: 5000 });
 
 		// --- Item is reviewed (Done) but its checklist + task survive ---
 		await page.goto(itemUrl, { waitUntil: 'networkidle' });
-		await expect(page.getByText('Done').filter({ visible: true }).first()).toBeVisible();
-		await expect(page.getByText('Tent').filter({ visible: true }).first()).toBeVisible();
+		await expect(page.getByText('Done').first()).toBeVisible();
+		await expect(page.getByText('Tent').first()).toBeVisible();
 	});
 
 	// Issue #257 — "All done" must NOT snap the wizard back to the first day.
@@ -116,58 +106,41 @@ test.describe('Closeout leaves checklists untouched (#53)', () => {
 		// "All done" never rendered (#300). Day cards always render the "N items" metric;
 		// the hero button does not, so filter on it to select real day cards in date order.
 		const dayLinks = page
-			.locator(`a[href^="/trips/${tripSlug}/days/"]:visible`)
+			.locator(`a[href^="/trips/${tripSlug}/days/"]`)
 			// #401: the Overview defaults to Compact rows ("N planned"); Details cards say "N items".
 			.filter({ hasText: /\bitems?\b|\bplanned\b/ });
 		await expect(dayLinks.nth(1)).toBeVisible({ timeout: 5000 });
 		await dayLinks.nth(1).click();
 		await page
 			.getByRole('link', { name: /^Add item$/i })
-			.filter({ visible: true })
 			.first()
 			.click();
 		await page.waitForURL(/\/items\/new/);
-		await page.locator('input[name="title"]:visible').first().fill('Hot Springs');
+		await page.locator('input[name="title"]').first().fill('Hot Springs');
 		await page
 			.getByRole('button', { name: /create|save/i })
-			.filter({ visible: true })
 			.first()
 			.click();
 		await page.waitForURL(/\/days\//, { timeout: 10000 });
 
 		// Closeout: advance to Day 2, then click "All done".
 		await page.goto(`${BASE}/trips/${tripSlug}/closeout`, { waitUntil: 'networkidle' });
-		await expect(
-			page.getByText('Day 1 of', { exact: false }).filter({ visible: true }).first()
-		).toBeVisible();
-		await page.getByRole('button', { name: 'Next Day' }).filter({ visible: true }).first().click();
-		await expect(
-			page.getByText('Day 2 of', { exact: false }).filter({ visible: true }).first()
-		).toBeVisible();
+		await expect(page.getByText('Day 1 of', { exact: false }).first()).toBeVisible();
+		await page.getByRole('button', { name: 'Next Day' }).first().click();
+		await expect(page.getByText('Day 2 of', { exact: false }).first()).toBeVisible();
 
-		await page
-			.getByRole('button', { name: 'All done', exact: true })
-			.filter({ visible: true })
-			.first()
-			.click();
+		await page.getByRole('button', { name: 'All done', exact: true }).first().click();
 
 		// The bug: this would snap back to "Day 1 of N". The fix keeps us on Day 2,
 		// and the day's items now read Done.
-		await expect(
-			page.getByText('Day 2 of', { exact: false }).filter({ visible: true }).first()
-		).toBeVisible({ timeout: 5000 });
-		// Dual AppShell trees instantiate +page.svelte twice with independent
-		// currentDayIndex $state — the hidden tree still shows "Day 1 of", so scope
-		// the negative assertion to the visible tree (#257).
-		await expect(
-			page.getByText('Day 1 of', { exact: false }).filter({ visible: true })
-		).toHaveCount(0);
+		await expect(page.getByText('Day 2 of', { exact: false }).first()).toBeVisible({
+			timeout: 5000
+		});
+		await expect(page.getByText('Day 1 of', { exact: false })).toHaveCount(0);
 		// #576 F1: done rows carry the (unrated) rating toggle, not a Done label.
 		await expect(
-			page.getByRole('button', { name: 'Recommend', exact: true }).filter({ visible: true }).first()
+			page.getByRole('button', { name: 'Recommend', exact: true }).first()
 		).toHaveAttribute('aria-pressed', 'false', { timeout: 5000 });
-		await expect(
-			page.getByRole('button', { name: "Didn't do", exact: true }).filter({ visible: true })
-		).toHaveCount(0);
+		await expect(page.getByRole('button', { name: "Didn't do", exact: true })).toHaveCount(0);
 	});
 });

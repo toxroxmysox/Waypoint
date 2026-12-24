@@ -26,7 +26,7 @@ test.describe('M5 Closure', () => {
 
 	test('closeout wizard link visible on More page for owner', async ({ page }) => {
 		await page.goto(`${BASE}/trips/${SLUG}/more`, { waitUntil: 'networkidle' });
-		await expect(page.getByText('Closeout').filter({ visible: true }).first()).toBeVisible();
+		await expect(page.getByText('Closeout').first()).toBeVisible();
 	});
 
 	test('closeout wizard renders day cards', async ({ page }) => {
@@ -35,10 +35,7 @@ test.describe('M5 Closure', () => {
 		await page.goto(`${BASE}/trips/${CLOSEOUT_SLUG}/closeout`, { waitUntil: 'networkidle' });
 		await expect(page).toHaveURL(new RegExp(`/trips/${CLOSEOUT_SLUG}/closeout$`));
 
-		const progress = page
-			.getByText(/Day \d+ of \d+/)
-			.filter({ visible: true })
-			.first();
+		const progress = page.getByText(/Day \d+ of \d+/).first();
 		await expect(progress).toBeVisible({ timeout: 5000 });
 	});
 
@@ -47,15 +44,13 @@ test.describe('M5 Closure', () => {
 	}) => {
 		await page.goto(`${BASE}/trips/${SLUG}/settings`, { waitUntil: 'networkidle' });
 		await expect(page).toHaveURL(new RegExp(`/trips/${SLUG}/settings$`));
-		await expect(
-			page.getByRole('heading', { name: 'Email digest' }).filter({ visible: true }).first()
-		).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Email digest' }).first()).toBeVisible();
 		await expect(page.getByRole('heading', { name: 'Public Archive' })).toHaveCount(0);
 	});
 
 	test('export link on More page triggers download', async ({ page }) => {
 		await page.goto(`${BASE}/trips/${SLUG}/more`, { waitUntil: 'networkidle' });
-		await expect(page.getByText('Export').filter({ visible: true }).first()).toBeVisible();
+		await expect(page.getByText('Export').first()).toBeVisible();
 	});
 
 	test('import page renders with file input', async ({ page }) => {

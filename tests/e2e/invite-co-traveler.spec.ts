@@ -92,11 +92,7 @@ test.describe('#352 past co-traveler picker', () => {
 		try {
 			await page.goto(`${BASE}/trips/${TARGET_SLUG}/members`, { waitUntil: 'networkidle' });
 
-			// Dual-tree: AppShell renders the page twice, one copy CSS-hidden.
-			const picker = page
-				.locator('[data-testid="co-traveler-picker"]')
-				.filter({ visible: true })
-				.first();
+			const picker = page.locator('[data-testid="co-traveler-picker"]').first();
 			await expect(picker).toBeVisible({ timeout: 10000 });
 
 			const rows = picker.locator('[data-testid="co-traveler-row"]');
@@ -138,10 +134,7 @@ test.describe('#352 past co-traveler picker', () => {
 			});
 
 			await page.goto(`${BASE}/trips/${TARGET_SLUG}/members`, { waitUntil: 'networkidle' });
-			const picker = page
-				.locator('[data-testid="co-traveler-picker"]')
-				.filter({ visible: true })
-				.first();
+			const picker = page.locator('[data-testid="co-traveler-picker"]').first();
 			await expect(picker).toBeVisible({ timeout: 10000 });
 
 			const row = picker.locator('[data-testid="co-traveler-row"]').first();
@@ -149,12 +142,9 @@ test.describe('#352 past co-traveler picker', () => {
 			await row.getByRole('button', { name: /invite/i }).click();
 
 			// They land in Pending invites — labelled by NAME, not by address.
-			const pending = page
-				.getByText(/pending invites/i)
-				.filter({ visible: true })
-				.first();
+			const pending = page.getByText(/pending invites/i).first();
 			await expect(pending).toBeVisible({ timeout: 10000 });
-			await expect(page.getByText('E2E co_owner').filter({ visible: true }).first()).toBeVisible();
+			await expect(page.getByText('E2E co_owner').first()).toBeVisible();
 
 			// …and they drop out of the pool (already invited).
 			await expect(picker.locator('[data-testid="co-traveler-row"]')).toHaveCount(0);
@@ -197,9 +187,9 @@ test.describe('#352 past co-traveler picker', () => {
 		const { page, ctx } = await devLogin(browser, EMAILS.owner);
 		try {
 			await page.goto(`${BASE}/trips/${TARGET_SLUG}/members`, { waitUntil: 'networkidle' });
-			await expect(
-				page.locator('[data-testid="co-traveler-picker"]').filter({ visible: true }).first()
-			).toBeVisible({ timeout: 10000 });
+			await expect(page.locator('[data-testid="co-traveler-picker"]').first()).toBeVisible({
+				timeout: 10000
+			});
 
 			// non_member's only shared membership is TOMBSTONED, so they are not a
 			// co-traveler however convincing the id looks.
@@ -241,18 +231,15 @@ test.describe('#352 past co-traveler picker', () => {
 
 			// Populated — the TARGET trip has one poolable co-traveler.
 			await page.goto(`${BASE}/trips/${TARGET_SLUG}/members`, { waitUntil: 'networkidle' });
-			const picker = page
-				.locator('[data-testid="co-traveler-picker"]')
-				.filter({ visible: true })
-				.first();
+			const picker = page.locator('[data-testid="co-traveler-picker"]').first();
 			await expect(picker).toBeVisible({ timeout: 10000 });
 			await page.screenshot({ path: '.visual/352-picker-populated-375.png', fullPage: true });
 
 			// Empty — on the PAST trip every co-traveler is already a member.
 			await page.goto(`${BASE}/trips/${PAST_SLUG}/members`, { waitUntil: 'networkidle' });
-			await expect(
-				page.locator('[data-testid="co-traveler-empty"]').filter({ visible: true }).first()
-			).toBeVisible({ timeout: 10000 });
+			await expect(page.locator('[data-testid="co-traveler-empty"]').first()).toBeVisible({
+				timeout: 10000
+			});
 			await page.screenshot({ path: '.visual/352-picker-empty-375.png', fullPage: true });
 
 			// No horizontal overflow at phone width.

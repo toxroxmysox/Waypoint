@@ -141,7 +141,7 @@ It boots a disposable PB on :8097, seeds a POPULATED trip (`/api/dev/seed-visual
 
 Route tokens: `{slug}`, `{tripId}`, `{day1}`..`{day6}`. Flags: `--widths`, `--viewport` (full-page is the default; fixed chrome overlays mid-page content there), `--out`, `--keep`, `--timeout`. `VISUAL_DEBUG=1` surfaces PB/vite stderr. First run needs `pnpm exec playwright install chromium`.
 
-Seed via API/PB, never by driving the UI — AppShell renders `+page.svelte` twice (mobile + desktop, one CSS-hidden) and both Playwright locators and Browser-MCP refs can silently drive the hidden copy. Use `preview` tools for interactive poking; use this for proof.
+Seed via API/PB, never by driving the UI. Use `preview` tools for interactive poking; use this for proof.
 Critical: `vite.config.ts` must honor `PORT` env var or preview binds to wrong port.
 
 ---

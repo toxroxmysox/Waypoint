@@ -70,7 +70,7 @@
 
 <NavBar title="Profile" back backHref="/trips" />
 
-<main class="mx-auto w-full max-w-lg flex-1 space-y-6 px-4 pt-6 pb-24 md-desktop:max-w-2xl">
+<main class="mx-auto w-full max-w-lg flex-1 space-y-6 px-4 pt-6 pb-24 wide:max-w-2xl">
 	<!-- Avatar -->
 	<Card>
 		<div class="flex flex-col items-center gap-4 p-6">

@@ -124,14 +124,11 @@ test.describe('Paid-Moment affordance + prefilled add-expense (#265)', () => {
 			await page.goto(`${BASE}/trips/${SLUG}/items/${itemId}`, { waitUntil: 'networkidle' });
 
 			// Derived paid state = false (no linked expense) → the affordance is "Log payment".
-			await expect(
-				page
-					.getByRole('link', { name: /log payment/i })
-					.filter({ visible: true })
-					.first()
-			).toBeVisible({ timeout: 10000 });
+			await expect(page.getByRole('link', { name: /log payment/i }).first()).toBeVisible({
+				timeout: 10000
+			});
 			// And NOT the paid summary.
-			await expect(page.getByText(/^Paid \$/).filter({ visible: true })).toHaveCount(0);
+			await expect(page.getByText(/^Paid \$/)).toHaveCount(0);
 		} finally {
 			await ctx.close();
 		}
@@ -145,7 +142,6 @@ test.describe('Paid-Moment affordance + prefilled add-expense (#265)', () => {
 
 			await page
 				.getByRole('link', { name: /log payment/i })
-				.filter({ visible: true })
 				.first()
 				.click();
 
@@ -153,25 +149,20 @@ test.describe('Paid-Moment affordance + prefilled add-expense (#265)', () => {
 			await page.waitForURL('**/expenses**', { timeout: 10000 });
 
 			// Composer is prefilled: amount ← estimate, description ← item title.
-			const amount = page.locator('input[name="amount_usd"]:visible').first();
-			const description = page.locator('input[name="description"]:visible').first();
+			const amount = page.locator('input[name="amount_usd"]').first();
+			const description = page.locator('input[name="description"]').first();
 			await expect(amount).toHaveValue(String(EST), { timeout: 5000 });
 			await expect(description).toHaveValue(ITEM_TITLE);
 
 			// linked_item is round-tripped as a hidden field so the expense links back.
-			// (Dual-tree layout renders the form in both subtrees → ≥1, never exactly 1.)
 			expect(
 				await page.locator(`input[name="linked_item"][value="${itemId}"]`).count()
 			).toBeGreaterThanOrEqual(1);
 
 			// Submit the prefilled expense.
-			await page
-				.getByRole('button', { name: 'Add Expense', exact: true })
-				.filter({ visible: true })
-				.first()
-				.click();
+			await page.getByRole('button', { name: 'Add Expense', exact: true }).first().click();
 
-			await expect(page.getByText(ITEM_TITLE).filter({ visible: true }).first()).toBeVisible({
+			await expect(page.getByText(ITEM_TITLE).first()).toBeVisible({
 				timeout: 10000
 			});
 		} finally {
@@ -188,16 +179,11 @@ test.describe('Paid-Moment affordance + prefilled add-expense (#265)', () => {
 			// The prior test linked an expense to this item; the derived paid state flips.
 			await page.goto(`${BASE}/trips/${SLUG}/items/${itemId}`, { waitUntil: 'networkidle' });
 
-			const paid = page
-				.getByRole('link', { name: new RegExp(`Paid \\$${EST}`) })
-				.filter({ visible: true })
-				.first();
+			const paid = page.getByRole('link', { name: new RegExp(`Paid \\$${EST}`) }).first();
 			await expect(paid).toBeVisible({ timeout: 10000 });
 
 			// The flip replaces "Log payment" — never nags to log again.
-			await expect(
-				page.getByRole('link', { name: /log payment/i }).filter({ visible: true })
-			).toHaveCount(0);
+			await expect(page.getByRole('link', { name: /log payment/i })).toHaveCount(0);
 
 			// Link-out targets the item-filtered expenses view.
 			await expect(paid).toHaveAttribute('href', new RegExp(`/expenses\\?item=${itemId}`));
@@ -212,12 +198,10 @@ test.describe('Paid-Moment affordance + prefilled add-expense (#265)', () => {
 			await page.goto(`${BASE}/trips/${SLUG}/items/${itemId}`, { waitUntil: 'networkidle' });
 			// The item is already paid, so a viewer sees the read-only "Paid $X" summary
 			// (a plain link-out) but must NEVER get the write affordance.
-			await expect(page.getByText(ITEM_TITLE).filter({ visible: true }).first()).toBeVisible({
+			await expect(page.getByText(ITEM_TITLE).first()).toBeVisible({
 				timeout: 10000
 			});
-			await expect(
-				page.getByRole('link', { name: /log payment/i }).filter({ visible: true })
-			).toHaveCount(0);
+			await expect(page.getByRole('link', { name: /log payment/i })).toHaveCount(0);
 		} finally {
 			await ctx.close();
 		}

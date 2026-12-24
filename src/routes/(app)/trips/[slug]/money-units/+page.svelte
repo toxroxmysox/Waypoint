@@ -65,7 +65,7 @@
 </NavBar>
 <SubTabs tabs={moneyTabs(data.trip.slug)} />
 
-<main class="mx-auto w-full max-w-lg flex-1 px-4 pt-4 pb-24 md-desktop:max-w-2xl">
+<main class="mx-auto w-full max-w-lg flex-1 px-4 pt-4 pb-24 wide:max-w-2xl">
 	<div class="mb-5">
 		<div class="flex items-center justify-between gap-3">
 			<h1 class="text-lg font-semibold text-ink">Groups</h1>

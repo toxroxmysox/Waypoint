@@ -57,7 +57,7 @@
 
 <NavBar title={f ? 'Fork this scenario' : 'New scenario'} back backHref="/trips/{data.trip.slug}" />
 
-<main class="mx-auto w-full max-w-lg flex-1 px-4 pt-4 pb-10 md-desktop:max-w-2xl">
+<main class="mx-auto w-full max-w-lg flex-1 px-4 pt-4 pb-10 wide:max-w-2xl">
 	<form
 		method="POST"
 		action="?/create"

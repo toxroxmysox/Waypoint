@@ -33,7 +33,7 @@
 	{/snippet}
 </NavBar>
 
-<main class="mx-auto w-full max-w-lg flex-1 space-y-2 px-4 pt-4 pb-8 md-desktop:max-w-2xl">
+<main class="mx-auto w-full max-w-lg flex-1 space-y-2 px-4 pt-4 pb-8 wide:max-w-2xl">
 	{#if isOwnerOrCoOwner}
 		<Card href="/trips/{data.trip.slug}/closeout">
 			<div class="flex items-center gap-3 p-4">

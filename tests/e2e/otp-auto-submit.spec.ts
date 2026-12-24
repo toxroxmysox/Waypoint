@@ -22,7 +22,7 @@ function countVerifies(page: Page) {
 }
 
 async function exerciseCodeField(page: Page, posts: string[]) {
-	const code = page.locator('input[name="code"]:visible');
+	const code = page.locator('input[name="code"]');
 	await expect(code).toBeVisible();
 
 	// Non-digits stripped; five digits don't submit.
@@ -32,12 +32,7 @@ async function exerciseCodeField(page: Page, posts: string[]) {
 
 	// The 6th digit submits, once.
 	await code.pressSequentially('6');
-	await expect(
-		page
-			.getByText(/invalid or expired code/i)
-			.filter({ visible: true })
-			.first()
-	).toBeVisible();
+	await expect(page.getByText(/invalid or expired code/i).first()).toBeVisible();
 	expect(posts).toHaveLength(1);
 
 	// A corrected code (same length, different last digit) submits again.

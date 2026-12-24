@@ -33,62 +33,49 @@ test.describe('Itinerary › Lists (#49)', () => {
 		await page.waitForURL(`${BASE}/trips/${tripSlug}`, { timeout: 10000 });
 
 		// --- Open the Lists sub-tab ---
-		await page
-			.getByRole('link', { name: 'Lists', exact: true })
-			.filter({ visible: true })
-			.first()
-			.click();
+		await page.getByRole('link', { name: 'Lists', exact: true }).first().click();
 		await page.waitForURL(`${BASE}/trips/${tripSlug}/lists`);
 
 		// Booking smart list is pinned even with no manual lists yet.
-		await expect(page.getByText('Booking').filter({ visible: true }).first()).toBeVisible();
-		await expect(page.getByText('No lists yet.').filter({ visible: true }).first()).toBeVisible();
+		await expect(page.getByText('Booking').first()).toBeVisible();
+		await expect(page.getByText('No lists yet.').first()).toBeVisible();
 
 		// --- Create a whole-trip "Packing" list (scope defaults to Whole trip) ---
-		await page.getByRole('button', { name: 'New list' }).filter({ visible: true }).first().click();
+		await page.getByRole('button', { name: 'New list' }).first().click();
 		await page.getByLabel('Name').fill('Packing');
 		await page
 			.getByRole('button', { name: /create list/i })
-			.filter({ visible: true })
 			.first()
 			.click();
 
 		// Lands on the new list's detail.
 		await page.waitForURL(/\/lists\/[a-z0-9]+$/);
-		await expect(
-			page.getByRole('heading', { name: 'Packing' }).filter({ visible: true }).first()
-		).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Packing' }).first()).toBeVisible();
 
 		// --- Add two tasks via the ledger add-row, check one off ---
-		const addRow = page.getByPlaceholder('Add task').filter({ visible: true }).first();
+		const addRow = page.getByPlaceholder('Add task').first();
 		await addRow.fill('Passports');
 		await addRow.press('Enter');
-		await expect(page.getByText('Passports').filter({ visible: true }).first()).toBeVisible();
+		await expect(page.getByText('Passports').first()).toBeVisible();
 
 		await addRow.fill('Sunscreen');
 		await addRow.press('Enter');
-		await expect(page.getByText('Sunscreen').filter({ visible: true }).first()).toBeVisible();
+		await expect(page.getByText('Sunscreen').first()).toBeVisible();
 
-		await page
-			.getByRole('button', { name: 'Check task' })
-			.filter({ visible: true })
-			.first()
-			.click();
-		await expect(
-			page.getByRole('button', { name: 'Uncheck task' }).filter({ visible: true }).first()
-		).toBeVisible();
+		await page.getByRole('button', { name: 'Check task' }).first().click();
+		await expect(page.getByRole('button', { name: 'Uncheck task' }).first()).toBeVisible();
 
 		// Hide-done removes the checked row from view.
-		await page.getByRole('button', { name: 'Hide done' }).filter({ visible: true }).first().click();
+		await page.getByRole('button', { name: 'Hide done' }).first().click();
 		await expect(page.getByRole('button', { name: 'Uncheck task' })).toHaveCount(0);
 
 		// --- Back on the index (NavBar back), the list shows with its progress ---
 		await page.goto(`${BASE}/trips/${tripSlug}/lists`, { waitUntil: 'networkidle' });
-		await expect(page.getByText('Packing').filter({ visible: true }).first()).toBeVisible();
-		await expect(page.getByText('Whole trip').filter({ visible: true }).first()).toBeVisible();
+		await expect(page.getByText('Packing').first()).toBeVisible();
+		await expect(page.getByText('Whole trip').first()).toBeVisible();
 
 		// --- #401: the Overview no longer previews lists; the Lists tab is their home ---
 		await page.goto(`${BASE}/trips/${tripSlug}`, { waitUntil: 'networkidle' });
-		await expect(page.getByText('Whole-trip lists').filter({ visible: true })).toHaveCount(0);
+		await expect(page.getByText('Whole-trip lists')).toHaveCount(0);
 	});
 });

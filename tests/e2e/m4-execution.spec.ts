@@ -63,12 +63,9 @@ test.describe('M4 Execution', () => {
 
 		// #442: a planned item carries the quiet "Your vote" row in Details.
 		// #439: in Trip Mode Details is the collapsed "Plan details"; open it.
-		// The trip layout is dual-tree (one CSS-hidden); scope to the visible subtree.
-		const planDetails = page.getByTestId('plan-details').filter({ visible: true }).first();
+		const planDetails = page.getByTestId('plan-details').first();
 		await planDetails.locator('summary').click();
-		await expect(
-			page.getByTestId('item-your-vote').filter({ visible: true }).first()
-		).toBeVisible();
+		await expect(page.getByTestId('item-your-vote').first()).toBeVisible();
 	});
 
 	test('trip mode today view renders', async ({ page }) => {
@@ -76,7 +73,7 @@ test.describe('M4 Execution', () => {
 		// An inactive trip would redirect away from /now, so the URL proves Trip Mode.
 		await page.goto(`${BASE}/trips/${SLUG}/now`, { waitUntil: 'networkidle' });
 		await expect(page).toHaveURL(new RegExp(`/trips/${SLUG}/now$`));
-		await expect(page.locator('main:visible').first()).toBeVisible();
+		await expect(page.locator('main').first()).toBeVisible();
 	});
 
 	test('A2HS banner shows and dismisses', async ({ page }) => {
@@ -95,7 +92,7 @@ test.describe('M4 Execution', () => {
 		await page.goto(`${BASE}/trips/${SLUG}/now`, { waitUntil: 'networkidle' });
 		await expect(page).toHaveURL(new RegExp(`/trips/${SLUG}/now$`));
 
-		const main = page.locator('main:visible').first();
+		const main = page.locator('main').first();
 		const box = await main.boundingBox();
 		expect(box).toBeTruthy();
 		expect(box!.width).toBeLessThanOrEqual(375);

@@ -38,17 +38,17 @@ test.describe('Ended trip wording (#599)', () => {
 
 	test('overview: no "planned" counts, no welcome card', async ({ page }) => {
 		await page.goto(`${E2E_BASE}/trips/${SLUG}`, { waitUntil: 'networkidle' });
-		const rows = page.locator('[data-compact-day]').filter({ visible: true });
+		const rows = page.locator('[data-compact-day]');
 		await expect(rows.first()).toContainText(/\d+ items?/);
 		await expect(rows.first()).not.toContainText('planned');
-		await expect(page.getByTestId('welcome-card').filter({ visible: true })).toHaveCount(0);
+		await expect(page.getByTestId('welcome-card')).toHaveCount(0);
 		await page.screenshot({ path: '.visual/ended-overview@375.png' });
 	});
 
 	test('money: nothing is "still planned"', async ({ page }) => {
 		await page.goto(`${E2E_BASE}/trips/${SLUG}/money`, { waitUntil: 'networkidle' });
-		await expect(page.locator('#remaining-planned').filter({ visible: true })).toHaveCount(0);
-		await expect(page.getByText(/still planned/i).filter({ visible: true })).toHaveCount(0);
+		await expect(page.locator('#remaining-planned')).toHaveCount(0);
+		await expect(page.getByText(/still planned/i)).toHaveCount(0);
 		await page.screenshot({ path: '.visual/ended-money@375.png', fullPage: true });
 	});
 });

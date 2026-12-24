@@ -160,7 +160,7 @@
 </script>
 
 <NavBar title="Members" subtitle={data.trip.title} back backHref="/trips/{data.trip.slug}" />
-<main class="mx-auto w-full max-w-lg flex-1 space-y-6 px-4 pt-4 pb-8 md-desktop:max-w-2xl">
+<main class="mx-auto w-full max-w-lg flex-1 space-y-6 px-4 pt-4 pb-8 wide:max-w-2xl">
 	{#if actionError || leaveError}
 		<div
 			bind:this={alertEl}

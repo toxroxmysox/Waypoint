@@ -50,9 +50,9 @@ test('Disconnect removes the connection and kills its token', async ({ browser }
 	await page.waitForURL(/\/(trips|claim)/);
 	await page.goto(`${BASE}/account`, { waitUntil: 'networkidle' });
 
-	const section = page
-		.locator('section', { has: page.getByRole('heading', { name: 'Connected apps' }) })
-		.filter({ visible: true });
+	const section = page.locator('section', {
+		has: page.getByRole('heading', { name: 'Connected apps' })
+	});
 	await expect(section).toBeVisible();
 	const row = section.locator('li', { hasText: 'E2E Test Client' }).first();
 	await expect(row).toContainText('Last used');
@@ -123,9 +123,7 @@ test('Recent AI changes lists a change with its words and time, and Revert undoe
 	await page.waitForURL(/\/(trips|claim)/);
 	await page.goto(`${BASE}/account`, { waitUntil: 'networkidle' });
 
-	const recent = page
-		.locator('details', { hasText: 'Recent AI changes' })
-		.filter({ visible: true });
+	const recent = page.locator('details', { hasText: 'Recent AI changes' });
 	await expect(recent).toBeVisible();
 	await expect(recent).not.toHaveAttribute('open', '');
 	await recent.locator('summary').click();

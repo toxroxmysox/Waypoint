@@ -23,7 +23,7 @@
 <svelte:window onfocusin={handleFocusIn} onfocusout={handleFocusOut} />
 
 <div
-	class="save-bar fixed inset-x-0 bottom-0 z-sticky mx-auto w-full max-w-lg bg-paper px-4 md-desktop:left-[72px] md-desktop:max-w-2xl lg-desktop:right-[320px] lg-desktop:left-[240px]"
+	class="save-bar fixed inset-x-0 bottom-0 z-sticky mx-auto w-full max-w-lg bg-paper px-4 wide:max-w-2xl md-desktop:left-[72px] lg-desktop:right-[320px] lg-desktop:left-[240px]"
 	class:save-bar--keyboard={inputFocused}
 >
 	<Button type="submit" disabled={loading} {loading} variant="moss" size="lg" class="w-full">
@@ -35,7 +35,7 @@
 	/* #236: anchored Save bar. position:fixed at the viewport bottom so the Save button
 	   stays reachable while scrolling and never rests mid-page (no "stranded too high"
 	   dead space). Opaque bg-paper covers content behind it; padding-bottom clears the
-	   BottomNav (present only <900px — the desktop layout uses a SideRail instead).
+	   BottomNav (present only <820px — the desktop layout uses a SideRail instead).
 
 	   #345: the bar is centered to the FORM COLUMN, not the viewport. AppShell offsets
 	   the content column by the nav/context rails (md-desktop ml-72; lg-desktop
@@ -57,8 +57,8 @@
 			display: none;
 		}
 	}
-	/* No BottomNav to clear on the desktop layout (>=900px) → small pad only. */
-	@media (min-width: 900px) {
+	/* No BottomNav to clear on the desktop layout (>=820px) → small pad only. */
+	@media (min-width: 820px) {
 		.save-bar {
 			padding-bottom: 0.75rem;
 		}
