@@ -37,7 +37,7 @@ Trust the people you invited: what a traveler adds is on the trip. The app gets 
 - **The rest of the traveler's role is unchanged:** they still can't edit or delete other people's items beyond today's exceptions.
 - **Waiting suggestions become items** in the migration: credited to the author, votes copied, day and phase kept if they still exist, otherwise an idea in the first phase.
 - **Old approved and rejected suggestions stay in the database** with no screen. Comments share that table, and deleting can't be undone.
-- **The suggestion vote table is removed** after waiting votes are copied.
+- **The suggestion vote table goes unused** once waiting votes are copied, and is removed in a later release (ADR-0030).
 - **The auto-approve setting is removed** from the trip, the settings page, the connector, export and clone. Import ignores it.
 - **No notice to organizers for new items,** as today with auto-approve on.
 - **Holding someone back** now means making them a viewer.
@@ -64,4 +64,4 @@ Trust the people you invited: what a traveler adds is on the trip. The app gets 
 
 - Scott says nobody has auto-approve off. Before the deploy, count read-only on production: trips with it off, waiting suggestions, and suggestion votes. The migration touches live data, so Scott sees those counts first.
 - Assumed: an old Inbox link redirects to the trip's Ideas page.
-- Assumed: removing the database fields and vote table can ship in the same release, because the predeploy backup covers a rollback. The plan checks that rolling back only the source is still safe; if not, the drop waits one release.
+- Settled by ADR-0030 (2026-12-23): the vote table and the setting's database field are **not** removed in the same release. This release stops using them; a later one removes them.
