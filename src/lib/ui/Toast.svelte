@@ -89,7 +89,7 @@
 
 <style>
 	.toast-position {
-		left: 50%;
+		left: calc((100% - var(--edge-right)) / 2);
 		transform: translateX(-50%);
 		bottom: calc(env(safe-area-inset-bottom, 0px) + 7.5rem);
 	}
@@ -97,7 +97,7 @@
 		.toast-position {
 			left: auto;
 			transform: none;
-			right: 1.5rem;
+			right: calc(1.5rem + var(--edge-right));
 			top: 1.5rem;
 			bottom: auto;
 		}

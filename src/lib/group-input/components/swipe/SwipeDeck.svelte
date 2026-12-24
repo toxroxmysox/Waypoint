@@ -543,7 +543,7 @@
 		{/snippet}
 		{#if detailLayout === 'modal'}
 			<div
-				class="fixed inset-0 z-overlay flex items-center justify-center p-4"
+				class="fixed inset-0 z-overlay flex items-center justify-center p-4 pr-[calc(1rem+var(--edge-right))]"
 				style="background:rgba(28,27,24,0.4);"
 			>
 				<button

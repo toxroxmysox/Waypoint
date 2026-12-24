@@ -121,6 +121,14 @@
  */
 :root {
 	--edge-top: 0px;
+	/*
+	 * #553: the iPhone Duo puts its camera, clock and battery in a column on the
+	 * right. An installed app is given the full width and told the column's size
+	 * here (84px, folded and unfolded sideways; 0 on an upright iPhone and in
+	 * Safari on the Duo). `body` keeps the page clear of it. Anything `fixed` to
+	 * the right edge escapes the body, so it must add this itself.
+	 */
+	--edge-right: env(safe-area-inset-right, 0px);
 }
 @media (display-mode: standalone) and (orientation: portrait) {
 	@supports (-webkit-touch-callout: none) {
@@ -160,6 +168,11 @@ body {
 	background: var(--color-paper);
 	color: var(--color-ink);
 	-webkit-font-smoothing: antialiased;
+}
+
+/* Clear of the Duo's status column; see --edge-right. */
+body {
+	padding-right: var(--edge-right);
 }
 
 /*

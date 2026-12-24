@@ -23,7 +23,7 @@
 <svelte:window onfocusin={handleFocusIn} onfocusout={handleFocusOut} />
 
 <div
-	class="save-bar fixed inset-x-0 bottom-0 z-sticky mx-auto w-full max-w-lg bg-paper px-4 wide:max-w-2xl md-desktop:left-[72px] lg-desktop:right-[320px] lg-desktop:left-[240px]"
+	class="save-bar fixed right-[var(--edge-right)] bottom-0 left-0 z-sticky mx-auto max-w-lg bg-paper px-4 wide:max-w-2xl md-desktop:left-[72px] lg-desktop:right-[320px] lg-desktop:left-[240px]"
 	class:save-bar--keyboard={inputFocused}
 >
 	<Button type="submit" disabled={loading} {loading} variant="moss" size="lg" class="w-full">
@@ -41,8 +41,8 @@
 	   the content column by the nav/context rails (md-desktop ml-72; lg-desktop
 	   ml-240 / mr-320). Because the bar is `fixed` it escapes that column, so it carries
 	   the SAME insets (left-72 at md-desktop; left-240 / right-320 at lg-desktop) and
-	   mx-auto then centers it within the column — matching <main>. Mobile base stays
-	   inset-x-0 (no rails).
+	   mx-auto then centers it within the column — matching <main>. Mobile base has no
+	   rails. Its right edge is --edge-right, like the page's (#553).
 
 	   #344: hide the bar for a soft keyboard ONLY on coarse-pointer (touch) devices.
 	   Viewport width was a proxy for "touch" and wrongly hid the bar in a narrow

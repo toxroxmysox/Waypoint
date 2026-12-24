@@ -447,7 +447,7 @@
 
 {#if doc}
 	<div
-		class="fixed inset-0 z-overlay flex flex-col"
+		class="fixed inset-0 z-overlay flex flex-col pr-[var(--edge-right)]"
 		role="dialog"
 		aria-modal="true"
 		aria-label={label}

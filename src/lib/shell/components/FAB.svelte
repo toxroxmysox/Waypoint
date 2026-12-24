@@ -14,7 +14,7 @@
 	} = $props();
 
 	const base =
-		'fixed right-5 z-nav flex h-14 w-14 items-center justify-center rounded-full bg-ink text-paper shadow-card-strong active:scale-95 transition-transform fab-safe-bottom';
+		'fixed right-[calc(1.25rem+var(--edge-right))] z-nav flex h-14 w-14 items-center justify-center rounded-full bg-ink text-paper shadow-card-strong active:scale-95 transition-transform fab-safe-bottom';
 </script>
 
 <!-- #380 — the FAB is `fixed`, so it sits ON TOP of the last row of scrollable
