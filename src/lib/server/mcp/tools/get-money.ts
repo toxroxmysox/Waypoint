@@ -8,6 +8,7 @@ import type {
 	TripBudget
 } from '$lib/types';
 import { computeBalances } from '$lib/money/debt-simplify';
+import { isOver } from '../audit';
 import {
 	groupBudgetTotal,
 	myShareOfExpenses,
@@ -129,7 +130,8 @@ export const getMoney: ToolDef = {
 
 		const linked = new Set(expenses.map((e) => e.linked_item).filter(Boolean) as string[]);
 		const planned = remainingPlannedTotal(items, linked);
-		if (planned > 0)
+		// #599 — a finished trip has nothing "still planned".
+		if (planned > 0 && !isOver(t.trip))
 			cards.push({
 				emoji: '🗓️',
 				title: 'Still planned',

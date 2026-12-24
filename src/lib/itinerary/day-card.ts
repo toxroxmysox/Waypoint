@@ -40,6 +40,8 @@ export interface DayCardSummary {
 	leadTitle: string;
 	/** #401 — own day items with status `planned` (the Overview's `N planned`). */
 	plannedCount: number;
+	/** #599 — own day items marked `done`: counted with the planned once a trip is over. */
+	doneCount: number;
 }
 
 /** Day-scoped, non-banner items for a day: `day === id && end_date === ''`. */
@@ -88,7 +90,8 @@ export function summarizeDay(items: Item[], days: Day[], day: Day): DayCardSumma
 		budgetTotal,
 		stays,
 		leadTitle,
-		plannedCount: own.filter((i) => i.status === 'planned').length
+		plannedCount: own.filter((i) => i.status === 'planned').length,
+		doneCount: own.filter((i) => i.status === 'done').length
 	};
 }
 

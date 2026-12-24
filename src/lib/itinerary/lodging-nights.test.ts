@@ -32,6 +32,29 @@ describe('coversNight', () => {
 	});
 });
 
+// #609
+describe('coversNight: overnight activity', () => {
+	const tour = (over: Partial<Item>) =>
+		lodging({ type: 'activity', start_time: '2026-07-01 22:00:00.000Z', end_time: '', ...over });
+	it('covers its night when the end clock is past midnight', () => {
+		const t = tour({ end_time: '2026-07-01 04:00:00.000Z' });
+		expect(coversNight(t, days, '2026-07-01')).toBe(true);
+		expect(coversNight(t, days, '2026-07-02')).toBe(false);
+	});
+	it('covers its night when it ends on a later date', () => {
+		const t = tour({ end_time: '2026-07-02 06:00:00.000Z' });
+		expect(coversNight(t, days, '2026-07-01')).toBe(true);
+	});
+	it('not when it ends the same evening, is unplanned or was considered', () => {
+		expect(coversNight(tour({ end_time: '2026-07-01 23:00:00.000Z' }), days, '2026-07-01')).toBe(
+			false
+		);
+		const late = { end_time: '2026-07-01 04:00:00.000Z' };
+		expect(coversNight(tour({ ...late, status: 'unplanned' }), days, '2026-07-01')).toBe(false);
+		expect(coversNight(tour({ ...late, status: 'considered' }), days, '2026-07-01')).toBe(false);
+	});
+});
+
 describe('lodgingForNight / nightsOf', () => {
 	it('every day but the last is a night', () => {
 		expect(nightsOf(days)).toEqual(['2026-07-01', '2026-07-02', '2026-07-03']);

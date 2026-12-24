@@ -43,8 +43,22 @@ const run = (
 	extra: {
 		codeDocs?: { item: string; kind: 'code'; code_label: string; code_value: string }[];
 		tasks?: Task[];
+		memoryCount?: number;
+		openPayments?: number;
+		now?: Date;
 	} = {}
-) => auditTrip({ trip, days, items, codeDocs: extra.codeDocs ?? [], tasks: extra.tasks ?? [] });
+) =>
+	auditTrip({
+		trip,
+		days,
+		items,
+		codeDocs: extra.codeDocs ?? [],
+		tasks: extra.tasks ?? [],
+		memoryCount: extra.memoryCount,
+		openPayments: extra.openPayments,
+		// Before the trip unless a test says otherwise.
+		now: extra.now ?? new Date('2026-06-01T12:00:00Z')
+	});
 
 describe('auditTrip', () => {
 	it('flags nights without lodging, never the last day', () => {
@@ -121,8 +135,33 @@ describe('auditTrip', () => {
 			{ id: 'k1', checklist: 'c', title: 'Adapter', checked: false, assignee: '', order: 0 },
 			{ id: 'k2', checklist: 'c', title: 'Passports', checked: true, assignee: '', order: 1 }
 		] as Task[];
-		const gaps = run([idea], { tasks });
-		expect(kinds(gaps, 'unplaced_idea').map((g) => g.title)).toEqual(['Surf']);
+		const gaps = run([idea, item({ day: '', title: 'Dive' })], { tasks });
+		expect(kinds(gaps, 'unplaced_idea').map((g) => g.title)).toEqual(['2 ideas not on a day']);
 		expect(kinds(gaps, 'open_task').map((g) => g.title)).toEqual(['Adapter']);
+	});
+
+	// #609 — stages.
+	it('during the trip it still reports planning gaps', () => {
+		const gaps = run([], { now: new Date('2026-07-02T12:00:00Z') });
+		expect(kinds(gaps, 'no_lodging')).toHaveLength(3);
+	});
+
+	it('after the trip it reports only the wrap-up', () => {
+		const flight = item({ type: 'flight', title: 'UA 1', requires_booking: true });
+		const tour = item({ title: 'Tour', status: 'done' });
+		const rated = item({ title: 'Rated', status: 'done', rating: 'recommend' });
+		const ideas = [item({ day: '' }), item({ day: '' })];
+		const gaps = run([flight, tour, rated, ...ideas], {
+			now: new Date('2026-07-30T12:00:00Z'),
+			memoryCount: 0,
+			openPayments: 2
+		});
+		expect(gaps.map((g) => g.kind)).toEqual([
+			'unrated',
+			'no_memories',
+			'open_balance',
+			'unplaced_idea'
+		]);
+		expect(gaps[0].title).toBe('Tour');
 	});
 });

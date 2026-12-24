@@ -139,27 +139,29 @@
 			</Card>
 		</a>
 
-		<!-- N2 — LEFT FOR UNPLANNED (after subtracting my share of what's still planned).
+		{#if !data.ended}
+			<!-- N2 — LEFT FOR UNPLANNED (after subtracting my share of what's still planned).
 		     Tappable into the remaining planned items that drive it. -->
-		<a href="#remaining-planned" class="block">
-			<Card>
-				<div class="p-5 text-center">
-					<p class="text-xs font-medium tracking-wide text-ink-muted uppercase">
-						Left for unplanned
-					</p>
-					<p class="mt-2 font-display text-3xl font-semibold text-ink">
-						{g.n2PerDay != null ? perDay(g.n2PerDay) : signedLeft(g.n2LeftForUnplanned ?? 0)}
-					</p>
-					{#if g.n2PerDay != null}
-						<p class="mt-1 text-sm text-ink-muted">for {daysLabel}</p>
-					{/if}
-					<p class="mt-3 font-mono text-sm text-ink-soft">
-						{signedLeft(g.n2LeftForUnplanned ?? 0)} left
-						<span class="text-ink-muted">· after ${fmt(g.myRemainingPlanned)} still planned</span>
-					</p>
-				</div>
-			</Card>
-		</a>
+			<a href="#remaining-planned" class="block">
+				<Card>
+					<div class="p-5 text-center">
+						<p class="text-xs font-medium tracking-wide text-ink-muted uppercase">
+							Left for unplanned
+						</p>
+						<p class="mt-2 font-display text-3xl font-semibold text-ink">
+							{g.n2PerDay != null ? perDay(g.n2PerDay) : signedLeft(g.n2LeftForUnplanned ?? 0)}
+						</p>
+						{#if g.n2PerDay != null}
+							<p class="mt-1 text-sm text-ink-muted">for {daysLabel}</p>
+						{/if}
+						<p class="mt-3 font-mono text-sm text-ink-soft">
+							{signedLeft(g.n2LeftForUnplanned ?? 0)} left
+							<span class="text-ink-muted">· after ${fmt(g.myRemainingPlanned)} still planned</span>
+						</p>
+					</div>
+				</Card>
+			</a>
+		{/if}
 	{/if}
 
 	<!-- Optional reconciliation bridge: where I stand on settling, deep-linking to

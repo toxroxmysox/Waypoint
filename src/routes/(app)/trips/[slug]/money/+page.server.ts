@@ -1,3 +1,4 @@
+import { getTripLifecycle } from '$lib/trip-mode/trip-lifecycle';
 import type { PageServerLoad } from './$types';
 import type {
 	Expense,
@@ -85,10 +86,13 @@ export const load: PageServerLoad = async ({ parent, locals }) => {
 	// reconciliation story). computeBalances net: > 0 you're owed, < 0 you owe.
 	const myBalance = computeBalances(expenses, settlements).get(membership.id) ?? 0;
 
+	// #599 — once a trip is over nothing is "still planned": no forecast, no list.
+	const ended = ['wrap-up', 'closed'].includes(getTripLifecycle(trip));
+
 	// The items behind N2, for the drill-down list: still planned (unbooked) AND not
 	// yet captured as an expense. Mirrors money-summary's remaining-planned predicate.
 	const linkedItemIds = new Set(expenses.map((e) => e.linked_item).filter(Boolean) as string[]);
-	const remainingPlannedItems = items
+	const remainingPlannedItems = (ended ? [] : items)
 		.filter(
 			(i) =>
 				!i.booked &&
@@ -152,6 +156,7 @@ export const load: PageServerLoad = async ({ parent, locals }) => {
 		myBalance,
 		memberCount: members.length,
 		remainingPlannedItems,
+		ended,
 		hasExpenses: expenses.length > 0,
 		unitScope
 	};

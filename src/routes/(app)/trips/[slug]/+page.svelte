@@ -106,7 +106,8 @@
 	// itinerary doors) lives INSIDE it, so a brand-new creator on an empty trip sees
 	// ONE unified card.
 	let welcomeMode = $derived(data.showWelcome === true);
-	let showWelcomeCard = $derived(welcomeMode || isEmptyTrip);
+	// #599 — no planning welcome once the trip is over.
+	let showWelcomeCard = $derived(!isWrapUp && (welcomeMode || isEmptyTrip));
 	let onboardSubmitting = $state(false);
 
 	// Set-complete enhance handler. On a "Got it" (no redirect) success, re-run load
@@ -598,6 +599,8 @@
 							{day}
 							href="/trips/{data.trip.slug}/days/{day.id}"
 							plannedCount={data.daySummaries[day.id]?.plannedCount ?? 0}
+							doneCount={data.daySummaries[day.id]?.doneCount ?? 0}
+							ended={isWrapUp || isClosed}
 							travel={(day.phases?.length ?? 0) > 1}
 						/>
 					{/each}

@@ -42,14 +42,15 @@ test.describe('M5 Closure', () => {
 		await expect(progress).toBeVisible({ timeout: 5000 });
 	});
 
-	test('archive settings section in trip settings', async ({ page }) => {
+	test('trip settings carries no archive card (#598: the Record page owns sharing)', async ({
+		page
+	}) => {
 		await page.goto(`${BASE}/trips/${SLUG}/settings`, { waitUntil: 'networkidle' });
 		await expect(page).toHaveURL(new RegExp(`/trips/${SLUG}/settings$`));
-
-		// Section heading is "Public Archive".
 		await expect(
-			page.getByRole('heading', { name: 'Public Archive' }).filter({ visible: true }).first()
+			page.getByRole('heading', { name: 'Email digest' }).filter({ visible: true }).first()
 		).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Public Archive' })).toHaveCount(0);
 	});
 
 	test('export link on More page triggers download', async ({ page }) => {
