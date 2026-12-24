@@ -362,7 +362,7 @@
 	{/snippet}
 </NavBar>
 
-<main class="mx-auto w-full max-w-lg flex-1 px-4 pt-4 pb-8 md-desktop:max-w-3xl">
+<main class="mx-auto w-full max-w-lg flex-1 px-4 pt-4 pb-8 wide:max-w-2xl md-desktop:max-w-3xl">
 	<!-- Desktop (D13): two columns. Left = the Hero, votes, description, Details, Goals.
 	     Right = Documents, Checklist, Comments. One column on phones, in that order. -->
 	<div

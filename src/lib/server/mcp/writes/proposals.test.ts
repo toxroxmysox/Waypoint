@@ -6,10 +6,8 @@ const change: PlannedChange = {
 	action: 'update',
 	collection: 'items',
 	id: 'lunch',
-	via: 'record',
 	before: { title: 'Lunch', start_time: '2026-11-03 09:00:00.000Z' },
 	after: { title: 'Lunch at Taberna', start_time: '2026-11-03 09:40:00.000Z' },
-	outcome: 'saved',
 	title: 'Lunch'
 };
 const base = {

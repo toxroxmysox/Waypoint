@@ -1,5 +1,7 @@
 # Trip App — v1 Specification
 
+> **Historical (archived 2026-12, #607).** This is the v1 spec. It describes Vault, says notifications are never emailed, and ends on an acceptance test that did not happen in the app; none of that is current. See [the archive note](README.md) for what replaces it.
+
 > Codename: Waypoint
 > Owner: Scott Vanden Warsen
 > Last updated: 2026-05-29
@@ -20,21 +22,21 @@ A self-hosted, mobile-first PWA that replaces the Google Doc / Google Sheet / Sp
 
 ## 2. Tech Stack
 
-| Layer                | Choice                                                                                                                                                    | Rationale                                                                                            |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Frontend             | **SvelteKit** (TypeScript)                                                                                                                                | Lighter than Next, great PWA support, gentler learning curve for first webapp                        |
-| UI                   | **Tailwind CSS** + custom design tokens                                                                                                                   | Fast iteration, no CSS-in-JS overhead                                                                |
-| Component primitives | **Melt UI** or **shadcn-svelte**                                                                                                                          | Headless, accessible, themeable                                                                      |
-| Backend              | **PocketBase** (Go binary, SQLite under the hood)                                                                                                         | Auth, DB, file storage, realtime, admin UI in one binary; matches open-source/self-hosted preference |
-| Auth                 | PocketBase email + 6-digit code                                                                                                                           | No passwords; less friction; sidesteps magic-link device trap                                        |
-| Maps / Places        | **Google Maps Platform** (Places API New, with session tokens)                                                                                            | Best worldwide coverage; usage well within free tier                                                 |
-| Flight data          | **AeroDataBox** (RapidAPI)                                                                                                                                | Freemium, sufficient for personal volume                                                             |
-| Email delivery       | **Resend**                                                                                                                                                | Free tier 3000/month; clean API                                                                      |
-| Analytics            | **Umami** (self-hosted)                                                                                                                                   | Privacy-first, no cookies, lightweight                                                               |
-| Reverse proxy + SSL  | **Caddy**                                                                                                                                                 | Auto Let's Encrypt; trivial config                                                                   |
-| Hosting (production) | **Home server "basecamp"** — self-hosted, public via Cloudflare Tunnel. Infra → `homeserver-stacks/BASECAMP.md`; deploy → `docs/NAS_MIGRATION_RUNBOOK.md` | Open-source, self-hosted, low cost                                                                   |
-| Hosting (preview)    | Local dev / isolated PocketBase over Tailscale                                                                                                            | —                                                                                                    |
-| Backups              | Nightly cron rsync of PocketBase SQLite to second location (B2/S3 or another box)                                                                         | Cheap, simple, sufficient                                                                            |
+| Layer                | Choice                                                                                                                                                            | Rationale                                                                                            |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Frontend             | **SvelteKit** (TypeScript)                                                                                                                                        | Lighter than Next, great PWA support, gentler learning curve for first webapp                        |
+| UI                   | **Tailwind CSS** + custom design tokens                                                                                                                           | Fast iteration, no CSS-in-JS overhead                                                                |
+| Component primitives | **Melt UI** or **shadcn-svelte**                                                                                                                                  | Headless, accessible, themeable                                                                      |
+| Backend              | **PocketBase** (Go binary, SQLite under the hood)                                                                                                                 | Auth, DB, file storage, realtime, admin UI in one binary; matches open-source/self-hosted preference |
+| Auth                 | PocketBase email + 6-digit code                                                                                                                                   | No passwords; less friction; sidesteps magic-link device trap                                        |
+| Maps / Places        | **Google Maps Platform** (Places API New, with session tokens)                                                                                                    | Best worldwide coverage; usage well within free tier                                                 |
+| Flight data          | **AeroDataBox** (RapidAPI)                                                                                                                                        | Freemium, sufficient for personal volume                                                             |
+| Email delivery       | **Resend**                                                                                                                                                        | Free tier 3000/month; clean API                                                                      |
+| Analytics            | **Umami** (self-hosted)                                                                                                                                           | Privacy-first, no cookies, lightweight                                                               |
+| Reverse proxy + SSL  | **Caddy**                                                                                                                                                         | Auto Let's Encrypt; trivial config                                                                   |
+| Hosting (production) | **Home server "basecamp"** — self-hosted, public via Cloudflare Tunnel. Infra → `homeserver-stacks/BASECAMP.md`; deploy → `docs/archive/NAS_MIGRATION_RUNBOOK.md` | Open-source, self-hosted, low cost                                                                   |
+| Hosting (preview)    | Local dev / isolated PocketBase over Tailscale                                                                                                                    | —                                                                                                    |
+| Backups              | Nightly cron rsync of PocketBase SQLite to second location (B2/S3 or another box)                                                                                 | Cheap, simple, sufficient                                                                            |
 
 ---
 
@@ -84,37 +86,34 @@ All test harnesses require PocketBase running via `./backend/start.sh` with `WAY
 
 ## 4. User Roles & Permissions
 
-| Action                                                          |      Owner       |     Co-Owner     |              Traveler               |    Viewer    |            Public (archive link)            |
-| --------------------------------------------------------------- | :--------------: | :--------------: | :---------------------------------: | :----------: | :-----------------------------------------: |
-| Create/edit trip metadata                                       |        ✓         |        ✓         |                  —                  |      —       |                      —                      |
-| Add/edit/delete items                                           |        ✓         |        ✓         | suggest only\*; edit OWN immediate‡ |      —       |                      —                      |
-| Self-assign (toggle own `assigned_to`)                          |        ✓         |        ✓         |           ✓ (immediate)†            |      —       |                      —                      |
-| Say Not going (own `not_going`, #402)                           |    ✓ own only    |    ✓ own only    |       ✓ own only (immediate)†       |      —       |                      —                      |
-| Book / unbook items                                             |        ✓         |        ✓         |            suggest only             |      —       |                      —                      |
-| Mark done / use closeout wizard (item walk)                     |        ✓         |        ✓         |                 ✓§                  |      —       |                      —                      |
-| Publish public record (closeout publish step / Publish control) |        ✓         |        ✓         |                  —                  |      —       |                      —                      |
-| View Trip Vault                                                 |        ✓         |        ✓         |       ✓ (with trip password)        |      —       |                      —                      |
-| Edit Trip Vault                                                 |        ✓         |        ✓         |                  —                  |      —       |                      —                      |
-| Add expenses                                                    |        ✓         |        ✓         |                  ✓                  |      —       |                      —                      |
-| View expense ledger                                             |        ✓         |        ✓         |                  ✓                  |      —       |                      —                      |
-| Settle up                                                       |        ✓         |        ✓         |                  ✓                  |      —       |                      —                      |
-| Submit suggestions                                              | ✓ (auto-approve) | ✓ (auto-approve) |             ✓ (queued)              | comment only |                      —                      |
-| Approve suggestions                                             |        ✓         |        ✓         |                  —                  |      —       |                      —                      |
-| Comment on items                                                |        ✓         |        ✓         |                  ✓                  |      ✓       |                      —                      |
-| Vote on items                                                   |        ✓         |        ✓         |                  ✓                  |      —       |                      —                      |
-| Capture/edit own daily Memory (#269, ADR-0007)                  |        ✓         |        ✓         |                  ✓                  |      —       |                      —                      |
-| View trip memories                                              |        ✓         |        ✓         |                  ✓                  |      ✓       |              — (never public)               |
-| Invite Travelers / Viewers                                      |        ✓         |        ✓         |                  ✓                  |      —       |                      —                      |
-| Invite Co-Owners                                                |        ✓         |        ✓         |                  —                  |      —       |                      —                      |
-| Promote Traveler → Co-Owner                                     |        ✓         |        ✓         |                  —                  |      —       |                      —                      |
-| Remove members                                                  |        ✓         |        ✓         |                  —                  |      —       |                      —                      |
-| View archive (post-trip)                                        |        ✓         |        ✓         |                  ✓                  |      ✓       | ✓ (when `archive_publish_at` reached, #241) |
+| Action                                                          |   Owner    |  Co-Owner  |              Traveler               | Viewer |            Public (archive link)            |
+| --------------------------------------------------------------- | :--------: | :--------: | :---------------------------------: | :----: | :-----------------------------------------: |
+| Create/edit trip metadata                                       |     ✓      |     ✓      |                  —                  |   —    |                      —                      |
+| Add/edit/delete items                                           |     ✓      |     ✓      | suggest only\*; edit OWN immediate‡ |   —    |                      —                      |
+| Self-assign (toggle own `assigned_to`)                          |     ✓      |     ✓      |           ✓ (immediate)†            |   —    |                      —                      |
+| Say Not going (own `not_going`, #402)                           | ✓ own only | ✓ own only |       ✓ own only (immediate)†       |   —    |                      —                      |
+| Book / unbook items                                             |     ✓      |     ✓      |            suggest only             |   —    |                      —                      |
+| Mark done / use closeout wizard (item walk)                     |     ✓      |     ✓      |                 ✓§                  |   —    |                      —                      |
+| Publish public record (closeout publish step / Publish control) |     ✓      |     ✓      |                  —                  |   —    |                      —                      |
+| View Trip Vault                                                 |     ✓      |     ✓      |       ✓ (with trip password)        |   —    |                      —                      |
+| Edit Trip Vault                                                 |     ✓      |     ✓      |                  —                  |   —    |                      —                      |
+| Add expenses                                                    |     ✓      |     ✓      |                  ✓                  |   —    |                      —                      |
+| View expense ledger                                             |     ✓      |     ✓      |                  ✓                  |   —    |                      —                      |
+| Settle up                                                       |     ✓      |     ✓      |                  ✓                  |   —    |                      —                      |
+| Add items and ideas                                             |     ✓      |     ✓      |                  ✓                  |   —    |                      —                      |
+| Comment on items                                                |     ✓      |     ✓      |                  ✓                  |   ✓    |                      —                      |
+| Vote on items                                                   |     ✓      |     ✓      |                  ✓                  |   —    |                      —                      |
+| Capture/edit own daily Memory (#269, ADR-0007)                  |     ✓      |     ✓      |                  ✓                  |   —    |                      —                      |
+| View trip memories                                              |     ✓      |     ✓      |                  ✓                  |   ✓    |              — (never public)               |
+| Invite Travelers / Viewers                                      |     ✓      |     ✓      |                  ✓                  |   —    |                      —                      |
+| Invite Co-Owners                                                |     ✓      |     ✓      |                  —                  |   —    |                      —                      |
+| Promote Traveler → Co-Owner                                     |     ✓      |     ✓      |                  —                  |   —    |                      —                      |
+| Remove members                                                  |     ✓      |     ✓      |                  —                  |   —    |                      —                      |
+| View archive (post-trip)                                        |     ✓      |     ✓      |                  ✓                  |   ✓    | ✓ (when `archive_publish_at` reached, #241) |
 
-\*Traveler-suggested items can be auto-approved via per-trip setting (default: yes).
+†**Self-assign exception (#226, ADR-0011):** the owner-only gate on item edits has one narrow carve-out — a Traveler (and Co-Owner/Owner) may add or remove **their own** `trip_members.id` in an item's `assigned_to`, even on an item they didn't create, and it takes effect **immediately** . Declaring "I'm doing this" is a note about one's own participation, not a plan change an owner must approve. The exception is self-only: it is enforced in `items.pb.js` (the update hook compares old-vs-new `assigned_to` server-side and rejects any change to another member's id or to any other field), and Viewers are excluded. Assigning _other_ members stays the deliberate owner/co-owner edit-form path. **Not going (#402):** the same exception covers the caller's own id in `not_going` (going / not going / no answer, via `POST /api/items/:id/assign-self { state }`). Not going is self-only for **every** role, owners included, and Viewers can't answer. A member is in at most one of `assigned_to` / `not_going`; the server clears one when the other is set (an owner assigning someone going clears their not going).
 
-†**Self-assign exception (#226, ADR-0011):** the suggest-only gate on item edits has one narrow carve-out — a Traveler (and Co-Owner/Owner) may add or remove **their own** `trip_members.id` in an item's `assigned_to`, even on an item they didn't create, and it takes effect **immediately** (no review queue). Declaring "I'm doing this" is a note about one's own participation, not a plan change an owner must approve. The exception is self-only: it is enforced in `items.pb.js` (the update hook compares old-vs-new `assigned_to` server-side and rejects any change to another member's id or to any other field), and Viewers are excluded. Assigning _other_ members stays the deliberate owner/co-owner edit-form path. **Not going (#402):** the same exception covers the caller's own id in `not_going` (going / not going / no answer, via `POST /api/items/:id/assign-self { state }`). Not going is self-only for **every** role, owners included, and Viewers can't answer. A member is in at most one of `assigned_to` / `not_going`; the server clears one when the other is set (an owner assigning someone going clears their not going).
-
-‡**Creator-edit exception (#219):** "suggest only" governs contributing to _others'_ plans. A Traveler may **edit ALL fields of an item they created** (`created_by` == the caller's own `trip_members.id`) **directly and immediately** — including booking/money fields — with no suggestion queue. Enforced in `items.pb.js` (the update hook allows the write when `created_by` matches the caller's member id) and mirrored in the edit-form UI gate (the Edit affordance and the `…/edit` route both check the same condition, so a Traveler reaches and submits the form for their own item, while another member's item still 403s). **Delete remains owner/co-owner only** — a creator can edit but not delete. Editing items created by _others_ stays suggest-only.
+‡**Creator-edit exception (#219):** the owner-only edit gate covers _others'_ plans. A Traveler may **edit ALL fields of an item they created** (`created_by` == the caller's own `trip_members.id`) **directly and immediately** — including booking/money fields. Enforced in `items.pb.js` (the update hook allows the write when `created_by` matches the caller's member id) and mirrored in the edit-form UI gate (the Edit affordance and the `…/edit` route both check the same condition, so a Traveler reaches and submits the form for their own item, while another member's item still 403s). **Delete remains owner/co-owner only** — a creator can edit but not delete. Editing items created by _others_ stays owner-only.
 
 §**Closeout opens to travelers (#240, TRIP_WRAPUP_PRD Grill Resolution #13):** the closeout wizard's day-by-day done/considered **item walk** is open to **owner/co-owner/traveler** (anyone who traveled contributes to the record); **viewers** are redirected to the read-only record view, never the wizard. The wizard's loader and `finishCloseout` both gate server-side, and run only when the trip is `wrap-up` or `closed` (lifecycle gate — a planning/active trip can't reach closeout). Travelers walk **planned items only** and never see the unplanned [[Parking Lot]] ideas; their flow ends at "submit review → closed" with **no publish step**. The **publish decision** (the optional final closeout step AND the standalone "Publish record" control) stays **owner/co-owner only**, gated on role alone and enforced server-side (Slice 3).
 
@@ -273,7 +272,7 @@ Days are auto-generated from trip start/end dates and re-bucketed (multi-relatio
 | reviewed_by  | relation→trip_members, nullable   |                                             |
 | reviewed_at  | datetime, nullable                |                                             |
 
-**Auto-approval:** if author role is owner or co_owner, OR trip has `auto_approve_suggestions=true` and author is traveler, status auto-set to `approved` and the item is created/comment posted immediately. The suggestion record is still kept for audit/notification purposes.
+**ADR-0029:** only comments are written here now. Older `new_item` rows stay; nothing reads them.
 
 ### `votes`
 
@@ -340,7 +339,7 @@ A settlement is treated as a reverse-flow expense for balance calculation.
 
 ### `vault_entries` — **RETIRED (M7, 2026-06-07)**
 
-> Removed entirely and replaced by the `documents` collection. See `docs/V4_DOCUMENTS_PRD.md` and
+> Removed entirely and replaced by the `documents` collection. See `docs/archive/V4_DOCUMENTS_PRD.md` and
 > ADR-0005. Schema below kept for historical reference only; do not build against it.
 
 | Field           | Type                                                   | Notes                                            |
@@ -635,7 +634,7 @@ Each milestone is **independently shippable**. Do not start Mn+1 until Mn has be
 
 ### M7 — Documents & Vault retirement
 
-> Scope change registered 2026-06-07. Full spec: `docs/V4_DOCUMENTS_PRD.md` (ready-for-agent).
+> Scope change registered 2026-06-07. Full spec: `docs/archive/V4_DOCUMENTS_PRD.md` (ready-for-agent).
 > Decision record: `docs/adr/0005-retire-vault-no-client-side-encryption.md`.
 
 - **Retire Vault entirely** — delete `vault_entries` collection, `vault_password_hash`, `crypto.ts`,
@@ -661,12 +660,12 @@ Each milestone is **independently shippable**. Do not start Mn+1 until Mn has be
 6. **Day Detail** — timeline of planned items with anchor times, untimed items by sort_order, parking lot below, comments, day notes
 7. **Item Detail** — full item view + edit form
 8. **Item Quick-Add** — bottom sheet on mobile, slide-over on desktop
-9. **Suggestions Inbox** — list of pending suggestions for trips you own/co-own
+9. ~~Suggestions Inbox~~ (removed, ADR-0029)
 10. **Members** — list, role management, invite, remove
 11. **Budget** — line items, categories, per-person summary
 12. **Expenses** — entry form, list, balances, settle-up
 13. **Vault** — password unlock screen, then list of entries
-14. **Trip Settings** — slug, archive toggle, auto-approve toggle, vault password setup, danger zone
+14. **Trip Settings** — slug, archive toggle, vault password setup, danger zone
 15. **Notifications** — list, mark read
 16. **Closeout Wizard** — day-by-day planned items (done/considered), phase-level unplanned review with bulk auto-consider, inline item add; per-day trip memories review + retroactive memory add/edit (#269)
 17. **Trip Mode — Now** — what's happening now, next up, ongoing items; Note Before Bed memory prompt in the day-wrapped state (#269)
@@ -694,18 +693,14 @@ Every "add item" form has an optional **lookup field** at the top.
 - Manual entry always remains available below the lookup.
 - Edits to autofilled fields are always allowed.
 
-### Suggestions inbox (two-gate model)
+### Adding items
 
-- One inbox per trip (shared by Owner + Co-Owners; not per-user).
-- Items: who suggested it, when, the diff/payload, [Approve] [Edit & Approve] [Reject] buttons.
-- **Gate 1 — Suggestion approval:** pending → approved. Auto-approve (default on) skips this gate for traveler contributions. When auto-approve is off, UI tells the traveler their contribution will be reviewed.
-- **Gate 2 — Planning:** Approved suggestions become **unplanned items** (not planned). Promoting unplanned → planned is a separate action (drag to day, or explicit "plan this").
-- Auto-approved suggestions land in the inbox marked "auto-approved" so reviewers can see history.
+Every role but Viewer adds items directly (ADR-0029), credited to the adder. With a day it is planned; without, an idea.
 
 ### Parking lot
 
 - The parking lot is a filtered view: `status = unplanned` within a phase. Not a separate data structure.
-- Visible on day views as phase-scoped suggestion cards.
+- Visible on day views as phase-scoped idea cards.
 - Sorted by aggregate vote score descending, then sort_order.
 
 ### Phase editor (calendar) — #330 / ADR-0021
@@ -858,9 +853,9 @@ v1 = M1 through M5. Considered done when:
 
 ## 16. Changelog
 
-| Date       | Summary                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Reference                                                        |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| 2026-06-19 | **§Offline truthed up to shipped behavior (live-doc lie closed).** Offline shipped (PRD #203 / ADR-0010): read-only active trip after one online open, whole-trip prefetch on app-open (`offline-manifest`), SW caches what it serves behind a precached shell (`cache-policy`), automatic offline banner (no toggle — WP-A-004 closed), editing blocked offline, friendly "not available offline" state, device-scoped caches cleared on logout. Rewrote §Offline + the stale M4/M5 "full offline read mode / all trip data cached / full trip works offline" claims that never held against SSR. CONTEXT.md [[Document]] offline note verified accurate (unchanged). | docs/SPEC.md §Offline, PRD #203, ADR-0010, slices #253/#254/#255 |
-| 2026-06-07 | **M7 — Documents & Vault retirement registered.** Vault (`vault_entries`, `vault_password_hash`, client-side crypto, vault route) retired entirely; new `documents` domain (plain PDF/image artifacts, membership-gated, Item/Trip-scoped, offline-precached for active trip) takes its nav slot. Design handoff (_The Ledger_) grilled into the PRD. Supersedes Vault refs in §§4, 5, 8, 9.                                                                                                                                                                                                                                                                           | docs/V4_DOCUMENTS_PRD.md, ADR-0005                               |
-| 2026-05-29 | **v3 design alignment.** Slot → anchor time + time slot (derived). Status lifecycle expanded: unplanned → planned → done/considered. Flight promoted to first-class item type with AeroDataBox integration. Votes redesigned: Love/Like/Flexible/Dislike with avatar stacks, no visible score. Rank and parking_lot_scope removed — parking lot is now a filtered view (status = unplanned). Multi-day items via end_date. Phase colors removed (mode accent instead). Three modes → two modes + archive view. Closeout rewritten for new status lifecycle. Suggestion two-gate model (approved → unplanned, not planned). Ferry removed from transportation subtypes. | CONTEXT.md, GitHub #11                                           |
-| 2026-04-25 | Design system adopted. Paper/ink/moss/clay/gold/sky palette, Fraunces/Inter/JetBrains Mono fonts.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | M1.5 milestone                                                   |
+| Date       | Summary                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Reference                                                                |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| 2026-06-19 | **§Offline truthed up to shipped behavior (live-doc lie closed).** Offline shipped (PRD #203 / ADR-0010): read-only active trip after one online open, whole-trip prefetch on app-open (`offline-manifest`), SW caches what it serves behind a precached shell (`cache-policy`), automatic offline banner (no toggle — WP-A-004 closed), editing blocked offline, friendly "not available offline" state, device-scoped caches cleared on logout. Rewrote §Offline + the stale M4/M5 "full offline read mode / all trip data cached / full trip works offline" claims that never held against SSR. CONTEXT.md [[Document]] offline note verified accurate (unchanged). | docs/archive/SPEC.md §Offline, PRD #203, ADR-0010, slices #253/#254/#255 |
+| 2026-06-07 | **M7 — Documents & Vault retirement registered.** Vault (`vault_entries`, `vault_password_hash`, client-side crypto, vault route) retired entirely; new `documents` domain (plain PDF/image artifacts, membership-gated, Item/Trip-scoped, offline-precached for active trip) takes its nav slot. Design handoff (_The Ledger_) grilled into the PRD. Supersedes Vault refs in §§4, 5, 8, 9.                                                                                                                                                                                                                                                                           | docs/archive/V4_DOCUMENTS_PRD.md, ADR-0005                               |
+| 2026-05-29 | **v3 design alignment.** Slot → anchor time + time slot (derived). Status lifecycle expanded: unplanned → planned → done/considered. Flight promoted to first-class item type with AeroDataBox integration. Votes redesigned: Love/Like/Flexible/Dislike with avatar stacks, no visible score. Rank and parking_lot_scope removed — parking lot is now a filtered view (status = unplanned). Multi-day items via end_date. Phase colors removed (mode accent instead). Three modes → two modes + archive view. Closeout rewritten for new status lifecycle. Suggestion two-gate model (approved → unplanned, not planned). Ferry removed from transportation subtypes. | CONTEXT.md, GitHub #11                                                   |
+| 2026-04-25 | Design system adopted. Paper/ink/moss/clay/gold/sky palette, Fraunces/Inter/JetBrains Mono fonts.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | M1.5 milestone                                                           |

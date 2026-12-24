@@ -75,19 +75,17 @@ The `?=` operator in PB is "any of the multi-relation values matches". Required 
 
 The current baseline lets any member do anything. SPEC §3 carves out role-specific behavior that gets enforced over the course of M2:
 
-| Action                                                                                      |     Owner      |        Co-Owner        |                   Traveler                    |  Viewer   |
-| ------------------------------------------------------------------------------------------- | :------------: | :--------------------: | :-------------------------------------------: | :-------: |
-| trips.update (metadata)                                                                     |       ✓        |           ✓            |                       —                       |     —     |
-| trips.delete                                                                                |       ✓        |           —            |                       —                       |     —     |
-| trip_members.create (invite)                                                                |  ✓ all roles   |      ✓ all roles       |            ✓ traveler/viewer only             |     —     |
-| trip_members.update (promote / change role)                                                 |       ✓        | ✓ (not the sole owner) |                       —                       |     —     |
-| trip_members.delete (remove member)                                                         |       ✓        | ✓ (not the sole owner) |                   self only                   | self only |
-| items.create direct                                                                         |       ✓        |           ✓            |             — (suggests instead)              |     —     |
-| items.update / delete                                                                       |       ✓        |           ✓            |                       —                       |     —     |
-| suggestions.create (target_type=new_item)                                                   | ✓ auto-approve |     ✓ auto-approve     | ✓ queued unless trip.auto_approve_suggestions |     —     |
-| suggestions.update (approve/reject; Save via `/api/suggestions/update`, #444, pending only) |       ✓        |           ✓            |                       —                       |     —     |
-| suggestions.create (target_type=comment)                                                    |       ✓        |           ✓            |                       ✓                       |     ✓     |
-| checklist_items.update (check/uncheck)                                                      |       ✓        |           ✓            |                       ✓                       |     —     |
+| Action                                      |    Owner    |        Co-Owner        |        Traveler        |  Viewer   |
+| ------------------------------------------- | :---------: | :--------------------: | :--------------------: | :-------: |
+| trips.update (metadata)                     |      ✓      |           ✓            |           —            |     —     |
+| trips.delete                                |      ✓      |           —            |           —            |     —     |
+| trip_members.create (invite)                | ✓ all roles |      ✓ all roles       | ✓ traveler/viewer only |     —     |
+| trip_members.update (promote / change role) |      ✓      | ✓ (not the sole owner) |           —            |     —     |
+| trip_members.delete (remove member)         |      ✓      | ✓ (not the sole owner) |       self only        | self only |
+| items.create direct                         |      ✓      |           ✓            |      ✓ (as self)       |     —     |
+| items.update / delete                       |      ✓      |           ✓            |           —            |     —     |
+| suggestions.create (target_type=comment)    |      ✓      |           ✓            |           ✓            |     ✓     |
+| checklist_items.update (check/uncheck)      |      ✓      |           ✓            |           ✓            |     —     |
 
 Implementation strategy: anything expressible as a PB rule expression goes into the rule. Anything that requires reading `trip_members.role` or cross-record logic (e.g. "cannot remove the sole owner") goes into a server hook in `pb_hooks/` and the rule stays at "member-of-trip". The hook rejects with `BadRequestError` / `ForbiddenError` and the harness asserts the resulting status.
 
@@ -141,7 +139,7 @@ Lands the long-documented "Target rules per SPEC §3" matrix for `items` and `ph
 | `phases`   | member | member | owner/co_owner (hook) | owner/co_owner (hook) | owner/co_owner (hook) |
 
 - **rules stay `MEMBER_VIA_TRIP`** — the role gate is enforced in `items.pb.js` (create/update/delete) and the extended `phases.pb.js` (create/update/delete, registered _before_ the existing day-rebucket hooks so a denied write throws before any `e.next()` and never rebuckets). The rule can't carry the role: for **update/delete** the acting caller isn't the author, and correlating the caller's role needs `trip.trip_members_via_trip.role ?= "owner"` alongside `...user ?= auth`, where the two `?=` can match _different_ member rows (the multi-relation aliasing gotcha). For **items.create** `created_by` is single-relation, but the **import** and **closeout** flows create items without setting `created_by`, so a `created_by.role` create rule would 403 those owner-only flows — rejected. **phases** has no `created_by` field at all. Each hook resolves the caller's _actual_ `trip_members` row and rejects any role but owner/co_owner.
-- **items.create — travelers suggest, they don't create.** The `items/new` action routes every traveler through `/api/suggestions/create` (admin context, bypasses the gate): auto-approved when `trip.auto_approve_suggestions` is on (item created immediately), queued otherwise. SPEC §4 "Add/edit/delete items: traveler suggest only\*" — the asterisk = auto-approvable. Owner/co_owner keep the direct-create path.
+- **items.create — travelers add their own (ADR-0029).** `items.pb.js` credits the item to the caller, sets planned or unplanned by whether it has a day, and refuses done/considered (closeout replacement excepted). The approval queue is gone.
 - **owner/co_owner flows unchanged** — all existing item/phase create/edit/reorder/delete/book paths pass the hook (caller is owner/co_owner). Harness: `items` + `phases` create/update/delete cells flip to `OWNER_COOWNER_ONLY` (traveler + viewer now deny; the fixture item/phase is owner-authored, so traveler/viewer mutating it deny on the caller's role). UI affordance-hiding for travelers/viewers on day-view/phase/item surfaces is a separate follow-up; this issue is the server-side enforcement.
 
 ## Going: self-assign and Not going (#226 / #402)
@@ -160,8 +158,7 @@ Three-state Going (CARD_SYSTEM D6): a member is **going** (in `items.assigned_to
 - **Exclusive lists (model hooks `onRecordCreate` / `onRecordUpdate`):** they run on every save, REST and internal `e.app.save` alike. A member found in both lists after a change: newly added to `not_going` but not newly going → removed from `assigned_to`; anything else (newly going, both at once, a new record) → removed from `not_going` (going wins). So an owner assigning someone going clears that member's not going. **Intended (Scott, 2026-10-07):** the owner can override a member's "not going", and the item form's assignment does so, knowing the owner can't see who said not going and that a stale form can clear it too.
 - **Endpoint:** `POST /api/items/:id/assign-self { state: going | not_going | no_answer }` writes only the caller's id with relation modifiers (`assigned_to+`, `not_going-` …), through the caller's own auth, so these hooks still apply. An empty body is the legacy "+ Me" toggle (going ↔ no answer); a JSON body that isn't an object is a 400. Re-sending your current state returns it with no write (PB refuses a traveler's no-change update). PB `err.status` passes through. Not concurrency-safe: the modifiers apply to the record as loaded, so two answers within a few ms can lose one (accepted).
 - **Departure (`/api/members/remove`):** `items.not_going` is `block_multi` like `assigned_to` (keep → stays on the tombstone and blocks purge; `can-purge` probes it). Reassign moves the departed's answer to the target unless the target already answered the other way (their own answer wins); cascade clears it.
-- **Suggestion approval:** the new item gets the payload's `assigned_to` and, of its `not_going`, only the author's own id.
-- Harness: `test-rules.mjs` `#402` block (role × own/other × going/not going/no answer, exclusivity, guards, departure) and `test-suggestions.mjs` §14.
+- Harness: `test-rules.mjs` `#402` block (role × own/other × going/not going/no answer, exclusivity, guards, departure).
 
 ## Documents (#70)
 

@@ -1,8 +1,19 @@
 # Waypoint redeploy runbook — steady-state (main → basecamp)
 
 The **repeatable** procedure for shipping a new `main` to the live basecamp container.
-For the one-time Fly.io→NAS migration see `docs/NAS_MIGRATION_RUNBOOK.md` (historical).
+For the one-time Fly.io→NAS migration see `docs/archive/NAS_MIGRATION_RUNBOOK.md` (historical).
 Shared infra facts (SSH, layout, Caddy, backups) are canonical in `homeserver-stacks/BASECAMP.md`.
+
+## The script (#610, ADR-0030)
+
+The normal way to ship. The steps below explain it and are the manual fallback.
+
+```bash
+node scripts/deploy.mjs prepare          # origin/main; never changes the live app
+node scripts/deploy.mjs live <sha>       # only after Scott has typed "deploy" for that sha
+```
+
+`--dry-run` on either lists the steps. Bump the version (section 0) first. `prepare` rehearses on a copy of the backup and fails on any row-count change you have not explained with `--expect items=+3,suggestions=-3`. It also fails if a collection or field the old version reads is gone, retyped or newly required; it does **not** prove that old code works under changed access rules. Removing something is the second of two releases: once the live version no longer reads it, pass `--removes collection.field`. An agent runs `live` in the background (it can take minutes); if it is cut off, `node scripts/deploy.mjs back <sha>` puts the previous version back. `live` goes back by itself if a check fails, and never restores the database. The one-off dry runs in section 1b are still yours to do.
 
 **This deploys a data migration on real data. Every run: backup first, verify after, never touch `data/` or `waypoint.env`.**
 
@@ -61,6 +72,14 @@ curl -s -X POST http://localhost:8090/api/backups \
 ## 1b. Count, and dry-run any data migration (before shipping)
 
 Record row counts for every collection via the admin API (same TOKEN trick as step 1), and save them to a file. For each **data** migration in `git diff --name-only <deployed> <SHA> -- backend/pb_migrations`, run its own filter read-only against live, so you know the exact number of rows it will rewrite. (Example, v3.0.0: `0073` predicted 10 notification bodies; the boot log said `rewrote 10 notification bodies, 0 tombstone names`.) After the deploy, diff the counts. The only differences allowed are the ones you predicted.
+
+**#608 (ADR-0029) — waiting suggestions become items. Scott sees these counts before the deploy.** Read-only, superuser token as in step 1:
+
+- trips with auto-approve off: `GET /pb/api/collections/trips/records?perPage=1&filter=(auto_approve_suggestions=false)` → `totalItems`
+- waiting suggestions (rows `0092` turns into items): `GET /pb/api/collections/suggestions/records?perPage=1&filter=(status='pending'%26%26target_type='new_item')` → `totalItems`
+- suggestion votes: `GET /pb/api/collections/suggestion_votes/records?perPage=1` → `totalItems`
+
+Afterwards `items` is up by exactly the waiting count and no waiting rows remain.
 
 **v3.2 (#503/#411) — duplicate phase starts.** #411's tiling hooks assume no two phases of a trip share a `start_date` (review M2). Before shipping v3.2, dry-run on live (admin API, read-only): list phases sorted by `trip,start_date` and look for any trip with two rows on the same day. Expect 0. Anything else is a hard stop: surface the trips to Scott; fix by hand, never by script.
 

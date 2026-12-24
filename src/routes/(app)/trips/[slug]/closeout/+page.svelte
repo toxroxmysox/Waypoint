@@ -122,7 +122,7 @@
 	backHref="/trips/{data.trip.slug}"
 />
 
-<main class="mx-auto w-full max-w-lg flex-1 px-4 pt-4 pb-8 md-desktop:max-w-2xl">
+<main class="mx-auto w-full max-w-lg flex-1 px-4 pt-4 pb-8 wide:max-w-2xl">
 	{#if isOffline}
 		<div class="border-border mt-8 rounded-xl border bg-surface p-6 text-center">
 			<svg

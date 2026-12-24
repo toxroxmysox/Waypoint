@@ -3,7 +3,7 @@
 **Status:** Accepted
 **Date:** 2026-06-07
 **Deciders:** Scott
-**Context:** `docs/V4_DOCUMENTS_PRD.md` (Documents domain); `SPEC_BACKLOG.md` → Documents / Vault; supersedes the encryption fork recorded in the original Documents backlog entry.
+**Context:** `docs/archive/V4_DOCUMENTS_PRD.md` (Documents domain); `SPEC_BACKLOG.md` → Documents / Vault; supersedes the encryption fork recorded in the original Documents backlog entry.
 
 ## Decision
 

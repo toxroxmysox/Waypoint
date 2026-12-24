@@ -7,12 +7,10 @@ import { E2E_BASE } from './e2e-env';
 // Two browser contexts run concurrently (owner + traveler) to verify multi-user flows.
 //
 // Scope (M2g spec):
-//   - Inbox tab visible to owner/co_owner, hidden from traveler/viewer
-//   - Traveler creates item → lands as pending suggestion
-//   - Owner sees suggestion in inbox + approves → item appears
+//   - No Inbox: an old link lands on the trip (#608)
 //   - Comment from each role visible on item detail
 //   - Notifications bell visible on trip dashboard
-//   - Mobile responsive at 375px: inbox, members, comments, bell
+//   - Mobile responsive at 375px: members, comments, bell
 
 const BASE = E2E_BASE;
 // Direct-PB calls (auth-bypass + rules-fixture) target the same instance the
@@ -68,71 +66,20 @@ test.describe('M2 Collaboration', () => {
 		await setupFixture(EMAILS.owner);
 	});
 
-	test('inbox visible to owner on More page, hidden from traveler', async ({ browser }) => {
-		const { page: ownerPage, ctx: ownerCtx } = await devLogin(browser, EMAILS.owner);
-		const { page: travelerPage, ctx: travelerCtx } = await devLogin(browser, EMAILS.traveler);
-
-		try {
-			// Owner sees Inbox on the More page (dual-tree → scope to the visible subtree).
-			await ownerPage.goto(`${BASE}/trips/${tripSlug}/more`, { waitUntil: 'networkidle' });
-			await expect(
-				ownerPage.getByRole('link', { name: /inbox/i }).filter({ visible: true }).first()
-			).toBeVisible({ timeout: 10000 });
-
-			// Traveler does NOT see Inbox on the More page.
-			await travelerPage.goto(`${BASE}/trips/${tripSlug}/more`, { waitUntil: 'networkidle' });
-			await expect(
-				travelerPage.getByRole('link', { name: /inbox/i }).filter({ visible: true })
-			).not.toBeVisible({ timeout: 5000 });
-		} finally {
-			await ownerCtx.close();
-			await travelerCtx.close();
-		}
-	});
-
-	test('traveler item creation lands as pending suggestion', async ({ browser }) => {
-		// Note: rules-fixture creates the trip with auto_approve_suggestions = false by default.
-		const { page, ctx } = await devLogin(browser, EMAILS.traveler);
-
-		try {
-			await page.goto(`${BASE}/trips/${tripSlug}/items/new`, { waitUntil: 'networkidle' });
-
-			// The "You're a traveler" notice should be visible since auto_approve=false.
-			await expect(
-				page
-					.getByText(/traveler/i)
-					.filter({ visible: true })
-					.first()
-			).toBeVisible({ timeout: 10000 });
-			// Notice text contains "suggestion" — first visible since the submit button also matches /suggestion/i.
-			await expect(
-				page
-					.getByText(/suggestion/i)
-					.filter({ visible: true })
-					.first()
-			).toBeVisible();
-
-			// The submit button should say "Submit suggestion" not "Create item".
-			await expect(
-				page
-					.getByRole('button', { name: /submit suggestion/i })
-					.filter({ visible: true })
-					.first()
-			).toBeVisible();
-		} finally {
-			await ctx.close();
-		}
-	});
-
-	test('owner can view and access inbox', async ({ browser }) => {
+	test('there is no Inbox: no link on More, and an old link lands on the trip', async ({
+		browser
+	}) => {
 		const { page, ctx } = await devLogin(browser, EMAILS.owner);
 
 		try {
+			await page.goto(`${BASE}/trips/${tripSlug}/more`, { waitUntil: 'networkidle' });
+			await expect(page.getByRole('link', { name: /members/i }).first()).toBeVisible({
+				timeout: 10000
+			});
+			await expect(page.getByRole('link', { name: /inbox/i })).toHaveCount(0);
+
 			await page.goto(`${BASE}/trips/${tripSlug}/inbox`, { waitUntil: 'networkidle' });
-			// Inbox page loads without error.
-			await expect(
-				page.getByRole('heading', { name: /inbox/i, level: 1 }).filter({ visible: true }).first()
-			).toBeVisible({ timeout: 10000 });
+			await expect(page).toHaveURL(`${BASE}/trips/${tripSlug}`);
 		} finally {
 			await ctx.close();
 		}
@@ -143,27 +90,9 @@ test.describe('M2 Collaboration', () => {
 
 		try {
 			await page.goto(`${BASE}/trips/${tripSlug}`, { waitUntil: 'networkidle' });
-			await expect(
-				page
-					.getByRole('button', { name: /notifications/i })
-					.filter({ visible: true })
-					.first()
-			).toBeVisible({ timeout: 10000 });
-		} finally {
-			await ctx.close();
-		}
-	});
-
-	test('mobile responsive: inbox at 375px', async ({ browser }) => {
-		const { page, ctx } = await devLogin(browser, EMAILS.owner);
-
-		try {
-			await page.setViewportSize({ width: 375, height: 812 });
-			await page.goto(`${BASE}/trips/${tripSlug}/inbox`, { waitUntil: 'networkidle' });
-
-			const bodyWidth = await page.evaluate(() => document.body.scrollWidth);
-			const viewportWidth = await page.evaluate(() => window.innerWidth);
-			expect(bodyWidth).toBeLessThanOrEqual(viewportWidth);
+			await expect(page.getByRole('button', { name: /notifications/i }).first()).toBeVisible({
+				timeout: 10000
+			});
 		} finally {
 			await ctx.close();
 		}

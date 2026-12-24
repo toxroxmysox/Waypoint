@@ -7,6 +7,11 @@ paths:
 
 Pitfalls that boot clean and pass `pnpm check`.
 
+## Rules
+
+- Migrations: never delete or edit, only append.
+- Permissions: collection rules first; server hooks only for logic rules can't express. No realtime subscriptions.
+
 ## Hooks
 
 - Register handler-first: `onRecordCreateRequest(fn, 'items')`. Collection-first never fires and logs no error.

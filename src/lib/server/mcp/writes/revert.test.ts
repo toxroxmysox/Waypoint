@@ -6,10 +6,8 @@ const update: CommittedChange = {
 	action: 'update',
 	collection: 'items',
 	id: 'lunch',
-	via: 'record',
 	before: { title: 'Picnic lunch', start_time: '2026-11-03 09:00:00.000Z' },
 	after: { title: 'Lunch at Taberna', start_time: '2026-11-03 09:40:00.000Z' },
-	outcome: 'saved',
 	title: 'Picnic lunch',
 	committed: true
 };
@@ -47,7 +45,7 @@ describe('inverseOf', () => {
 		expect(inverseOf(create, null).skipped).toEqual(['Dinner was deleted']);
 	});
 
-	it('withdraws a pending suggestion, but not one already approved', () => {
+	it("says it can't undo a change that went out as a suggestion", () => {
 		const sug: CommittedChange = {
 			...update,
 			action: 'create',
@@ -56,11 +54,10 @@ describe('inverseOf', () => {
 			title: 'Cooking class',
 			suggestionId: 's1'
 		};
-		expect(inverseOf(sug, { status: 'pending' }).delete).toBe(true);
-		expect(inverseOf(sug, { status: 'approved' })).toEqual({
+		expect(inverseOf(sug, null)).toEqual({
 			data: null,
 			delete: false,
-			skipped: ['Cooking class: already approved — remove the item in the app']
+			skipped: ["Cooking class: was sent as a suggestion, so I can't undo it"]
 		});
 	});
 

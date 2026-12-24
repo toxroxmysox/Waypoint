@@ -5,7 +5,7 @@ Genuine unbuilt **frontier**, indexed by capability. One section per L1 capabili
 **Rules of the file:**
 
 - Entries are **frontier only** — not-yet-built work. Shipped work lives in the Map (status tags) and the code, not here.
-- Before starting an entry, amend `docs/SPEC.md` per the CLAUDE.md scope-change protocol. When promoting an entry into a milestone / issue, cut it from this file in the **same** commit that amends `SPEC.md`.
+- Before starting an entry, settle it in a grill (record in `docs/plans/`, decisions in `docs/adr/`). When promoting an entry into a milestone / issue, cut it from this file in the **same** commit that amends `SPEC.md`.
 - Entries leave only when **built** or during an **explicit backlog audit** — never auto-pruned for sitting.
 - _ADR-accepted ≠ shipped._ Several entries below are decided (ADR exists) but unbuilt; the ADR is the design, this is the queue.
 
@@ -185,7 +185,7 @@ _Every booking reference — file or code — one tap away. Core upload/view/del
 ### Remaining v4 slices
 
 - **Clipboard paste** (#73 — paste screenshots) · **Preview surfaces** (#72) · **Offline precache** of the active trip's Documents (#74).
-- **Ref:** `docs/V4_DOCUMENTS_PRD.md`.
+- **Ref:** `docs/archive/V4_DOCUMENTS_PRD.md`.
 
 ### Receipt on the expense — 3rd Document parent scope
 
@@ -236,7 +236,7 @@ _The trip ends well and lives on — private keepsake + public record; the data 
 - **Decisions (PRD/ADR):** Memory ≠ Document (separate entity/collection/context; scope by entry point, no OCR). Member-only, **excluded from the Public Archive**. Capture: Note Before Bed (Trip Mode, end of day) + live composer + retroactively in Closeout; review: Trip Mode Today + Closeout. **No standalone gallery** (that's the deferred cross-trip "living record"). Storage: PB file storage now, NAS later. Keep author **USER-resolvable** (so the Crew moonshot stays additive).
 - **Build:** SKIP grill (PRD pre-grilled) → SPEC amend → `to-issues` → exec. Add a capture door to the Trip Execution Add workflow.
 - **`heic.ts` does NOT exist** — HEIC transcoding (client-side WASM, pre-upload; a _shared_ Memory+Documents capability) is its **own** slice, not a free pull.
-- **Ref:** `docs/TRIP_MEMORY_PRD.md` · ADR-0007.
+- **Ref:** `docs/archive/TRIP_MEMORY_PRD.md` · ADR-0007.
 
 ### Wrap-up completion
 

@@ -4,7 +4,7 @@
 // trip, then every touched field must still hold its preview value (stale →
 // refuse, re-propose). Record changes go in ONE PB batch (a transaction: all or
 // nothing) with the user's own token, so PB rules + hooks decide as in the app.
-// A traveler's item adds then go through the app's suggestion route. Last, the
+// Last, the
 // private AI Change audit row (superuser: members can't write it).
 import { env } from '$env/dynamic/private';
 import { ClientResponseError } from 'pocketbase';
@@ -14,9 +14,8 @@ import { scrub } from '../present';
 import { assertCanWrite, writesEnabled } from './gate';
 import { cascadeFor, sameCascade } from './cascade';
 import { loadSnapshot, pbLoader } from './loader';
-import { outcomeLine } from './preview';
+import { SAVED } from './preview';
 import { markCommitted, staleFields, takeProposal } from './proposals';
-import { WRITABLE } from './registry';
 import type { CommittedChange, Proposal } from './types';
 
 export const ALREADY_SAVED = 'Already saved.';
@@ -126,10 +125,9 @@ async function commitClaimed(
 			"The trip's phases or plans changed since the preview, so the date change would do something else now. Ask me to propose again."
 		);
 
-	const records = p.changes.filter((c) => c.via === 'record');
-	if (records.length) {
+	if (p.changes.length) {
 		const batch = ctx.pb.createBatch();
-		for (const c of records) {
+		for (const c of p.changes) {
 			if (c.action === 'create') batch.collection(c.collection).create({ id: c.id, ...c.after });
 			else batch.collection(c.collection).update(c.id, c.after);
 		}
@@ -139,40 +137,20 @@ async function commitClaimed(
 			throw new Error(
 				batchErrorText(
 					err,
-					records.map((c) => c.title)
+					p.changes.map((c) => c.title)
 				),
 				{ cause: err }
 			);
 		}
 	}
 
-	const committed: CommittedChange[] = [];
-	for (const c of p.changes) {
-		if (c.via === 'record') {
-			committed.push({ ...c, committed: true });
-			continue;
-		}
-		// A traveler's item add, exactly as the app sends it (#175): the route
-		// queues it, or adds it straight away when the trip auto-approves.
-		const stamps = Object.keys(WRITABLE[c.collection]?.stamp ?? {});
-		const payload = Object.fromEntries(
-			Object.entries(c.after).filter(([k]) => k !== 'trip' && !stamps.includes(k))
-		);
-		try {
-			const res = await ctx.pb.send<{ suggestion_id: string }>('/api/suggestions/create', {
-				method: 'POST',
-				body: { trip_id: p.tripId, payload },
-				requestKey: null
-			});
-			committed.push({ ...c, committed: true, suggestionId: res.suggestion_id });
-		} catch (err) {
-			committed.push({ ...c, committed: false });
-			if (!records.length && committed.every((x) => !x.committed))
-				throw new Error(pbErrorText(err), { cause: err });
-		}
-	}
-
-	const outcome = outcomeLine(committed.filter((c) => c.committed));
+	const committed: CommittedChange[] = p.changes.map((c) => ({
+		...c,
+		// The previous version's undo checks for others' work only on 'record' rows (ADR-0030).
+		via: 'record' as const,
+		committed: true
+	}));
+	const outcome = SAVED;
 	// The data is written: never let the audit row turn that into an error (review I4).
 	try {
 		const row = await (await adminPb()).collection('ai_changes').create(

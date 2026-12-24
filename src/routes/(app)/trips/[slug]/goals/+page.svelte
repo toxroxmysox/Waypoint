@@ -64,7 +64,7 @@
 	]}
 />
 
-<main class="mx-auto w-full max-w-lg flex-1 px-4 pt-4 pb-8 md-desktop:max-w-2xl">
+<main class="mx-auto w-full max-w-lg flex-1 px-4 pt-4 pb-8 wide:max-w-2xl">
 	<div class="mb-3 flex items-baseline justify-between px-0.5">
 		<h1 class="font-display text-[22px] font-semibold text-ink">Goals</h1>
 		<span class="text-[11.5px] font-medium text-ink-muted">

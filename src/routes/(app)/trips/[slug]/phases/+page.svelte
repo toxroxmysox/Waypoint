@@ -20,7 +20,7 @@
 	]}
 />
 
-<main class="mx-auto w-full max-w-lg flex-1 space-y-4 px-4 pt-4 pb-8 md-desktop:max-w-2xl">
+<main class="mx-auto w-full max-w-lg flex-1 space-y-4 px-4 pt-4 pb-8 wide:max-w-2xl">
 	<!-- #196: legacy phase-less ideas, re-home each. -->
 	{#if data.orphans.length > 0}
 		<section

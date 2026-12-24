@@ -100,7 +100,8 @@ describe('places/details route', () => {
 			id: 'place-cache-1',
 			displayName: { text: 'Eiffel Tower' },
 			formattedAddress: 'Champ de Mars, Paris',
-			location: { latitude: 48.8584, longitude: 2.2945 }
+			location: { latitude: 48.8584, longitude: 2.2945 },
+			timeZone: 'Europe/Paris'
 		});
 		expect(fetchSpy).toHaveBeenCalledTimes(1); // STILL one — served from cache
 	});
@@ -184,7 +185,8 @@ describe('places/details route', () => {
 			'displayName',
 			'formattedAddress',
 			'id',
-			'location'
+			'location',
+			'timeZone'
 		]);
 		expect(JSON.stringify(body)).not.toContain('rawUpstreamJunk');
 	});

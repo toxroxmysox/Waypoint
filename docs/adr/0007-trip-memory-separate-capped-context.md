@@ -3,8 +3,8 @@
 **Status:** Accepted
 **Date:** 2026-06-09
 **Deciders:** Scott
-**Context:** `docs/TRIP_MEMORY_PRD.md` (Trip Memory domain); `SPEC_BACKLOG.md` → Trip Memory / Trip
-Mode / Archive & Portability. Follows the just-shipped Documents domain (`docs/V4_DOCUMENTS_PRD.md`,
+**Context:** `docs/archive/TRIP_MEMORY_PRD.md` (Trip Memory domain); `SPEC_BACKLOG.md` → Trip Memory / Trip
+Mode / Archive & Portability. Follows the just-shipped Documents domain (`docs/archive/V4_DOCUMENTS_PRD.md`,
 ADR-0005), which raised the question this ADR answers.
 
 ## Decision

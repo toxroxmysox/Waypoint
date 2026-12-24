@@ -1,4 +1,4 @@
-// #567 — goal, scenario and suggestion votes in get_trip: the record id, the
+// #567 — goal and scenario votes in get_trip: the record id, the
 // tally, and the caller's own vote id, so a change of mind is an update to that
 // vote (as get_item does for item votes, #520), never a second vote.
 import type { VoteValue } from '$lib/types';

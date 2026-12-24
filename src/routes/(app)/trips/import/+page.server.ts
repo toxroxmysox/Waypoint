@@ -9,6 +9,7 @@ import {
 	resolveImportItemStatus
 } from '$lib/portability/import';
 import type { Day, Phase } from '$lib/types';
+import { isValidTimeZone } from '$lib/shell/trip-time';
 import { sanitizeItemSpan } from '$lib/itinerary/item-span';
 
 export const load: PageServerLoad = async () => {
@@ -42,6 +43,17 @@ export const actions: Actions = {
 		}
 
 		const importData = validation.data;
+		// #602 — a file without a usable zone needs one from the importer.
+		const fileZone = importData.trip.timezone?.trim() ?? '';
+		const timezone = isValidTimeZone(fileZone)
+			? fileZone
+			: (data.get('timezone')?.toString().trim() ?? '');
+		if (!isValidTimeZone(timezone)) {
+			return fail(400, {
+				error: 'This file has no time zone. Pick a city or enter one, then import again.',
+				needsTimezone: true
+			});
+		}
 		const slug = generateImportSlug(importData.trip.title);
 		const tripStart = importData.trip.start_date.slice(0, 10);
 		const tripEnd = importData.trip.end_date.slice(0, 10);
@@ -54,6 +66,7 @@ export const actions: Actions = {
 			// null) and its own days collide with idx_days_trip_date(trip,date).
 			const trip = await locals.pb.collection('trips').create({
 				...importTripFields(importData.trip),
+				timezone,
 				slug,
 				start_date: tripStart + ' 00:00:00.000Z',
 				end_date: tripEnd + ' 00:00:00.000Z',

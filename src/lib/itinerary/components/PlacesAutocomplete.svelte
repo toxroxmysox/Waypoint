@@ -8,13 +8,23 @@
 	} from '$lib/itinerary/places-search';
 
 	let {
-		onSelect
+		onSelect,
+		cities = false,
+		placeholder = 'Search for a place...',
+		failText = 'Type the address manually.',
+		id
 	}: {
+		cities?: boolean;
+		placeholder?: string;
+		/** What to do instead when search or lookup is down. */
+		failText?: string;
+		id?: string;
 		onSelect: (place: {
 			name: string;
 			address: string;
 			coords: { lat: number; lng: number };
 			placeId: string;
+			timeZone: string | null;
 		}) => void;
 	} = $props();
 
@@ -33,7 +43,8 @@
 
 	// #377: latest-wins + AbortController. Without it a slow earlier response
 	// could resolve after a newer one and repaint stale suggestions mid-typing.
-	const places = createPlacesSearch();
+	// svelte-ignore state_referenced_locally
+	const places = createPlacesSearch(undefined, { cities });
 
 	function handleInput() {
 		clearTimeout(debounceTimer);
@@ -83,7 +94,8 @@
 			coords: place.location
 				? { lat: place.location.latitude, lng: place.location.longitude }
 				: { lat: 0, lng: 0 },
-			placeId: place.id ?? placeId
+			placeId: place.id ?? placeId,
+			timeZone: place.timeZone ?? null
 		});
 		sessionToken = crypto.randomUUID();
 		query = '';
@@ -114,7 +126,8 @@
 			onfocus={() => {
 				if (predictions.length > 0) showDropdown = true;
 			}}
-			placeholder="Search for a place..."
+			{id}
+			{placeholder}
 			class="w-full rounded-md border border-line bg-surface px-3 py-2 pr-8 text-sm text-ink"
 		/>
 		{#if resolving}
@@ -156,13 +169,13 @@
 
 	{#if searchFailed}
 		<p class="mt-1 text-xs text-error">
-			Place search isn't working right now. Type the address manually.
+			Place search isn't working right now. {failText}
 		</p>
 	{/if}
 
 	{#if lookupFailed}
 		<p class="mt-1 text-xs text-error">
-			Couldn't load that place. Try again, or type the address manually.
+			Couldn't load that place. Try again. {failText}
 		</p>
 	{/if}
 

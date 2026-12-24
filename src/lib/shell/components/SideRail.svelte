@@ -60,7 +60,7 @@
 	{/if}
 
 	<!-- Mode toggle (when active). Full pill at lg-desktop; an icon-sized variant
-	     fills the 72px md-desktop rail so 900–1279px isn't locked into Trip Mode
+	     fills the 72px md-desktop rail so 820–1279px isn't locked into Trip Mode
 	     with no "Edit plan" (#168). -->
 	{#if active && onToggleMode}
 		{@const toLabel = mode === 'trip' ? 'Edit plan' : 'Trip view'}

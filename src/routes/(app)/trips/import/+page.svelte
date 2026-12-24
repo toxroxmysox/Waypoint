@@ -2,12 +2,15 @@
 	import { enhance } from '$app/forms';
 	import { goto } from '$app/navigation';
 	import NavBar from '$lib/ui/NavBar.svelte';
+	import TimezoneField from '$lib/shell/components/TimezoneField.svelte';
+	import { isValidTimeZone } from '$lib/shell/trip-time';
 	import Button from '$lib/ui/Button.svelte';
 	import ServerErrorAlert from '$lib/ui/ServerErrorAlert.svelte';
 
 	let { form } = $props();
 
 	let submitting = $state(false);
+	let needsZone = $state(false);
 
 	let fileInput: HTMLInputElement | undefined = $state();
 	// #410: `fileInput.files` is a DOM property Svelte doesn't track, so gating the
@@ -22,6 +25,7 @@
 		hasFile = !!file;
 		if (!file) {
 			preview = null;
+			needsZone = false;
 			return;
 		}
 
@@ -29,6 +33,7 @@
 		reader.onload = () => {
 			try {
 				const data = JSON.parse(reader.result as string);
+				needsZone = !isValidTimeZone(data.trip?.timezone?.trim() ?? '');
 				if (data._waypoint_version === 1 && data.trip?.title) {
 					preview = {
 						title: data.trip.title,
@@ -53,7 +58,7 @@
 
 <NavBar title="Import Trip" back backHref="/trips" />
 
-<main class="mx-auto w-full max-w-lg flex-1 px-4 pt-4 pb-8 md-desktop:max-w-2xl">
+<main class="mx-auto w-full max-w-lg flex-1 px-4 pt-4 pb-8 wide:max-w-2xl">
 	<ServerErrorAlert {form} class="mb-4" />
 
 	<form
@@ -69,7 +74,8 @@
 					// form and returns to the trips list (#214 / ADR-0012).
 					await goto(result.location, { replaceState: true });
 				} else {
-					await update();
+					// reset: false — the chosen file has to survive a "needs a zone" reply.
+					await update({ reset: false });
 				}
 			};
 		}}
@@ -96,6 +102,10 @@
 				<p class="text-xs text-ink-muted">{preview.dates}</p>
 				<p class="text-xs text-ink-muted">{preview.phases} phases, {preview.items} items</p>
 			</div>
+		{/if}
+
+		{#if needsZone || (form && 'needsTimezone' in form)}
+			<TimezoneField />
 		{/if}
 
 		<Button

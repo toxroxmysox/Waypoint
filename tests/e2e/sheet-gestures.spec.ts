@@ -99,10 +99,10 @@ async function waitForSheetAtRest(page: Page): Promise<number> {
 	throw new Error(`sheet never settled (last top=${last})`);
 }
 
-/** Open the Add Expense sheet. Scoped `:visible` — AppShell dual-renders. */
+/** Open the Add Expense sheet. The rails are hidden at phone width. */
 async function openAddExpense(page: Page): Promise<number> {
 	await page.goto(`${BASE}/trips/${FIXTURE_SLUG}/expenses`, { waitUntil: 'networkidle' }); // FAB is client-side
-	await page.locator('[aria-label="Add expense"]:visible').first().click();
+	await page.locator('[aria-label="Add expense"]').first().click();
 	return waitForSheetAtRest(page);
 }
 
@@ -286,7 +286,6 @@ test.describe('BottomSheet gestures (#365)', () => {
 			// Pick any choice — each does `open = false; goto(...)`.
 			await page
 				.locator('[data-sheet-panel] a, [data-sheet-panel] button')
-				.filter({ visible: true })
 				.filter({ hasText: /expense|item|idea|note/i })
 				.first()
 				.click();
@@ -372,7 +371,7 @@ test.describe('BottomSheet gestures (#365)', () => {
 
 			// Closing by other means must POP the pushed entry, or back would need
 			// two presses forever after (the #235 history-depth scar).
-			await page.locator('[aria-label="Add expense"]:visible').first().click();
+			await page.locator('[aria-label="Add expense"]').first().click();
 			await expect(page.locator('[data-sheet-panel]')).toHaveCount(1);
 			await page.locator('.z-modal button[aria-label="Close"]').first().click();
 			await expect.poll(async () => page.locator('.z-modal').count(), { timeout: 5000 }).toBe(0);
@@ -389,7 +388,7 @@ test.describe('BottomSheet gestures (#365)', () => {
 		try {
 			await openAddExpense(page);
 
-			const desc = page.locator('.z-modal input[name="description"]:visible').first();
+			const desc = page.locator('.z-modal input[name="description"]').first();
 			await desc.fill('Half-typed dinner');
 
 			const sheet = page.locator('.z-modal');
@@ -467,11 +466,11 @@ test.describe('BottomSheet gestures (#365)', () => {
 			});
 
 			await page.goto(`${BASE}/trips/${FIXTURE_SLUG}/items/new`, { waitUntil: 'networkidle' });
-			const title = page.locator('input[name="title"]:visible').first();
+			const title = page.locator('input[name="title"]').first();
 			await title.fill('Half-typed item');
 
 			// The NavBar back button is the primary exit from this form.
-			const backBtn = page.locator('button[aria-label="Back"]:visible').first();
+			const backBtn = page.locator('button[aria-label="Back"]').first();
 			const formUrl = page.url();
 			await backBtn.click();
 
@@ -504,8 +503,8 @@ test.describe('BottomSheet gestures (#365)', () => {
 			// client-side, so clicking a not-yet-hydrated page silently does nothing
 			// and the poll below then burns its whole timeout for no reason.
 			await page.goto(`${BASE}/trips/${FIXTURE_SLUG}/items/new`, { waitUntil: 'networkidle' });
-			await page.locator('input[name="title"]:visible').first().waitFor();
-			await page.locator('button[aria-label="Back"]:visible').first().click();
+			await page.locator('input[name="title"]').first().waitFor();
+			await page.locator('button[aria-label="Back"]').first().click();
 			await expect.poll(() => page.url(), { timeout: 15000 }).not.toContain('/items/new');
 			await expect(page.getByText(/leave without saving/i)).toHaveCount(0);
 		} finally {
@@ -589,7 +588,7 @@ test.describe('BottomSheet gestures (#365)', () => {
 			await page.evaluate((y) => window.scrollTo(0, y), target);
 			await expect.poll(async () => page.evaluate(() => window.scrollY)).toBe(target);
 
-			await page.locator('[aria-label="Add idea or plan"]:visible').first().click();
+			await page.locator('[aria-label="Add idea or plan"]').first().click();
 			await waitForSheetAtRest(page);
 			await page.locator('.z-modal button[aria-label="Close"]').first().click();
 			await expect.poll(async () => page.locator('.z-modal').count(), { timeout: 5000 }).toBe(0);

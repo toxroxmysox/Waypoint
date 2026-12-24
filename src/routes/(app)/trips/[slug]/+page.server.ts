@@ -1,3 +1,5 @@
+import { zoneWarning, type ZoneWarning } from '$lib/shell/trip-zone';
+import { zoneAt } from '$lib/server/zone-at';
 import { fail, redirect, isRedirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import type { Item, ItemType, Day, Phase, Expense, Settlement, TripMember, Vote } from '$lib/types';
@@ -123,6 +125,7 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 		const canPitch = !isViewer(membership.role);
 		return {
 			lifecycle,
+			zoneProblem: null as ZoneWarning | null,
 			// The onboarding welcome card is a planning-Overview surface; the forming
 			// home carries its own guidance copy instead.
 			showWelcome: false,
@@ -213,6 +216,7 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 		const canManage = isOrganizer(membership.role);
 		return {
 			lifecycle,
+			zoneProblem: null as ZoneWarning | null,
 			showWelcome,
 			record,
 			canManage,
@@ -261,7 +265,8 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 	// summaries' item fields are fetched.
 	const items = await locals.pb.collection('items').getFullList<Item>({
 		filter: `trip = "${trip.id}"`,
-		fields: 'id,phase,day,end_date,type,title,status,booked,requires_booking,cost_estimate_usd'
+		fields:
+			'id,phase,day,end_date,type,title,status,booked,requires_booking,cost_estimate_usd,location_coords'
 	});
 
 	// #275 Adaptive onboarding CTA. Detect whether THIS member has votable content
@@ -301,8 +306,12 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 		balanceOwed = simplifyDebts(expenses, settlements).length > 0;
 	}
 
+	// #602 — organizers can fix the zone, so only they are told it looks wrong.
+	const organizer = membership.role === 'owner' || membership.role === 'co_owner';
+
 	return {
 		lifecycle,
+		zoneProblem: organizer ? zoneWarning(trip, items, zoneAt) : null,
 		showWelcome,
 		// #275 — drives the welcome card's adaptive primary CTA (vote vs goals).
 		votable,

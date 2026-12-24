@@ -1,47 +1,19 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
 	import Button from '$lib/ui/Button.svelte';
+	import { raisesKeyboard } from '$lib/shell/raises-keyboard';
 
 	// Shared anchored Save bar for the item create/edit forms (#344/#345).
 	// Extracted from items/new + items/[itemId]/edit, which carried byte-identical
 	// copies of this markup, focus logic, and CSS — a divergence trap (#344 was a
 	// bug that had to be fixed in two places).
-	// #444: `children` swaps the single button for a row of actions (the Suggestion
-	// edit view's Reject / Save / Approve). Same anchored bar, same keyboard rules.
-	let {
-		loading = false,
-		label,
-		children
-	}: { loading?: boolean; label: string; children?: Snippet } = $props();
+	let { loading = false, label }: { loading?: boolean; label: string } = $props();
 
 	// #236: the sticky bar collapses its BottomNav-clearance when a soft keyboard is
-	// open (BottomNav unmounts on focus, so the fixed 5rem clearance would leave the
-	// bar floating mid-viewport and jittering). #344: only treat a focus as
-	// "keyboard open" when the focused control actually raises a soft keyboard —
-	// a checkbox / radio / button / file / range / color <input> does NOT, so
-	// focusing "requires booking" must never hide the Create button.
-	const NON_KEYBOARD_INPUT_TYPES = new Set([
-		'checkbox',
-		'radio',
-		'button',
-		'submit',
-		'reset',
-		'file',
-		'range',
-		'color'
-	]);
-
+	// open (BottomNav unmounts then, so the fixed 5rem clearance would leave the
+	// bar floating mid-viewport and jittering).
 	let inputFocused = $state(false);
 	function handleFocusIn(e: FocusEvent) {
-		const el = e.target as HTMLElement | null;
-		if (!el) return;
-		const tag = el.tagName;
-		// <select> DOES raise a soft keyboard / iOS wheel that can cover the bar → hide.
-		if (tag === 'TEXTAREA' || tag === 'SELECT') {
-			inputFocused = true;
-		} else if (tag === 'INPUT') {
-			inputFocused = !NON_KEYBOARD_INPUT_TYPES.has((el as HTMLInputElement).type);
-		}
+		inputFocused = raisesKeyboard(e.target);
 	}
 	function handleFocusOut() {
 		inputFocused = false;
@@ -51,23 +23,19 @@
 <svelte:window onfocusin={handleFocusIn} onfocusout={handleFocusOut} />
 
 <div
-	class="save-bar fixed right-[var(--edge-right)] bottom-0 left-0 z-sticky mx-auto max-w-lg bg-paper px-4 md-desktop:left-[72px] md-desktop:max-w-2xl lg-desktop:right-[320px] lg-desktop:left-[240px]"
+	class="save-bar fixed right-[var(--edge-right)] bottom-0 left-0 z-sticky mx-auto max-w-lg bg-paper px-4 wide:max-w-2xl md-desktop:left-[72px] lg-desktop:right-[320px] lg-desktop:left-[240px]"
 	class:save-bar--keyboard={inputFocused}
 >
-	{#if children}
-		{@render children()}
-	{:else}
-		<Button type="submit" disabled={loading} {loading} variant="moss" size="lg" class="w-full">
-			{label}
-		</Button>
-	{/if}
+	<Button type="submit" disabled={loading} {loading} variant="moss" size="lg" class="w-full">
+		{label}
+	</Button>
 </div>
 
 <style>
 	/* #236: anchored Save bar. position:fixed at the viewport bottom so the Save button
 	   stays reachable while scrolling and never rests mid-page (no "stranded too high"
 	   dead space). Opaque bg-paper covers content behind it; padding-bottom clears the
-	   BottomNav (present only <900px — the desktop layout uses a SideRail instead).
+	   BottomNav (present only <820px — the desktop layout uses a SideRail instead).
 
 	   #345: the bar is centered to the FORM COLUMN, not the viewport. AppShell offsets
 	   the content column by the nav/context rails (md-desktop ml-72; lg-desktop
@@ -89,8 +57,8 @@
 			display: none;
 		}
 	}
-	/* No BottomNav to clear on the desktop layout (>=900px) → small pad only. */
-	@media (min-width: 900px) {
+	/* No BottomNav to clear on the desktop layout (>=820px) → small pad only. */
+	@media (min-width: 820px) {
 		.save-bar {
 			padding-bottom: 0.75rem;
 		}

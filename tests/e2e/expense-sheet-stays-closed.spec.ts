@@ -46,9 +46,7 @@ async function devLogin(browser: Browser) {
 	return { ctx, page };
 }
 
-// Visible-scoped: AppShell renders every page TWICE (mobile + desktop trees, one
-// CSS-hidden), so an unscoped count sees two sheets for one open sheet.
-const openSheets = (page: Page) => page.locator('[data-sheet-panel]').filter({ visible: true });
+const openSheets = (page: Page) => page.locator('[data-sheet-panel]');
 
 /**
  * Reach `?action=add` the way a USER does — a client-side navigation.
@@ -93,11 +91,7 @@ async function expectStaysClosed(page: Page) {
 }
 
 async function submitVisible(page: Page) {
-	await page
-		.getByRole('button', { name: 'Add Expense', exact: true })
-		.filter({ visible: true })
-		.first()
-		.click();
+	await page.getByRole('button', { name: 'Add Expense', exact: true }).first().click();
 }
 
 test.describe('Expense sheet stays closed after save (#387)', () => {
@@ -122,10 +116,10 @@ test.describe('Expense sheet stays closed after save (#387)', () => {
 			// Exactly what an item's "Log payment" deep-link produces.
 			const title = `Snorkel ${Date.now()}`;
 			await openAddVia(page, `action=add&amount=240&description=${encodeURIComponent(title)}`);
-			await expect(page.locator('input[name="description"]:visible').first()).toHaveValue(title);
+			await expect(page.locator('input[name="description"]').first()).toHaveValue(title);
 
 			await submitVisible(page);
-			await expect(page.getByText(title).filter({ visible: true }).first()).toBeVisible({
+			await expect(page.getByText(title).first()).toBeVisible({
 				timeout: 10000
 			});
 			await expectStaysClosed(page);
@@ -142,11 +136,11 @@ test.describe('Expense sheet stays closed after save (#387)', () => {
 			const title = `Coffee ${Date.now()}`;
 			await openAddVia(page, 'action=add');
 
-			await page.locator('input[name="amount_usd"]:visible').first().fill('4.50');
-			await page.locator('input[name="description"]:visible').first().fill(title);
+			await page.locator('input[name="amount_usd"]').first().fill('4.50');
+			await page.locator('input[name="description"]').first().fill(title);
 			await submitVisible(page);
 
-			await expect(page.getByText(title).filter({ visible: true }).first()).toBeVisible({
+			await expect(page.getByText(title).first()).toBeVisible({
 				timeout: 10000
 			});
 			await expectStaysClosed(page);
@@ -168,13 +162,9 @@ test.describe('Expense sheet stays closed after save (#387)', () => {
 			await submitVisible(page);
 			await expectStaysClosed(page);
 
-			await page
-				.getByRole('button', { name: 'Add expense' })
-				.filter({ visible: true })
-				.first()
-				.click();
+			await page.getByRole('button', { name: 'Add expense' }).first().click();
 			await expect(openSheets(page)).toHaveCount(1, { timeout: 10000 });
-			await expect(page.locator('input[name="description"]:visible').first()).toHaveValue('');
+			await expect(page.locator('input[name="description"]').first()).toHaveValue('');
 		} finally {
 			await ctx.close();
 		}

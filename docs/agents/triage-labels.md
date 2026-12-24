@@ -23,6 +23,12 @@ Three axes for tracking issues through the workflow.
 | `in-review`    | PR open, awaiting review            |
 | `wontfix`      | Will not be actioned                |
 
+## Priority
+
+| Label          | Meaning                                |
+| -------------- | -------------------------------------- |
+| `top-priority` | Do before other work of the same stage |
+
 ## Execution mode (determines supervision)
 
 | Label  | Meaning                    |

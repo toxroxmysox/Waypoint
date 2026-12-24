@@ -51,8 +51,8 @@ export const actions: Actions = {
 		const title = data.get('title')?.toString().trim();
 		const startDate = data.get('start_date')?.toString();
 		const endDate = data.get('end_date')?.toString();
-		const timezone =
-			data.get('timezone')?.toString().trim() || Intl.DateTimeFormat().resolvedOptions().timeZone;
+		// #602 — no default: a silent server or device zone put trips on the wrong clock.
+		const timezone = data.get('timezone')?.toString().trim() ?? '';
 		const locationSummary = data.get('location_summary')?.toString().trim() || '';
 
 		// #375 — `field` names the control the client should focus; it never
@@ -69,6 +69,12 @@ export const actions: Actions = {
 		}
 		if (startDate && endDate && new Date(startDate) > new Date(endDate)) {
 			return fail(400, { error: 'Start date must be before end date.', field: 'start_date' });
+		}
+		if (!timezone) {
+			return fail(400, {
+				error: 'Which time zone is the trip in? Pick a city, or enter one.',
+				field: 'timezone'
+			});
 		}
 		if (!isValidTimeZone(timezone)) {
 			return fail(400, { error: `"${timezone}" is not a valid timezone.`, field: 'timezone' });
@@ -100,6 +106,7 @@ export const actions: Actions = {
 		// (#395): a probe from here runs under the caller's view rule and can't
 		// see other people's trips, but the unique index is global.
 		const slug = toSlug(title) || 'trip';
+		const cover = data.get('cover_image');
 
 		try {
 			const trip = await locals.pb.collection('trips').create({
@@ -110,10 +117,11 @@ export const actions: Actions = {
 				timezone,
 				location_summary: locationSummary,
 				created_by: locals.user!.id,
-				auto_approve_suggestions: true,
 				archive_enabled: false,
 				archive_publish_after_days: 7,
-				archived: false
+				archived: false,
+				// #587 — optional; PocketBase checks type and size.
+				...(cover instanceof File && cover.size > 0 ? { cover_image: cover } : {})
 			});
 
 			redirect(303, `/trips/${trip.slug}`);

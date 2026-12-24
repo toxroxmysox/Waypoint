@@ -23,16 +23,16 @@ test.describe('M6 Polish', () => {
 
 	test('clone trip link visible on More page for owner', async ({ page }) => {
 		await page.goto(`${BASE}/trips/${SLUG}/more`, { waitUntil: 'networkidle' });
-		await expect(page.getByText('Clone trip').filter({ visible: true }).first()).toBeVisible();
+		await expect(page.getByText('Clone trip').first()).toBeVisible();
 	});
 
 	test('clone trip page renders with form', async ({ page }) => {
 		await page.goto(`${BASE}/trips/${SLUG}/clone`, { waitUntil: 'networkidle' });
 		await expect(page).toHaveURL(new RegExp(`/trips/${SLUG}/clone$`));
 
-		await expect(page.locator('input[name="title"]:visible').first()).toBeVisible();
-		await expect(page.locator('input[name="start_date"]:visible').first()).toBeVisible();
-		await expect(page.locator('input[name="include_phases"]:visible').first()).toBeVisible();
+		await expect(page.locator('input[name="title"]').first()).toBeVisible();
+		await expect(page.locator('input[name="start_date"]').first()).toBeVisible();
+		await expect(page.locator('input[name="include_phases"]').first()).toBeVisible();
 	});
 
 	// #86: the trip-wide Parking Lot page is retired (Parking Lot is phase-scoped).
@@ -40,7 +40,7 @@ test.describe('M6 Polish', () => {
 	test('parking lot link is gone from More page (#86)', async ({ page }) => {
 		await page.goto(`${BASE}/trips/${SLUG}/more`, { waitUntil: 'networkidle' });
 		// Wait for the menu to render via a sibling card that stays (Export is always present).
-		await expect(page.getByText('Export').filter({ visible: true }).first()).toBeVisible();
+		await expect(page.getByText('Export').first()).toBeVisible();
 		await expect(page.getByText('Parking lot')).toHaveCount(0);
 	});
 
@@ -63,7 +63,7 @@ test.describe('M6 Polish', () => {
 		await page.goto(`${BASE}/trips/${SLUG}`, { waitUntil: 'networkidle' });
 
 		// At 375px only the mobile subtree is visible.
-		const bottomNav = page.locator('nav:visible').last();
+		const bottomNav = page.locator('nav').last();
 		await expect(bottomNav).toBeVisible();
 	});
 
@@ -73,8 +73,6 @@ test.describe('M6 Polish', () => {
 
 		// SideRail shows from md-desktop (900px). The old `.side-rail` selector matched
 		// nothing, so its count guard skipped the assertion every run.
-		await expect(
-			page.getByRole('navigation', { name: 'Trip navigation' }).filter({ visible: true }).first()
-		).toBeVisible();
+		await expect(page.getByRole('navigation', { name: 'Trip navigation' }).first()).toBeVisible();
 	});
 });

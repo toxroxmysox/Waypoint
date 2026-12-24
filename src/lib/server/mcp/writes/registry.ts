@@ -32,8 +32,6 @@ export interface WritableSpec {
 	timeFields?: string[];
 	/** Date fields that accept 'YYYY-MM-DD'. */
 	dateFields?: string[];
-	/** Items: a traveler's create routes through /api/suggestions/create, as in the app. */
-	viaSuggestion?: true;
 	/** No create through the connector (rows the app makes itself, or the trip). */
 	updateOnly?: true;
 	/** No update through the connector (PB has no update path). */
@@ -62,7 +60,6 @@ export const WRITABLE: Record<string, WritableSpec> = {
 			notes: 'free-text trip notes',
 			countries: 'list of country codes',
 			photo_album_url: 'link to a shared album',
-			auto_approve_suggestions: 'owners only: add traveler suggestions straight away',
 			archived: 'owners only: lock the trip',
 			archive_enabled: 'owners only: public archive link',
 			archive_show_budget: 'owners only: show budget in the public archive',
@@ -98,7 +95,6 @@ export const WRITABLE: Record<string, WritableSpec> = {
 	items: {
 		label: 'trip items (plans and ideas: stays, travel, flights, activities, meals, notes)',
 		tripPath: 'trip',
-		viaSuggestion: true,
 		stamp: { created_by: 'member' },
 		dayField: 'day',
 		timeFields: ['start_time', 'end_time'],
@@ -193,7 +189,10 @@ export const WRITABLE: Record<string, WritableSpec> = {
 	trip_budgets: {
 		label: 'the trip budget (owners)',
 		tripPath: 'trip',
-		fields: { categories: 'list of {category, mode: per_day | total, total}' }
+		fields: {
+			categories: 'list of {category, mode: per_day | total, total}',
+			basis: 'person | group: whom the figures are for. Ask the user; never assume'
+		}
 	},
 	money_units: {
 		label: 'money groups (members who pool spending)',
@@ -280,13 +279,6 @@ export const WRITABLE: Record<string, WritableSpec> = {
 		validate: (_d, { trip }) =>
 			dated(trip) ? 'This trip already has dates, so the availability poll is closed.' : null
 	},
-	suggestion_votes: {
-		label:
-			"the user's own vote on a suggestion (only one they state; to change it, update the vote id get_trip gives as your_vote)",
-		tripPath: 'suggestion.trip',
-		stamp: { member: 'member' },
-		fields: { suggestion: 'suggestion id', value: 'love | like | flexible | dislike' }
-	},
 	memories: {
 		label: "the user's own memory thought for a day (no photos)",
 		tripPath: 'trip',
@@ -322,9 +314,9 @@ export const BLOCKED_COLLECTIONS: readonly string[] = [
 	'ai_changes',
 	'notifications',
 	'vault_entries',
-	// Created/approved only through the app's suggestion routes; a traveler's
-	// item add is routed there by the write layer (WritableSpec.viaSuggestion).
+	// Comments, and the retired approval queue's rows.
 	'suggestions',
+	'suggestion_votes',
 	// Written only by /api/scenarios/promote.
 	'decisions'
 ];

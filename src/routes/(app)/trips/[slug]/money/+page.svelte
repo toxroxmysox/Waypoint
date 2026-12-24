@@ -61,7 +61,7 @@
 </NavBar>
 
 <main
-	class="mx-auto w-full max-w-lg flex-1 space-y-4 px-4 pt-4 pb-[calc(2rem+env(safe-area-inset-bottom))] md-desktop:max-w-2xl"
+	class="mx-auto w-full max-w-lg flex-1 space-y-4 px-4 pt-4 pb-[calc(2rem+env(safe-area-inset-bottom))] wide:max-w-2xl"
 >
 	<!-- #230 / ADR-0015 — auto-scoped UNIT summary. Shown only when the viewer is in a
 	     declared multi-member Money Unit ("are my wife and I on budget?"). Unit budget =
@@ -134,6 +134,11 @@
 						<span class="text-ink-muted"
 							>· ${fmt(g.myBudget)} budget − ${fmt(g.myShare)} my share</span
 						>
+					</p>
+					<p class="mt-1 text-xs text-ink-muted">
+						{data.budgetBasis === 'person'
+							? 'Budget is set per person'
+							: 'Budget is your even share of the group budget'}
 					</p>
 				</div>
 			</Card>

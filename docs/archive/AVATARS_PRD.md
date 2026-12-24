@@ -19,12 +19,12 @@ comments, notifications — identify members by a one-letter initials chip. Ever
 reads as anonymous: a wall of "J", "S", "M" circles. The product is explicitly **user-focused and
 collaborative**, and faces are how people recognise each other at a glance.
 
-The schema has been ready since M1: migration [0001_users_auth.js](../backend/pb_migrations/0001_users_auth.js)
-added an `avatar` `FileField` to `users` (5 MB; jpeg/png/webp), and [`Avatar.svelte`](../src/lib/ui/Avatar.svelte)
+The schema has been ready since M1: migration [0001_users_auth.js](../../backend/pb_migrations/0001_users_auth.js)
+added an `avatar` `FileField` to `users` (5 MB; jpeg/png/webp), and [`Avatar.svelte`](../../src/lib/ui/Avatar.svelte)
 already accepts an `img` prop with `object-cover` framing and an initials fallback. **None of it is wired
 up.** Every call site passes only `initial=`. The reason it was never wired: `users` is **self-only**
-readable ([0014](../backend/pb_migrations/0014_explicit_rules_audit.js)), so a co-traveler literally cannot
-read another member's avatar through the API. [RULES.md:144](../backend/RULES.md) records the original
+readable ([0014](../../backend/pb_migrations/0014_explicit_rules_audit.js)), so a co-traveler literally cannot
+read another member's avatar through the API. [RULES.md:144](../../backend/RULES.md) records the original
 work-around intent — "cross-member lookup goes through `trip_members.display_name`, not other users'
 rows" — which has no avatar equivalent.
 
@@ -74,7 +74,7 @@ self-only`. Entry point from the `/trips` home.
 **No new collection. No new field.** This is the notable property of #59 — the data already exists.
 
 - `users.avatar` — `FileField`, `maxSelect:1`, `maxSize:5_242_880`, `mimeTypes:[image/jpeg, image/png,
-image/webp]`. From [0001](../backend/pb_migrations/0001_users_auth.js). Unchanged.
+image/webp]`. From [0001](../../backend/pb_migrations/0001_users_auth.js). Unchanged.
 - `users.name` — `TextField`, max 100. From 0001. Now editable via `/account`.
 
 The only backend change is **rule text** on the `users` collection (a new migration; rules are not data,
@@ -115,15 +115,15 @@ the user is absent (placeholder) or has no avatar.
 
 All already render `<Avatar>` with `initial=` only:
 
-| Surface                  | File                                                                                   |
-| ------------------------ | -------------------------------------------------------------------------------------- |
-| Vote stacks              | [`VoteStacks.svelte`](../src/lib/group-input/components/VoteStacks.svelte)             |
-| Members list             | [`members/+page.svelte`](<../src/routes/(app)/trips/[slug]/members/+page.svelte>)      |
-| Assignee picker          | [`AssignMemberSheet.svelte`](../src/lib/itinerary/components/AssignMemberSheet.svelte) |
-| Task assignee            | [`TaskRow.svelte`](../src/lib/itinerary/components/TaskRow.svelte)                     |
-| Checklist index stack    | [`ListIndexRow.svelte`](../src/lib/itinerary/components/ListIndexRow.svelte)           |
-| Goal author              | [`goals/+page.svelte`](<../src/routes/(app)/trips/[slug]/goals/+page.svelte>)          |
-| Comments / notifications | author chips in the collaboration components                                           |
+| Surface                  | File                                                                                      |
+| ------------------------ | ----------------------------------------------------------------------------------------- |
+| Vote stacks              | [`VoteStacks.svelte`](../../src/lib/group-input/components/VoteStacks.svelte)             |
+| Members list             | [`members/+page.svelte`](<../src/routes/(app)/trips/[slug]/members/+page.svelte>)         |
+| Assignee picker          | [`AssignMemberSheet.svelte`](../../src/lib/itinerary/components/AssignMemberSheet.svelte) |
+| Task assignee            | [`TaskRow.svelte`](../../src/lib/itinerary/components/TaskRow.svelte)                     |
+| Checklist index stack    | [`ListIndexRow.svelte`](../../src/lib/itinerary/components/ListIndexRow.svelte)           |
+| Goal author              | [`goals/+page.svelte`](<../src/routes/(app)/trips/[slug]/goals/+page.svelte>)             |
+| Comments / notifications | author chips in the collaboration components                                              |
 
 ## `/account` page
 

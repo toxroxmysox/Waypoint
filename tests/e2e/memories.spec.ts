@@ -12,8 +12,7 @@ import { E2E_BASE } from './e2e-env';
 // Harness (same as trip-mode-ideas-door.spec.ts):
 // - PocketBase with WAYPOINT_DEV_MODE=true + E2E_TEST_EMAIL set
 // - SvelteKit preview auto-booted by playwright.config.ts on :4173
-// AppShell renders +page.svelte TWICE (mobile + desktop) → scope every
-// assertion (incl. negatives) to the visible tree.
+// - SvelteKit preview auto-booted by playwright.config.ts on :4173
 
 const BASE_URL = E2E_BASE;
 const THOUGHT = 'E2E memory: the harbour at blue hour.';
@@ -65,44 +64,33 @@ test.describe('Trip Memory — Note Before Bed capture + Today review (#269)', (
 
 		// --- Now: Day wrapped + the Note Before Bed prompt. ---
 		await page.goto(`${BASE_URL}/trips/${tripSlug}/now`, { waitUntil: 'networkidle' });
-		await expect(page.getByText('Day wrapped').filter({ visible: true }).first()).toBeVisible({
+		await expect(page.getByText('Day wrapped').first()).toBeVisible({
 			timeout: 7000
 		});
-		const nbb = page.getByText('Note before bed').filter({ visible: true }).first();
+		const nbb = page.getByText('Note before bed').first();
 		await expect(nbb).toBeVisible();
 
 		// --- Capture: composer sheet → thought → save. ---
-		await page
-			.getByRole('button', { name: 'Capture today' })
-			.filter({ visible: true })
-			.first()
-			.click();
-		const thoughtBox = page.locator('textarea#memory-thought:visible').first();
+		await page.getByRole('button', { name: 'Capture today' }).first().click();
+		const thoughtBox = page.locator('textarea#memory-thought').first();
 		await expect(thoughtBox).toBeVisible();
 		await thoughtBox.fill(THOUGHT);
-		await page
-			.getByRole('button', { name: 'Save memory' })
-			.filter({ visible: true })
-			.first()
-			.click();
+		await page.getByRole('button', { name: 'Save memory' }).first().click();
 
 		// --- Review: the card renders under Today's memories, attributed "You",
 		//     and the NBB prompt is gone (captured = never nag again). ---
-		const memSection = page.locator('[data-testid="today-memories"]:visible').first();
+		const memSection = page.locator('[data-testid="today-memories"]').first();
 		await expect(memSection.getByText(THOUGHT)).toBeVisible({ timeout: 7000 });
 		await expect(memSection.getByText('You', { exact: true })).toBeVisible();
-		await expect(page.getByText('Note before bed').filter({ visible: true })).toHaveCount(0);
+		await expect(page.getByText('Note before bed')).toHaveCount(0);
 
 		// --- Upsert-delete contract: edit → clear the thought → the button flips
 		//     to "Remove memory" → saving deletes the record. ---
 		await memSection.getByRole('button', { name: 'Edit your memory' }).first().click();
-		const editBox = page.locator('textarea#memory-thought:visible').first();
+		const editBox = page.locator('textarea#memory-thought').first();
 		await expect(editBox).toHaveValue(THOUGHT);
 		await editBox.fill('');
-		const removeBtn = page
-			.getByRole('button', { name: 'Remove memory' })
-			.filter({ visible: true })
-			.first();
+		const removeBtn = page.getByRole('button', { name: 'Remove memory' }).first();
 		await expect(removeBtn).toBeVisible();
 		await removeBtn.click();
 
@@ -110,21 +98,17 @@ test.describe('Trip Memory — Note Before Bed capture + Today review (#269)', (
 		//     NBB prompt re-arms (no memory today, not dismissed). ---
 		await expect(memSection.getByText('No memories yet')).toBeVisible({ timeout: 7000 });
 		await expect(memSection.getByText(THOUGHT)).toHaveCount(0);
-		const nbbAgain = page.getByText('Note before bed').filter({ visible: true }).first();
+		const nbbAgain = page.getByText('Note before bed').first();
 		await expect(nbbAgain).toBeVisible();
 
 		// --- "Not tonight" dismisses for the day — optional, never nagging. ---
-		await page
-			.getByRole('button', { name: 'Not tonight' })
-			.filter({ visible: true })
-			.first()
-			.click();
-		await expect(page.getByText('Note before bed').filter({ visible: true })).toHaveCount(0);
+		await page.getByRole('button', { name: 'Not tonight' }).first().click();
+		await expect(page.getByText('Note before bed')).toHaveCount(0);
 		// ...and stays dismissed across a reload (localStorage-backed).
 		await page.reload({ waitUntil: 'networkidle' });
-		await expect(page.getByText('Day wrapped').filter({ visible: true }).first()).toBeVisible({
+		await expect(page.getByText('Day wrapped').first()).toBeVisible({
 			timeout: 7000
 		});
-		await expect(page.getByText('Note before bed').filter({ visible: true })).toHaveCount(0);
+		await expect(page.getByText('Note before bed')).toHaveCount(0);
 	});
 });

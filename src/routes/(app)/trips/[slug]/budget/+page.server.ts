@@ -1,6 +1,7 @@
 import { fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import type { TripBudget, Expense, BudgetCategory, Item } from '$lib/types';
+import type { TripBudget, Expense, BudgetCategory, Item, TripMember } from '$lib/types';
+import { myShareByCategory, budgetBasis } from '$lib/money/money-summary';
 import { plannedByCategory } from '$lib/money/planned-by-category';
 
 const DEFAULT_CATEGORIES: BudgetCategory[] = [
@@ -27,7 +28,7 @@ export const load: PageServerLoad = async ({ parent, locals }) => {
 	// estimate (cost_estimate_usd). #198: the budget must compare planned vs budget
 	// vs spent, so we ride one field-limited items fetch (mirrors the Overview
 	// query) alongside the expenses fetch — no N+1, no extra round-trips.
-	const [expenses, items] = await Promise.all([
+	const [expenses, items, members] = await Promise.all([
 		locals.pb.collection('expenses').getFullList<Expense>({
 			filter: `trip = "${trip.id}"`,
 			sort: '-date,-id'
@@ -35,6 +36,10 @@ export const load: PageServerLoad = async ({ parent, locals }) => {
 		locals.pb.collection('items').getFullList<Item>({
 			filter: `trip = "${trip.id}"`,
 			fields: 'id,type,cost_estimate_usd'
+		}),
+		locals.pb.collection('trip_members').getFullList<TripMember>({
+			filter: `trip = "${trip.id}" && removed_at = ""`,
+			fields: 'id'
 		})
 	]);
 
@@ -55,7 +60,16 @@ export const load: PageServerLoad = async ({ parent, locals }) => {
 	}
 
 	// Sum the plan's estimate into the SAME budget categories (#198).
-	const plannedByCat = plannedByCategory(items);
+	let plannedByCat: Record<string, number> = plannedByCategory(items);
+
+	// #604 — compare like with like: a per-person budget against one person's money.
+	const perPerson = budgetBasis(budget) === 'person';
+	let spent = spentByCategory;
+	if (perPerson) {
+		spent = myShareByCategory(expenses, membership.id);
+		const heads = Math.max(1, members.length);
+		plannedByCat = Object.fromEntries(Object.entries(plannedByCat).map(([k, v]) => [k, v / heads]));
+	}
 
 	return {
 		trip,
@@ -63,10 +77,11 @@ export const load: PageServerLoad = async ({ parent, locals }) => {
 		budget,
 		defaultCategories: DEFAULT_CATEGORIES,
 		tripDays,
-		spentByCategory,
+		spentByCategory: spent,
 		plannedByCategory: plannedByCat,
 		isOwner,
-		memberCount: 0 // loaded client-side from parent if needed
+		/** '' = an organizer hasn't said yet; read as whole group. */
+		basis: budget?.basis ?? ''
 	};
 };
 
@@ -74,6 +89,13 @@ export const actions: Actions = {
 	saveBudget: async ({ request, locals, params }) => {
 		const fd = await request.formData();
 		const categoriesRaw = fd.get('categories')?.toString() || '[]';
+
+		const basis = fd.get('basis')?.toString();
+		if (basis !== 'person' && basis !== 'group') {
+			return fail(400, {
+				saveBudget: { error: 'Say whether this budget is per person or for the whole group.' }
+			});
+		}
 
 		let categories: BudgetCategory[];
 		try {
@@ -99,12 +121,14 @@ export const actions: Actions = {
 
 			if (existing) {
 				await locals.pb.collection('trip_budgets').update(existing.id, {
-					categories
+					categories,
+					basis
 				});
 			} else {
 				await locals.pb.collection('trip_budgets').create({
 					trip: trip.id,
-					categories
+					categories,
+					basis
 				});
 			}
 

@@ -54,12 +54,13 @@ function isAbortError(e: unknown): boolean {
 	return e instanceof Error && e.name === 'AbortError';
 }
 
-export function autocompleteUrl(query: string, sessionToken: string): string {
-	return `/api/places/autocomplete?input=${encodeURIComponent(query)}&session_token=${encodeURIComponent(sessionToken)}`;
+export function autocompleteUrl(query: string, sessionToken: string, cities = false): string {
+	return `/api/places/autocomplete?input=${encodeURIComponent(query)}&session_token=${encodeURIComponent(sessionToken)}${cities ? '&cities=1' : ''}`;
 }
 
 export function createPlacesSearch(
-	fetchImpl: FetchLike = fetch as unknown as FetchLike
+	fetchImpl: FetchLike = fetch as unknown as FetchLike,
+	{ cities = false }: { cities?: boolean } = {}
 ): PlacesSearch {
 	let ctrl: AbortController | null = null;
 	let seq = 0;
@@ -72,7 +73,7 @@ export function createPlacesSearch(
 			ctrl = myCtrl;
 
 			try {
-				const res = await fetchImpl(autocompleteUrl(query, sessionToken), {
+				const res = await fetchImpl(autocompleteUrl(query, sessionToken, cities), {
 					signal: myCtrl.signal
 				});
 				// Superseded while the request was open — drop it silently.

@@ -22,6 +22,7 @@
 	import { tripToday, tripTz } from '$lib/shell/trip-time';
 	import { enhance } from '$app/forms';
 	import type { Notification } from '$lib/types';
+	import CoverImage from '$lib/shell/components/CoverImage.svelte';
 	import LevelHeader from '$lib/itinerary/components/LevelHeader.svelte';
 	import NotesEditor from '$lib/itinerary/components/NotesEditor.svelte';
 	import { spanLabel, dateRangeLabel } from '$lib/itinerary/span-label';
@@ -150,7 +151,13 @@
 	/>
 {/if}
 
-<main class="mx-auto w-full max-w-lg flex-1 space-y-6 px-4 pt-4 pb-8 md-desktop:max-w-2xl">
+<main class="mx-auto w-full max-w-lg flex-1 space-y-6 px-4 pt-4 pb-8 wide:max-w-2xl">
+	{#if data.trip.cover_image}
+		<div class="overflow-hidden rounded-lg">
+			<CoverImage trip={data.trip} height="h-40" />
+		</div>
+	{/if}
+
 	{#if isForming}
 		<!-- #337 / ADR-0022 — the forming home IS the scenario board. Weigh candidate
 		     scenarios (where/when/how much); the winner promotes the trip out of
@@ -461,6 +468,24 @@
 		</LevelHeader>
 	{/if}
 
+	{#if data.zoneProblem}
+		<!-- #602 — every "today" and "now" on the trip runs on this zone. -->
+		<a
+			href="/trips/{data.trip.slug}/settings"
+			class="block rounded-lg border border-clay/40 bg-surface p-3 text-sm text-ink"
+			data-testid="zone-warning"
+		>
+			{#if data.zoneProblem.kind === 'blank'}
+				This trip has no time zone, so it runs on UTC.
+				{#if data.zoneProblem.suggested}Its places are in {data.zoneProblem.suggested}.{/if}
+			{:else}
+				This trip runs on {data.trip.timezone}, but its places are in
+				{data.zoneProblem.suggested}.
+			{/if}
+			<span class="font-medium text-accent underline underline-offset-2">Fix in Settings</span>
+		</a>
+	{/if}
+
 	{#if !isClosed && !isForming}
 		{#if showWelcomeCard}
 			<!-- #274 Onboarding spine — the unified welcome card. Renders ABOVE the day list
@@ -477,7 +502,7 @@
 					     (#275). The invited member usually lands in an already-populated trip, so
 					     a one-tap VOTE is the lowest-friction first win — but only when there's
 					     something left to rate. `data.votable.hasVotable` flips the primary action:
-					     unrated content → "Weigh in on what's been suggested" (→ swipe deck);
+					     unrated content → "Weigh in on the group's ideas" (→ swipe deck);
 					     nothing to rate (all voted) → "Add what you want" (→ /goals/capture). The
 					     other doors are always NAMED in the copy regardless. -->
 						<p class="font-display text-base text-ink-soft italic">Welcome aboard.</p>
@@ -495,7 +520,7 @@
 								<form method="POST" action="?/completeOnboarding" use:enhance={onboardEnhance}>
 									<input type="hidden" name="redirect_to" value={data.votable.swipeHref} />
 									<Button type="submit" variant="moss" size="sm" loading={onboardSubmitting}>
-										Weigh in on what's been suggested
+										Weigh in on the group's ideas
 									</Button>
 								</form>
 							{:else}

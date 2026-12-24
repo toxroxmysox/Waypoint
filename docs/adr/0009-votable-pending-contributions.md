@@ -3,7 +3,7 @@
 **Status:** Superseded by [ADR-0029](0029-travelers-add-items-directly.md) (2026-12-23)
 **Date:** 2026-06-13
 **Deciders:** Scott
-**Context:** `docs/TRIP_CONTRIBUTION_PRD.md` (Contribution loop); audit #116 (WP-B-001, WP-A-009). Builds directly on **ADR-0004** (goal votes use a separate collection, not polymorphic votes).
+**Context:** `docs/archive/TRIP_CONTRIBUTION_PRD.md` (Contribution loop); audit #116 (WP-B-001, WP-A-009). Builds directly on **ADR-0004** (goal votes use a separate collection, not polymorphic votes).
 
 ## Decision
 

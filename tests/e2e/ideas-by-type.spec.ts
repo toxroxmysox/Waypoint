@@ -42,8 +42,8 @@ test.describe('Ideas grouped by type (#424)', () => {
 		page
 	}) => {
 		await open(page, 375);
-		await page.locator('button[aria-expanded]:visible', { hasText: /ideas?/ }).click();
-		const zone = page.locator('[data-parking-zone]').filter({ visible: true });
+		await page.locator('button[aria-expanded]', { hasText: /ideas?/ }).click();
+		const zone = page.locator('[data-parking-zone]');
 		await expect(zone.locator('[data-idea-heading]')).toHaveText(HEADINGS);
 		await expect(zone.getByText('Sheboygan · $120')).toBeVisible();
 		await expect(zone.getByLabel(/Drag to/)).toHaveCount(0);
@@ -58,25 +58,23 @@ test.describe('Ideas grouped by type (#424)', () => {
 
 	test('1280px: the Ideas panel uses the same headings', async ({ page }) => {
 		await open(page, 1280);
-		const rail = page.locator('h3:visible', { hasText: 'Ideas' }).locator('xpath=..');
+		const rail = page.locator('h3', { hasText: 'Ideas' }).locator('xpath=..');
 		await expect(rail.locator('[data-idea-heading]')).toHaveText(HEADINGS);
 	});
 
 	test('Phase Detail groups the phase ideas the same way', async ({ page }) => {
 		await open(page, 768);
 		await page.goto(`${BASE}/trips/${SLUG}/phases/${phaseId}`, { waitUntil: 'networkidle' });
-		await expect(page.locator('[data-phase-ideas]:visible [data-idea-heading]')).toHaveText(
-			HEADINGS
-		);
+		await expect(page.locator('[data-phase-ideas] [data-idea-heading]')).toHaveText(HEADINGS);
 	});
 
 	test('mouse: dragging a whole idea card onto the day plans it', async ({ page }) => {
 		await open(page, 768);
-		await page.locator('button[aria-expanded]:visible', { hasText: /ideas?/ }).click();
+		await page.locator('button[aria-expanded]', { hasText: /ideas?/ }).click();
 		const idea = page
-			.locator('[data-parking-zone]:visible')
+			.locator('[data-parking-zone]')
 			.getByRole('listitem', { name: 'The American Club' });
-		const target = page.locator('[data-day-timeline]:visible > div').first();
+		const target = page.locator('[data-day-timeline] > div').first();
 		const from = (await idea.boundingBox())!;
 		const to = (await target.boundingBox())!;
 		const planned = page.waitForResponse(
@@ -90,9 +88,7 @@ test.describe('Ideas grouped by type (#424)', () => {
 		await page.mouse.up();
 		await planned;
 		await page.reload({ waitUntil: 'networkidle' });
-		await expect(
-			page.locator('[data-day-timeline]:visible').getByText('The American Club')
-		).toBeVisible();
+		await expect(page.locator('[data-day-timeline]').getByText('The American Club')).toBeVisible();
 	});
 
 	test('touch: a long-press anywhere on the card drags it onto the day', async ({
@@ -112,11 +108,11 @@ test.describe('Ideas grouped by type (#424)', () => {
 		await page.waitForURL(/\/trips|\/claim/, { timeout: 15000 });
 		await page.goto(`${BASE}/trips/${SLUG}/days/${dayId}`, { waitUntil: 'networkidle' });
 		const cdp = await ctx.newCDPSession(page);
-		await page.locator('button[aria-expanded]:visible', { hasText: /ideas?/ }).click();
+		await page.locator('button[aria-expanded]', { hasText: /ideas?/ }).click();
 		const idea = page
-			.locator('[data-parking-zone]:visible')
+			.locator('[data-parking-zone]')
 			.getByRole('listitem', { name: 'Rental car, 3 days' });
-		const target = page.locator('[data-day-timeline]:visible > div').first();
+		const target = page.locator('[data-day-timeline] > div').first();
 		const f = (await idea.boundingBox())!;
 		const t = (await target.boundingBox())!;
 		// The title row: the vote pills (#425) sit lower and take their own taps.

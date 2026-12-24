@@ -63,10 +63,9 @@ async function openDay(browser: Browser, height = 812) {
 	return { ctx, page, cdp };
 }
 
-// AppShell renders the page twice (one CSS-hidden), so the zone is scoped to
-// the visible tree. The wrappers are the dndzone's direct children — 1:1 with
+// The wrappers are the dndzone's direct children — 1:1 with
 // the day's items by construction — and carry the item title as aria-label.
-const zone = (page: Page) => page.locator('[data-day-timeline]').filter({ visible: true });
+const zone = (page: Page) => page.locator('[data-day-timeline]');
 const cards = (page: Page) => zone(page).locator('> div');
 
 async function order(page: Page): Promise<string[]> {

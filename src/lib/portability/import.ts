@@ -52,7 +52,6 @@ export function importTripFields(trip: TripExport['trip']) {
 		countries: trip.countries || [],
 		photo_album_url: trip.photo_album_url || '',
 		archive_publish_after_days: trip.archive_publish_after_days || 7,
-		auto_approve_suggestions: trip.auto_approve_suggestions ?? true,
 		notes: trip.notes || ''
 	};
 }

@@ -1,152 +1,57 @@
 # Waypoint — Project Instructions
 
-Be as concise as possible. Sacrifice grammar for concision.
+Collaborative trip-planning PWA: SvelteKit 2 + Svelte 5, Tailwind v4, PocketBase 0.27.2. Live for real users. Terms: `CONTEXT.md`. Decisions: `docs/adr/`. Area rules in `.claude/rules/` load by path.
 
----
+## Scope
 
-## Scope discipline
-
-Work that spans sessions or needs a plan should trace to a GitHub Issue. File issues for bugs and future features you find; don't create one for each task you work on.
-Small, self-contained fixes (single-session, no plan needed) — just do them.
-Tickets state only what was agreed; mark anything unconfirmed [OPEN].
-Backlog ideas stay until built or removed in an explicit audit; age is no reason to prune.
-
-"Let's just..." on anything non-trivial is a scope-creep trigger. Interrogate:
-
-- Is this a quick fix or a rabbit hole?
-- If it's out of scope, park it as an issue (bug or future feature) rather than doing it now.
-
----
+- Work that spans sessions or needs a plan traces to a GitHub issue. File issues for bugs and future features you find, not one per task. Small single-session fixes need none.
+- Tickets state only what was agreed; mark anything unconfirmed [OPEN].
+- Backlog ideas stay until built or removed in an explicit audit; age is no reason to prune.
+- "Let's just..." on anything non-trivial is a scope-creep signal: quick fix or rabbit hole? Out of scope goes to an issue.
 
 ## Workflow
 
-Issue-driven development. Label reference: `docs/agents/triage-labels.md`
+svw operating model (`svw:workflow`), one ticket or PR per session; split planning and execution when a task needs both. Glossary = `CONTEXT.md`, ADRs = `docs/adr/`, grill records and plans = `docs/plans/YYYY-MM-DD-<topic>/`. Labels and ceremony by type: `docs/agents/triage-labels.md`.
 
-Ceremony by type:
+## Stack decisions
 
-- **bug**: fix → PR → review
-- **enhancement**: plan optional → PR → review
-- **feature**: grill → plan → subagent execution → PR → review
-- **research**: output = decision or ADR, no PR expected
-- **refactor**: plan → PR → review
+- Alternatives to the stack need a clear reason: don't suggest them casually, but say so when a tool can't do the job.
+- Auth is email + 6-digit code. No passwords, magic links or OAuth.
 
-Issues labeled `afk` can run unsupervised. `hitl` needs human checkpoints.
+## Commands
 
-Session scope: one issue or one PR. If a task needs both planning and execution, split into separate sessions.
-
-Process is the svw operating model (`svw:workflow`), one ticket per session. svw doc-roots here: glossary = `CONTEXT.md`, ADRs = `docs/adr/`, grill records and plans = `docs/plans/YYYY-MM-DD-<topic>/`.
-
----
-
-## Tech stack
-
-Defined in `docs/SPEC.md` §2. Alternatives require clear rationale — don't suggest them casually, but surface them when the current tool genuinely can't do the job.
-
-Auth = email + 6-digit code. No passwords, no magic links, no OAuth.
-
----
-
-## PocketBase
-
-Migrations: never delete, only append. Hooks run in isolated sandboxes: file-level helpers are invisible inside callbacks, so inline them or `require()` a CommonJS module (`phase-layout.js`) inside the callback.
-Permissions: PB rules first, server hooks for complex logic only. No realtime subscriptions.
-
----
-
-## Frontend patterns
-
-Forms: SvelteKit form actions + progressive enhancement, not client-side fetch.
-Loading: skeleton UI (not spinners) where layout is known.
-Errors: in-context messages for validation, toasts for transient confirmations.
-Modals: bottom sheets on mobile, centered modals on tablet+.
-
----
-
-## Testing
-
-Vitest for algorithmic logic, Playwright for critical-path E2E. Don't test trivial CRUD.
-
-E2E PB targets:
-
-- `pnpm test:e2e` — runs against the shared dev PB on :8090. Leaves throwaway trips behind; they accumulate.
-- `pnpm test:e2e:clean` — preferred. Spins up an isolated, disposable PB on :8097 (`scripts/e2e-isolated.sh` → #67's `e2e-clean-pb.sh`), runs the suite, throws it away. Keeps :8090 clean.
-- `E2E_SLOT=N` — one per worktree. Offsets every verifier's ports + data dirs by N (e2e PB :8097+N, preview :4173+N, harnesses, `verify:visual` :5199+N), so worktrees on different slots run concurrently (#384). Default 0. Specs read `BASE` from `tests/e2e/e2e-env.ts` — never hardcode a port.
-- `pnpm clean:dev-trips` — purge test trips (slug `e2e-`/`harness-`/`expand-test-*` or test-owner emails) already piled up on :8090. `--dry-run` to preview. Needs `PB_ADMIN_EMAIL`/`PB_ADMIN_PASSWORD` (a :8090 superuser). Localhost-guarded.
-
----
+- Session start: `git status && git log --oneline -5 && pnpm check`.
+- Dev: `pnpm dev` and `./backend/start.sh` (never run the pocketbase binary directly: it skips env vars).
+- A fresh worktree needs `pnpm install`, `.env.local` copied from the main checkout, and `backend/pocketbase` symlinked to its binary.
+- After Svelte changes: `pnpm check`. After DOM changes that add links or buttons: `pnpm test:e2e:clean`.
+- Ship no UI or layout change without a 375px screenshot: `pnpm verify:visual`. `vite.config.ts` must keep honouring `PORT`, or preview binds the wrong port.
 
 ## Integrating and shipping
 
 Rules paid for in real failures:
 
 - **Migration-dependent? Verify on a fresh PB** (`pnpm test:e2e:clean` / `scripts/e2e-clean-pb.sh`, :8097). Never trust :8090: it migrates only on boot, so mid-session it serves stale schema and gives false results.
-- **Removed or renamed a user-facing label, affordance, or selector class → `grep -rn '<old text>' tests/`** and fix the assertions in the same commit. Otherwise it's green on the branch, red on merge.
+- **Removed or renamed a user-facing label, affordance or selector class → `grep -rn '<old text>' tests/`** and fix the assertions in the same commit. Otherwise it's green on the branch, red on merge.
 - **A PR adds a dependency → `pnpm install`** before judging `pnpm check` failures.
 - **Real or dogfood data (:8090, prod) is a hard stop.** Dry-run, eyeball every match, surface it to Scott. No confidence level overrides this.
-- **Merging and pushing (incl. to `main`) after Claude-side review needs no sign-off. Deploying happens only on Scott's word** (Scott, 2026-10-07).
-- **Release branches** (v3.0 pattern, shipped 2026-10-10): ticket branches start from `origin/release/<x>` and merge back into it, not `main`; desktop worktrees base off `main`, so check out the release branch first.
+- **Merging and pushing (including to `main`) after Claude-side review needs no sign-off. Deploying happens only on Scott's word** (Scott, 2026-10-07).
+- **Release branches:** ticket branches start from `origin/release/<x>` and merge back into it, not `main`; desktop worktrees base off `main`, so check out the release branch first.
 - **Evidence rule:** every working/broken/true claim states how it was verified. Unverified → label it "inference".
-- **E2E: `goto` then click a client-side control → `waitUntil: 'networkidle'`.** A click before hydration silently does nothing. That was most of v3.0's "flake" (about 12 specs fixed). A spec whose tests share data runs `test.describe.configure({ mode: 'serial' })`.
-- **Parallel tickets: run a fresh-eyes cross-ticket review before the release PR, and do Scott's visual sweep per wave, not at the end.** v3.0's per-ticket reviews missed six integration bugs that one final review caught. Scott's sweep caught UX calls (where Ideas for now sits, how heavy buttons are) that no spec did.
-- **Two strikes → step back.** Same error survives two fixes → stop patching, reassess the approach, re-read the matching `.claude/rules/` file before a third attempt.
+- **E2E: `goto` then click a client-side control → `waitUntil: 'networkidle'`.** A click before hydration silently does nothing. A spec whose tests share data runs `test.describe.configure({ mode: 'serial' })`.
+- **Parallel tickets: run a fresh-eyes cross-ticket review before the release PR, and do Scott's visual sweep per wave, not at the end.** Per-ticket reviews miss integration bugs, and the sweep catches UX calls no spec does.
+- **Two strikes → step back.** Same error survives two fixes → stop patching, reassess the approach, re-read the matching rules file before a third attempt.
 
----
+After fixing an unexpected bug that no test or check will catch next time, add one line to the matching rules file.
 
 ## Off the table
 
 Multi-currency balances or settle-up (expenses may be entered in any currency, ADR-0028), push notifications, embedded maps, real-time co-editing, native apps, AI-generated itineraries.
 
----
-
-## Dev environment
-
-`pnpm dev` (frontend) + `./backend/start.sh` (PB — never run pocketbase binary directly, it skips env vars).
-A fresh worktree needs `pnpm install`, `.env.local` copied from the main checkout, and `backend/pocketbase` symlinked to the main checkout's binary.
-
 ## Deployment — basecamp
 
-Live on home server `basecamp` (migrated off Fly.io 2026-06-27; Fly + its CI removed). Shared infra facts (SSH, /volume1 layout, Caddy, DNS, restic→B2, secrets, gotchas) are canonical in `homeserver-stacks/BASECAMP.md` — don't restate them here.
+Home server `basecamp`. Shared infra facts (SSH, `/volume1` layout, Caddy, DNS, restic→B2, secrets) are canonical in `homeserver-stacks/BASECAMP.md`: don't restate them here.
 
-This app on basecamp:
-
-- Stack: `/volume1/docker/stacks/waypoint/`
-- Container @ port: `waypoint` @ host `100.82.71.103:8091` (the TAILNET ip, NOT `127.0.0.1` — curl to localhost gets connection-refused) → internal `:8080`
-- Public: `app.vandenwarsen.com` (Cloudflare Tunnel); `/pb/_/` admin tailnet-only (`100.82.71.103:8091/pb/_/`)
-- Secrets: ~11 runtime (SMTP/Resend, `PB_ADMIN_*`, Maps, AeroDataBox) — LastPass; on-box `waypoint.env` chmod 600
-- **Redeploy (steady-state, every ship): `docs/DEPLOY_RUNBOOK.md`** — backup → `git archive | ssh | tar` into `repo/` → `docker compose up -d --build` → verify. One-time Fly→NAS migration: `docs/NAS_MIGRATION_RUNBOOK.md` (historical).
-
----
-
-## Session start
-
-```
-git status && git log --oneline -5 && pnpm check
-```
-
-After Svelte changes: `pnpm check`. After DOM changes that add links/buttons: `pnpm test:e2e`.
-
----
-
-## Visual verification
-
-Ship no UI/layout change without a 375px screenshot. `pnpm verify:visual` makes that cheap (~15s, no manual setup):
-
-```
-pnpm verify:visual                                # trip overview @ 375 + 768
-pnpm verify:visual '/trips/{slug}/days/{day1}'    # any route
-pnpm verify:visual '/trips/{slug}' --widths 375 --viewport
-```
-
-It boots a disposable PB on :8097, seeds a POPULATED trip (`/api/dev/seed-visual-trip` — the day-fullness matrix: 3 items+notes / 1 item+notes / 2 items / 1 item / 0 items+notes / 0 items), runs `vite dev` on :5199 against it, dev-logs-in, screenshots into `.visual/` (gitignored, stable filenames), and tears everything down. Never touches the :8090 dogfood PB.
-
-Route tokens: `{slug}`, `{tripId}`, `{day1}`..`{day6}`. Flags: `--widths`, `--viewport` (full-page is the default; fixed chrome overlays mid-page content there), `--out`, `--keep`, `--timeout`. `VISUAL_DEBUG=1` surfaces PB/vite stderr. First run needs `pnpm exec playwright install chromium`.
-
-Seed via API/PB, never by driving the UI — AppShell renders `+page.svelte` twice (mobile + desktop, one CSS-hidden) and both Playwright locators and Browser-MCP refs can silently drive the hidden copy. Use `preview` tools for interactive poking; use this for proof.
-Critical: `vite.config.ts` must honor `PORT` env var or preview binds to wrong port.
-
----
-
-## Gotchas
-
-Known pitfalls live in `.claude/rules/` and load by path.
-After fixing an unexpected bug that no test or check will catch next time, add one line to the matching rules file.
+- Stack `/volume1/docker/stacks/waypoint/`; container `waypoint` at host `100.82.71.103:8091` (the tailnet IP, not `127.0.0.1`) → internal `:8080`.
+- Public `app.vandenwarsen.com` (Cloudflare Tunnel); `/pb/_/` admin is tailnet-only.
+- Runtime secrets are in LastPass and `waypoint.env` on the box.
+- **Every release: `node scripts/deploy.mjs`**, explained in `docs/DEPLOY_RUNBOOK.md` (also the manual fallback).

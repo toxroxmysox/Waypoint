@@ -2,7 +2,7 @@ import type { Item } from '$lib/types';
 import type { MemberWithAvatar } from '$lib/group-input/member-avatar';
 import { memberDisplayName, memberInitial } from './member-name';
 
-// Flights Smart List (#225, PRD docs/ITEM_ASSIGNMENT_PRD.md — Slice 3): a
+// Flights Smart List (#225, PRD docs/archive/ITEM_ASSIGNMENT_PRD.md — Slice 3): a
 // trip-wide READ-ONLY lens, sibling to the Booking Smart List. Generalizes the
 // "Smart List" glossary term from a checkable projection (booking) to a
 // checkable-OR-read-only projection — this one is a pure read.

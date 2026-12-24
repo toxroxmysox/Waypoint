@@ -40,6 +40,9 @@
 	);
 
 	let saving = $state(false);
+	// svelte-ignore state_referenced_locally
+	let basis = $state(data.basis);
+	let perPerson = $derived(data.basis === 'person');
 
 	let grandTotal = $derived(cats.reduce((s, c) => s + c.total, 0));
 	let perDay = $derived(data.tripDays > 0 ? grandTotal / data.tripDays : 0);
@@ -106,17 +109,22 @@
 </NavBar>
 <SubTabs tabs={moneyTabs(data.trip.slug)} />
 
-<main class="mx-auto w-full max-w-lg flex-1 px-4 pt-4 pb-8 md-desktop:max-w-2xl">
+<main class="mx-auto w-full max-w-lg flex-1 px-4 pt-4 pb-8 wide:max-w-2xl">
 	<!-- Budget envelope total. Header names the BUDGET (the limit you set), not the
 	     plan estimate or what's spent — those are shown as their own lines (#198). -->
 	<div class="mb-6 text-center">
-		<p class="text-xs font-medium tracking-wider text-ink-muted uppercase">Budget Total</p>
+		<p class="text-xs font-medium tracking-wider text-ink-muted uppercase">
+			Budget Total{data.budget ? (perPerson ? ' · per person' : ' · whole group') : ''}
+		</p>
 		<p class="font-mono text-3xl font-semibold text-ink">${formatAmount(grandTotal)}</p>
 		<div class="mt-1 flex items-center justify-center gap-3 text-xs text-ink-muted">
 			<span>${formatAmount(perDay)} / day</span>
 			<span class="text-line">|</span>
 			<span>{data.tripDays} days</span>
 		</div>
+		{#if perPerson}
+			<p class="mt-1 text-xs text-ink-muted">Planned and spent below are your share.</p>
+		{/if}
 		<!-- Planned vs budget — the "can we afford this?" answer, works before any
 		     expense exists. Clay = the plan already exceeds the envelope. -->
 		{#if totalPlanned > 0}
@@ -163,6 +171,31 @@
 		}}
 	>
 		<input type="hidden" name="categories" value={buildCategoriesJson()} />
+
+		{#if data.isOwner}
+			<fieldset
+				class="mb-3 rounded-lg border p-3 {data.budget && !data.basis
+					? 'border-clay'
+					: 'border-line'}"
+			>
+				<legend class="px-1 text-xs font-medium text-ink">These figures are</legend>
+				{#if data.budget && !data.basis}
+					<p class="mb-2 text-xs text-ink-muted">
+						Not confirmed yet. Until you choose, they count as the whole group's.
+					</p>
+				{/if}
+				<div class="flex gap-4 text-sm text-ink">
+					<label class="flex min-h-[44px] items-center gap-2">
+						<input type="radio" name="basis" value="person" bind:group={basis} required />
+						Per person
+					</label>
+					<label class="flex min-h-[44px] items-center gap-2">
+						<input type="radio" name="basis" value="group" bind:group={basis} required />
+						For the whole group
+					</label>
+				</div>
+			</fieldset>
+		{/if}
 
 		<div class="space-y-3">
 			{#each cats as cat, idx (idx)}

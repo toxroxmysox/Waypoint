@@ -26,19 +26,17 @@ test.describe('Documents', () => {
 	test('Documents tab links to the aggregate from the nav', async ({ page }) => {
 		await page.goto(`${BASE}/trips/${SLUG}`, { waitUntil: 'networkidle' });
 		// The Documents tab is present in the nav (both modes use the vacated Vault
-		// slot). Scope to the visible subtree (the layout is dual-tree).
-		const docLink = page.locator(`a[href$="/trips/${SLUG}/documents"]:visible`).first();
+		// slot).
+		const docLink = page.locator(`a[href$="/trips/${SLUG}/documents"]`).first();
 		await expect(docLink).toBeVisible();
 		await docLink.click();
 		await page.waitForURL('**/documents');
-		await expect(
-			page.getByRole('heading', { name: 'Documents' }).filter({ visible: true }).first()
-		).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
 	});
 
 	test('aggregate groups the seeded document under Whole trip', async ({ page }) => {
 		await page.goto(`${BASE}/trips/${SLUG}/documents`, { waitUntil: 'networkidle' });
-		const main = page.locator('main:visible').first();
+		const main = page.locator('main').first();
 		await expect(main.getByRole('heading', { name: 'Whole trip' })).toBeVisible();
 		await expect(main.getByText('fixture.png', { exact: true })).toBeVisible();
 		await expect(main.getByRole('button', { name: 'Document actions' })).toHaveCount(1);
@@ -49,7 +47,7 @@ test.describe('Documents', () => {
 		await page.goto(`${BASE}/trips/${SLUG}/documents`, { waitUntil: 'networkidle' });
 		await expect(page).toHaveURL(new RegExp(`/trips/${SLUG}/documents$`));
 
-		const main = page.locator('main:visible').first();
+		const main = page.locator('main').first();
 		const box = await main.boundingBox();
 		expect(box).toBeTruthy();
 		expect(box!.width).toBeLessThanOrEqual(375);

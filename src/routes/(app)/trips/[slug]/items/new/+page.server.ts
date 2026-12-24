@@ -1,19 +1,16 @@
 import { fail, redirect, isRedirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import type { Day, TripGoal, TripMember } from '$lib/types';
-import { datetimeToTime, formatCalendarDate } from '$lib/shell/format';
 import { combineDateTime } from '$lib/shell/trip-time';
 import { nextSortOrder } from '$lib/itinerary/sort-order';
 import { syncGoalLinks } from '$lib/itinerary/goal-links';
 import { reconcileItemCodes } from '$lib/documents/reconcile-codes';
-import { pbBaseUrl } from '$lib/shell/pb';
 
 export const load: PageServerLoad = async ({ url, locals, parent }) => {
 	const { trip, membership, phases, days } = await parent();
 
 	const dayId = url.searchParams.get('day');
 	const phaseIdParam = url.searchParams.get('phase');
-	const suggestionId = url.searchParams.get('suggestion') || '';
 	// #263 — Goal → "Plan this": the composer arrives seeded from a goal. The
 	// goal id pre-checks "Addresses goal(s)" and seeds the title/notes from the
 	// goal so the new item links straight back (goal-side write on create).
@@ -26,8 +23,7 @@ export const load: PageServerLoad = async ({ url, locals, parent }) => {
 
 	// If a day was preselected and no phase was explicitly passed, infer the
 	// phase from the day's first matched phase so the form arrives filled in.
-	// (#177 may later override both from a suggestion's proposed payload.)
-	let preselectedDay = dayId || '';
+	const preselectedDay = dayId || '';
 	let preselectedPhase = phaseIdParam || '';
 	if (preselectedDay && !preselectedPhase) {
 		const day = (days as Day[]).find((d) => d.id === preselectedDay);
@@ -72,61 +68,6 @@ export const load: PageServerLoad = async ({ url, locals, parent }) => {
 		}
 	}
 
-	// Pre-fill from suggestion if editing for approval.
-	let prefill: Record<string, unknown> | null = null;
-	if (suggestionId) {
-		try {
-			const token = locals.pb.authStore.token;
-			const res = await fetch(
-				`${pbBaseUrl()}/api/suggestions/list?trip_id=${trip.id}&status=pending`,
-				{
-					headers: { Authorization: `Bearer ${token}` }
-				}
-			);
-			const resData = await res.json();
-			const s = (resData.items ?? []).find((item: { id: string }) => item.id === suggestionId);
-			if (s) {
-				const raw = s.payload ?? {};
-				// #177 — the traveler's proposed day/phase live in the suggestion
-				// payload, not the URL. Seed the create-mode preselect from them so
-				// Edit & Approve keeps the scheduling intent (day flows through
-				// context.preselectedDay; phase through context.preselectedPhase).
-				if (raw.day) preselectedDay = String(raw.day);
-				if (raw.phase) preselectedPhase = String(raw.phase);
-				else if (preselectedDay && !preselectedPhase) {
-					const proposedDay = (days as Day[]).find((d) => d.id === preselectedDay);
-					if (proposedDay?.phases?.length) preselectedPhase = proposedDay.phases[0];
-				}
-				// Human-readable proposed-day label for the "Proposed by … for …" line.
-				let proposedDayLabel = 'Unscheduled';
-				const proposedDayRec = (days as Day[]).find((d) => d.id === String(raw.day ?? ''));
-				if (proposedDayRec?.date) {
-					proposedDayLabel = formatCalendarDate(proposedDayRec.date, {
-						weekday: 'short',
-						month: 'short',
-						day: 'numeric'
-					});
-				}
-				prefill = {
-					...raw,
-					start_time: datetimeToTime(raw.start_time ?? ''),
-					end_time: datetimeToTime(raw.end_time ?? ''),
-					end_date: String(raw.end_date ?? '').split(/[T ]/)[0],
-					cost_estimate_usd: Number(raw.cost_estimate_usd) || 0,
-					assigned_to: Array.isArray(raw.assigned_to) ? raw.assigned_to : [],
-					_suggestion_id: s.id,
-					_author_name: s.author_name,
-					_proposed_day_label: proposedDayLabel
-				};
-			}
-		} catch (_) {
-			// If load fails, render empty form.
-		}
-	}
-
-	// Traveler with auto-approve off submits to suggestions endpoint instead.
-	const submitAsSuggestion = membership.role === 'traveler' && !trip.auto_approve_suggestions;
-
 	return {
 		trip,
 		membership,
@@ -140,8 +81,6 @@ export const load: PageServerLoad = async ({ url, locals, parent }) => {
 		presetEnd,
 		tripStartDate: String(trip.start_date || '').split(/[T ]/)[0],
 		tripEndDate: String(trip.end_date || '').split(/[T ]/)[0],
-		submitAsSuggestion,
-		prefill,
 		prefillGoalId,
 		prefillGoalTitle,
 		prefillGoalDescription
@@ -201,43 +140,6 @@ export const actions: Actions = {
 		const freeCancellation = data.get('free_cancellation') === 'on';
 		const costEstimate = parseFloat(data.get('cost_estimate_usd')?.toString() || '0') || 0;
 		const parentItem = data.get('parent_item')?.toString() || '';
-		const suggestionId = data.get('suggestion_id')?.toString() || '';
-		// #444 — the Suggestion edit view's three actions: Reject / Save / Approve.
-		// Approve is the default (no intent). Save and Reject set `intent`.
-		const intent = suggestionId ? data.get('intent')?.toString() || '' : '';
-
-		if (intent === 'reject') {
-			// Reject keeps its one-line note rule; the server re-validates.
-			const reviewNote = data.get('review_note')?.toString().trim() || '';
-			if (!reviewNote)
-				return fail(400, { error: 'A note is required to reject.', field: 'review_note' });
-			try {
-				const res = await fetch(`${pbBaseUrl()}/api/suggestions/review`, {
-					method: 'POST',
-					headers: {
-						'Content-Type': 'application/json',
-						Authorization: `Bearer ${locals.pb.authStore.token}`
-					},
-					body: JSON.stringify({
-						suggestion_id: suggestionId,
-						action: 'reject',
-						review_note: reviewNote
-					})
-				});
-				if (!res.ok) {
-					const err = await res.json().catch(() => ({}));
-					return fail(res.status, {
-						error: (err as { message?: string }).message || 'Failed to reject.'
-					});
-				}
-			} catch (err: unknown) {
-				return fail(500, {
-					error: err instanceof Error ? err.message : 'Failed to reject suggestion.'
-				});
-			}
-			redirect(303, `/trips/${params.slug}/inbox`);
-		}
-
 		// Parse confirmation codes from repeated fields
 		const codeLabels = data.getAll('confirmation_code_label');
 		const codeValues = data.getAll('confirmation_code_value');
@@ -331,97 +233,6 @@ export const actions: Actions = {
 			parent_item: parentItem || ''
 		};
 
-		const token = locals.pb.authStore.token;
-
-		// #444 — Save: store the edits, leave the Suggestion pending (owner / co-owner
-		// only, enforced by /api/suggestions/update). Stays on the edit view.
-		if (suggestionId && intent === 'save') {
-			try {
-				const res = await fetch(`${pbBaseUrl()}/api/suggestions/update`, {
-					method: 'POST',
-					headers: {
-						'Content-Type': 'application/json',
-						Authorization: `Bearer ${token}`
-					},
-					body: JSON.stringify({ suggestion_id: suggestionId, payload })
-				});
-				if (!res.ok) {
-					const err = await res.json().catch(() => ({}));
-					return fail(res.status, {
-						error: (err as { message?: string }).message || 'Failed to save.'
-					});
-				}
-			} catch (err: unknown) {
-				return fail(500, {
-					error: err instanceof Error ? err.message : 'Failed to save suggestion.'
-				});
-			}
-			return { saved: true };
-		}
-
-		// Edit-and-approve path: owner approving a suggestion with possible edits.
-		if (suggestionId) {
-			try {
-				const reviewRes = await fetch(`${pbBaseUrl()}/api/suggestions/review`, {
-					method: 'POST',
-					headers: {
-						'Content-Type': 'application/json',
-						Authorization: `Bearer ${token}`
-					},
-					body: JSON.stringify({ suggestion_id: suggestionId, action: 'approve', payload })
-				});
-				if (!reviewRes.ok) {
-					const err = await reviewRes.json().catch(() => ({}));
-					return fail(reviewRes.status, {
-						error: (err as { message?: string }).message || 'Failed to approve suggestion.'
-					});
-				}
-			} catch (err: unknown) {
-				const message = err instanceof Error ? err.message : 'Failed to approve suggestion.';
-				return fail(500, { error: message });
-			}
-			redirect(303, `/trips/${params.slug}/inbox`);
-		}
-
-		// #175: travelers always route through the suggestions endpoint, never a
-		// direct items.create. The endpoint runs in admin context and auto-approves
-		// (creating the item immediately) when the trip has auto_approve_suggestions
-		// on, or queues it for review when off — matching SPEC §4 (traveler = suggest
-		// only*, with the asterisk = auto-approvable). A direct create is now blocked
-		// for travelers by the items.pb.js role hook, so this reroute is required to
-		// keep the traveler add-item flow working.
-		const submitAsSuggestion = membership.role === 'traveler';
-
-		if (submitAsSuggestion) {
-			try {
-				const suggestRes = await fetch(`${pbBaseUrl()}/api/suggestions/create`, {
-					method: 'POST',
-					headers: {
-						'Content-Type': 'application/json',
-						Authorization: `Bearer ${token}`
-					},
-					body: JSON.stringify({ trip_id: trip.id, payload })
-				});
-				if (!suggestRes.ok) {
-					const err = await suggestRes.json().catch(() => ({}));
-					return fail(suggestRes.status, {
-						error: (err as { message?: string }).message || 'Failed to submit suggestion.'
-					});
-				}
-			} catch (err: unknown) {
-				const message = err instanceof Error ? err.message : 'Failed to submit suggestion.';
-				return fail(500, { error: message });
-			}
-			// Trip-Mode quick-add keeps the user in Trip Mode on save (#169); else
-			// the trip overview (an auto-approved item shows there; a queued one
-			// surfaces in the owner's inbox). #244: Now absorbed Today.
-			if (cameFromTrip) {
-				redirect(303, `/trips/${params.slug}/now`);
-			}
-			redirect(303, `/trips/${params.slug}`);
-		}
-
-		// Direct create path (owner/co_owner only — travelers are handled above).
 		try {
 			const existingItems = await locals.pb.collection('items').getFullList({
 				filter: `trip = "${trip.id}" && day = "${day}"`,

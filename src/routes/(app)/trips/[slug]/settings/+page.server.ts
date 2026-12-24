@@ -9,14 +9,42 @@ export const load: PageServerLoad = async ({ parent }) => {
 };
 
 export const actions: Actions = {
+	// #587 — replace or remove the cover. Its own form: a photo shouldn't ride
+	// along with every settings save.
+	cover: async ({ request, locals, params }) => {
+		const data = await request.formData();
+		const remove = data.get('remove') === '1';
+		const file = data.get('cover_image');
+		if (!remove && !(file instanceof File && file.size > 0)) {
+			return fail(400, { error: 'Choose a photo first.' });
+		}
+		try {
+			const trip = await locals.pb
+				.collection('trips')
+				.getFirstListItem(locals.pb.filter('slug = {:slug}', { slug: params.slug }));
+			const membership = await locals.pb
+				.collection('trip_members')
+				.getFirstListItem(
+					`trip = "${trip.id}" && user = "${locals.pb.authStore.record?.id}" && removed_at = ""`
+				);
+			if (membership.role !== 'owner' && membership.role !== 'co_owner') {
+				return fail(403, { error: 'Only trip owners can change settings.' });
+			}
+			await locals.pb.collection('trips').update(trip.id, { cover_image: remove ? null : file });
+			return { success: true };
+		} catch (err) {
+			console.error('[settings cover] failed:', err);
+			return fail(400, { error: 'Couldn’t save that photo. Use a JPEG, PNG or WebP under 10 MB.' });
+		}
+	},
+
 	update: async ({ request, locals, params }) => {
 		const data = await request.formData();
 		const title = data.get('title')?.toString().trim();
 		const startDate = data.get('start_date')?.toString();
 		const endDate = data.get('end_date')?.toString();
-		const timezone = data.get('timezone')?.toString() || '';
+		const timezone = data.get('timezone')?.toString().trim() || '';
 		const locationSummary = data.get('location_summary')?.toString().trim() || '';
-		const autoApproveSuggestions = data.get('auto_approve_suggestions') === 'on';
 		const aiAccess = data.get('ai_access') === 'on';
 		// #503 — "AI can make changes" needs read. With read off the checkbox is
 		// disabled and not submitted, so leave the stored ai_write alone.
@@ -64,13 +92,18 @@ export const actions: Actions = {
 				});
 			}
 
+			// #602 — a zone can be changed, not taken away. A trip that never had
+			// one can still save its other settings.
+			if (trip.timezone && !timezone) {
+				return fail(400, { error: 'A trip needs a time zone.', field: 'timezone' });
+			}
+
 			await locals.pb.collection('trips').update(trip.id, {
 				title,
 				start_date: startDate ? startDate + ' 00:00:00.000Z' : '',
 				end_date: endDate ? endDate + ' 00:00:00.000Z' : '',
 				timezone,
 				location_summary: locationSummary,
-				auto_approve_suggestions: autoApproveSuggestions,
 				ai_access: aiAccess,
 				...aiWrite
 			});

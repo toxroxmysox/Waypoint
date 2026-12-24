@@ -169,33 +169,19 @@ test.describe('Trip-Mode Money summary (#227)', () => {
 			await page.goto(`${BASE}/trips/${SLUG}/money`, { waitUntil: 'networkidle' });
 			await page.waitForURL('**/money');
 
-			await expect(page.getByText('Left to spend').filter({ visible: true }).first()).toBeVisible({
+			await expect(page.getByText('Left to spend').first()).toBeVisible({
 				timeout: 10000
 			});
-			await expect(
-				page.getByText('Left for unplanned').filter({ visible: true }).first()
-			).toBeVisible();
+			await expect(page.getByText('Left for unplanned').first()).toBeVisible();
 
 			// Per-day hero framing ("$X/day") appears (active trip -> remaining days > 0).
-			await expect(
-				page
-					.getByText(/\$\d+\/day/)
-					.filter({ visible: true })
-					.first()
-			).toBeVisible();
+			await expect(page.getByText(/\$\d+\/day/).first()).toBeVisible();
 
 			// Honest caveat surfaced.
-			await expect(
-				page
-					.getByText(/logged expenses only/i)
-					.filter({ visible: true })
-					.first()
-			).toBeVisible();
+			await expect(page.getByText(/logged expenses only/i).first()).toBeVisible();
 
 			// Remaining-planned drill-down lists the unbooked items.
-			await expect(
-				page.getByText('Snorkeling tour').filter({ visible: true }).first()
-			).toBeVisible();
+			await expect(page.getByText('Snorkeling tour').first()).toBeVisible();
 
 			// Read-only: no expense/budget edit controls on the summary.
 			await expect(page.getByRole('button', { name: /add expense/i })).toHaveCount(0);
@@ -222,14 +208,14 @@ test.describe('Trip-Mode Money summary (#227)', () => {
 			await page.setViewportSize({ width: 375, height: 812 });
 			await page.goto(`${BASE}/trips/${SLUG}/money`, { waitUntil: 'networkidle' });
 			await page.waitForURL('**/money');
-			await expect(page.getByText('Left to spend').filter({ visible: true }).first()).toBeVisible({
+			await expect(page.getByText('Left to spend').first()).toBeVisible({
 				timeout: 10000
 			});
 
 			// Clay chrome assertion: the mode pill / accent is clay on an active trip.
 			// (resolveChromeMode -> 'trip' for /money when date-active.) The "You" Pill
 			// uses bg-clay; assert a clay element is present.
-			await expect(page.locator('.bg-clay').first()).toBeVisible();
+			await expect(page.locator('.bg-clay:visible').first()).toBeVisible();
 
 			// No horizontal overflow at mobile width.
 			const bodyWidth = await page.evaluate(() => document.body.scrollWidth);
@@ -248,7 +234,7 @@ test.describe('Trip-Mode Money summary (#227)', () => {
 			await page.setViewportSize({ width: 1280, height: 900 });
 			await page.goto(`${BASE}/trips/${SLUG}/money`, { waitUntil: 'networkidle' });
 			await page.waitForURL('**/money');
-			await expect(page.getByText('Left to spend').filter({ visible: true }).first()).toBeVisible({
+			await expect(page.getByText('Left to spend').first()).toBeVisible({
 				timeout: 10000
 			});
 			await page.screenshot({ path: '/tmp/wp-227-money-desktop.png', fullPage: true });

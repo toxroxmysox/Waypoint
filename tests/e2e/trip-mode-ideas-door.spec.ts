@@ -11,8 +11,6 @@ import { E2E_BASE } from './e2e-env';
 // Harness (same as multi-day.spec.ts):
 // - PocketBase on :8090 with WAYPOINT_DEV_MODE=true + E2E_TEST_EMAIL set
 // - SvelteKit preview auto-booted by playwright.config.ts on :4173
-// AppShell renders +page.svelte TWICE (mobile + desktop) → scope every assertion
-// (incl. negatives) to the visible tree.
 
 const BASE_URL = E2E_BASE;
 const IDEA_TITLE = 'Sunset rooftop drinks';
@@ -79,12 +77,8 @@ test.describe('Trip Mode Door 1 — ideas for now (#245)', () => {
 		await phaseLink.click();
 		await page.waitForURL(new RegExp(`/trips/${tripSlug}/phases/`));
 
-		await page
-			.getByRole('button', { name: '+ Add idea' })
-			.filter({ visible: true })
-			.first()
-			.click();
-		const ideaInput = page.locator('input[name="title"]:visible').first();
+		await page.getByRole('button', { name: '+ Add idea' }).first().click();
+		const ideaInput = page.locator('input[name="title"]').first();
 		await ideaInput.fill(IDEA_TITLE);
 		// Submit via Enter (the real mobile path — keyboard Go). The "Add to parking
 		// lot" button sits below the fold behind the fixed FAB/BottomNav, so a synthetic
@@ -109,7 +103,7 @@ test.describe('Trip Mode Door 1 — ideas for now (#245)', () => {
 		// The ideas strip is visible and lists the parked idea. A fresh trip's idea write +
 		// current-phase derivation is occasionally a beat behind the first /now paint —
 		// reload once if the strip hasn't rendered yet (the strip is loader-driven, idempotent).
-		const strip = page.locator('section[aria-label="Ideas for now"]:visible').first();
+		const strip = page.locator('section[aria-label="Ideas for now"]').first();
 		if (!(await strip.isVisible().catch(() => false))) {
 			await page.reload({ waitUntil: 'networkidle' });
 			await page.waitForURL('**/now');
@@ -130,10 +124,10 @@ test.describe('Trip Mode Door 1 — ideas for now (#245)', () => {
 		// rest list), and it is GONE from the ideas strip (it's no longer unplanned).
 		// Stretched-link card (#231): the <a> has aria-label=title, not the title as
 		// child text — target by role/name, not href+hasText.
-		const comingUp = page.getByRole('link', { name: IDEA_TITLE }).filter({ visible: true }).first();
+		const comingUp = page.getByRole('link', { name: IDEA_TITLE }).first();
 		await expect(comingUp).toBeVisible({ timeout: 7000 });
 		await expect(
-			page.locator('section[aria-label="Ideas for now"]:visible').getByText(IDEA_TITLE)
+			page.locator('section[aria-label="Ideas for now"]').getByText(IDEA_TITLE)
 		).toHaveCount(0);
 	});
 });

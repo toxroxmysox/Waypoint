@@ -17,7 +17,6 @@ export interface Trip extends RecordModel {
 	/** #241/#243 — opt-in public budget summary. Default off. */
 	archive_show_budget: boolean;
 	public_share_token: string;
-	auto_approve_suggestions: boolean;
 	/** #502 / ADR-0024 — may members' connected AI read this trip. Default true. */
 	ai_access: boolean;
 	/** #503 / ADR-0025 §6 — may members' connected AI make changes (needs ai_access). Default true. */

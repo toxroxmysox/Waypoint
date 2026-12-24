@@ -1,4 +1,7 @@
 <script lang="ts">
+	import CoverImage from '$lib/shell/components/CoverImage.svelte';
+	import CoverInput from '$lib/shell/components/CoverInput.svelte';
+	import TimezoneField from '$lib/shell/components/TimezoneField.svelte';
 	import { untrack } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { validateForm } from '$lib/shell/actions/validate-form';
@@ -33,7 +36,7 @@
 </script>
 
 <NavBar title="Settings" subtitle={data.trip.title} back backHref="/trips/{data.trip.slug}" />
-<main class="mx-auto w-full max-w-lg flex-1 space-y-6 px-4 pt-4 pb-8 md-desktop:max-w-2xl">
+<main class="mx-auto w-full max-w-lg flex-1 space-y-6 px-4 pt-4 pb-8 wide:max-w-2xl">
 	<ServerErrorAlert {form} />
 
 	{#if success}
@@ -99,17 +102,9 @@
 					</div>
 				</div>
 
-				<div>
-					<label for="timezone" class="block text-sm font-medium text-ink-soft">Timezone</label>
-					<input
-						type="text"
-						id="timezone"
-						name="timezone"
-						value={data.trip.timezone}
-						class="mt-1 block w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink"
-						placeholder="Europe/Madrid"
-					/>
-				</div>
+				{#key data.trip.timezone}
+					<TimezoneField value={data.trip.timezone} required={!!data.trip.timezone} />
+				{/key}
 
 				<div>
 					<label for="location_summary" class="block text-sm font-medium text-ink-soft"
@@ -124,22 +119,6 @@
 						placeholder="Spain"
 					/>
 				</div>
-
-				<label class="flex items-center gap-3">
-					<input
-						type="checkbox"
-						name="auto_approve_suggestions"
-						checked={data.trip.auto_approve_suggestions}
-						class="h-4 w-4 rounded border-line"
-					/>
-					<div>
-						<span class="block text-sm font-medium text-ink">Auto-approve traveler suggestions</span
-						>
-						<span class="block text-xs text-ink-muted"
-							>When on, traveler suggestions are added immediately without owner review.</span
-						>
-					</div>
-				</label>
 
 				<label class="flex items-center gap-3">
 					<input
@@ -177,6 +156,33 @@
 				<Button type="submit" disabled={loading} {loading} variant="moss" size="md" class="w-full">
 					{loading ? 'Saving…' : 'Save changes'}
 				</Button>
+			</form>
+		</Card>
+		<Card>
+			<form
+				method="POST"
+				action="?/cover"
+				enctype="multipart/form-data"
+				use:enhance={() => {
+					return async ({ update, result }) => {
+						if (result.type === 'success') toast.show('Cover saved');
+						await update();
+					};
+				}}
+				class="space-y-3 p-4"
+			>
+				{#if data.trip.cover_image}
+					<div class="overflow-hidden rounded-md">
+						<CoverImage trip={data.trip} />
+					</div>
+				{/if}
+				<CoverInput label={data.trip.cover_image ? 'Replace cover photo' : 'Cover photo'} />
+				<div class="flex gap-2">
+					<Button type="submit" variant="moss" size="sm">Save cover</Button>
+					{#if data.trip.cover_image}
+						<Button type="submit" name="remove" value="1" variant="ghost" size="sm">Remove</Button>
+					{/if}
+				</div>
 			</form>
 		</Card>
 	{:else}

@@ -20,11 +20,9 @@ test('trip header: span · phases, chips open Phase Detail, no Capture ideas', a
 }) => {
 	const { page, close } = await devLogin(browser, EMAILS.owner);
 	await page.goto(`${BASE}/trips/${SLUG}`, { waitUntil: 'networkidle' });
-	await expect(
-		page.getByText('7 days · 6 nights · 2 phases').filter({ visible: true }).first()
-	).toBeVisible();
-	await expect(page.getByText('Capture ideas').filter({ visible: true })).toHaveCount(0);
-	const chips = page.getByRole('navigation', { name: /open$/ }).filter({ visible: true }).first();
+	await expect(page.getByText('7 days · 6 nights · 2 phases').first()).toBeVisible();
+	await expect(page.getByText('Capture ideas')).toHaveCount(0);
+	const chips = page.getByRole('navigation', { name: /open$/ }).first();
 	await chips.getByRole('link', { name: /^Kanazawa/ }).click();
 	await page.waitForURL(`${BASE}/trips/${SLUG}/phases/${fx.kanazawa}`);
 	await close();
@@ -33,27 +31,18 @@ test('trip header: span · phases, chips open Phase Detail, no Capture ideas', a
 test('trip notes persist; viewer gets no edit', async ({ browser }) => {
 	const t = await devLogin(browser, EMAILS.traveler);
 	await t.page.goto(`${BASE}/trips/${SLUG}`, { waitUntil: 'networkidle' });
-	await t.page.getByRole('button', { name: 'Add trip notes' }).filter({ visible: true }).click();
-	await t.page
-		.locator('textarea[name="notes"]')
-		.filter({ visible: true })
-		.fill('JR passes ordered.');
-	await t.page.getByRole('button', { name: 'Save', exact: true }).filter({ visible: true }).click();
+	await t.page.getByRole('button', { name: 'Add trip notes' }).click();
+	await t.page.locator('textarea[name="notes"]').fill('JR passes ordered.');
+	await t.page.getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(t.page.getByText('Notes saved')).toBeVisible();
 	await t.page.reload({ waitUntil: 'networkidle' });
-	await expect(
-		t.page.getByText('JR passes ordered.').filter({ visible: true }).first()
-	).toBeVisible();
+	await expect(t.page.getByText('JR passes ordered.').first()).toBeVisible();
 	await t.close();
 
 	const vw = await devLogin(browser, EMAILS.viewer);
 	await vw.page.goto(`${BASE}/trips/${SLUG}`, { waitUntil: 'networkidle' });
-	await expect(
-		vw.page.getByText('JR passes ordered.').filter({ visible: true }).first()
-	).toBeVisible();
-	await expect(
-		vw.page.getByRole('button', { name: 'Edit notes' }).filter({ visible: true })
-	).toHaveCount(0);
+	await expect(vw.page.getByText('JR passes ordered.').first()).toBeVisible();
+	await expect(vw.page.getByRole('button', { name: 'Edit notes' })).toHaveCount(0);
 	await vw.close();
 });
 
@@ -62,7 +51,7 @@ test('itinerary: Compact rows by default, Details persists, phase cards open Pha
 }) => {
 	const { page, close } = await devLogin(browser, EMAILS.owner);
 	await page.goto(`${BASE}/trips/${SLUG}`, { waitUntil: 'networkidle' });
-	const main = page.locator('main').filter({ visible: true });
+	const main = page.locator('main');
 
 	// Compact (default): one row per day with "N planned"; Mon 22 is a Travel Day.
 	const mon22 = main
@@ -80,8 +69,8 @@ test('itinerary: Compact rows by default, Details persists, phase cards open Pha
 	);
 
 	// No lists or Flights & stays on the Overview.
-	await expect(page.getByText('Flights & stays').filter({ visible: true })).toHaveCount(0);
-	await expect(page.getByText(/Whole-trip lists/).filter({ visible: true })).toHaveCount(0);
+	await expect(page.getByText('Flights & stays')).toHaveCount(0);
+	await expect(page.getByText(/Whole-trip lists/)).toHaveCount(0);
 
 	// Details → DayCards; the choice survives reload.
 	await main.getByRole('button', { name: 'Details' }).click();
@@ -93,14 +82,8 @@ test('itinerary: Compact rows by default, Details persists, phase cards open Pha
 			.first()
 	).toBeVisible();
 	await page.reload({ waitUntil: 'networkidle' });
-	await expect(
-		page.locator('main').filter({ visible: true }).locator('[data-compact-day]')
-	).toHaveCount(0);
-	await page
-		.locator('main')
-		.filter({ visible: true })
-		.getByRole('button', { name: 'Compact' })
-		.click();
+	await expect(page.locator('main').locator('[data-compact-day]')).toHaveCount(0);
+	await page.locator('main').getByRole('button', { name: 'Compact' }).click();
 
 	await mon22.click();
 	await page.waitForURL(`${BASE}/trips/${SLUG}/days/${fx.days['2027-11-22']}`);
@@ -124,19 +107,12 @@ test('trip header states dates; chips stay above the fold under long notes', asy
 	const { page, close } = await devLogin(browser, EMAILS.owner);
 	await page.goto(`${BASE}/trips/${SLUG}`, { waitUntil: 'networkidle' });
 	await expect(
-		page
-			.getByText('Nov 18 – 24, 2027 · 7 days · 6 nights · 2 phases')
-			.filter({ visible: true })
-			.first()
+		page.getByText('Nov 18 – 24, 2027 · 7 days · 6 nights · 2 phases').first()
 	).toBeVisible();
-	const chips = page.getByRole('navigation', { name: /open$/ }).filter({ visible: true }).first();
+	const chips = page.getByRole('navigation', { name: /open$/ }).first();
 	await expect(chips.getByRole('link', { name: /^Kanazawa/ })).toBeInViewport();
 
-	await page
-		.locator(`[data-phase-card="${fx.tokyo}"]`)
-		.filter({ visible: true })
-		.getByText('Rail pass starts here.')
-		.click();
+	await page.locator(`[data-phase-card="${fx.tokyo}"]`).getByText('Rail pass starts here.').click();
 	await page.waitForURL(`${BASE}/trips/${SLUG}/phases/${fx.tokyo}`);
 	await close();
 });

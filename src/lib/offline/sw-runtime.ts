@@ -45,6 +45,36 @@ export function shellResponse(): Response {
 	});
 }
 
+// #572 — a copy saved before the user's last write shows the page without their
+// own change, so it isn't served just because the network is a little slow. Both
+// times are the service worker's own clock.
+const LAST_WRITE_URL = '/__sw_last_write';
+const SAVED_AT = 'x-sw-saved-at';
+
+/** Note that a write is going out. Kept in the cache: the worker can be killed. */
+export async function markWrite(cacheName: string): Promise<void> {
+	const cache = await caches.open(cacheName);
+	await cache.put(LAST_WRITE_URL, new Response(String(Date.now())));
+}
+
+/** A copy of `response` carrying when it was asked for. */
+function stamped(response: Response, at: number): Response {
+	const headers = new Headers(response.headers);
+	headers.set(SAVED_AT, String(at));
+	return new Response(response.body, {
+		status: response.status,
+		statusText: response.statusText,
+		headers
+	});
+}
+
+async function savedBeforeLastWrite(cached: Response): Promise<boolean> {
+	const mark = await caches.match(LAST_WRITE_URL);
+	if (!mark) return false;
+	const written = Number(await mark.clone().text());
+	return Number(cached.headers.get(SAVED_AT) ?? 0) <= written;
+}
+
 /**
  * cache-first: serve the cached copy; on a miss, fetch and populate `cacheName`.
  * For immutable, content-addressed bytes (build assets, document files).
@@ -74,9 +104,10 @@ export async function prefetchManifest(urls: string[], cacheName: string): Promi
 	const cache = await caches.open(cacheName);
 	const results = await Promise.allSettled(
 		urls.map(async (url) => {
+			const at = Date.now();
 			const res = await fetch(url);
 			if (!res.ok) throw new Error(`prefetch ${url} → ${res.status}`);
-			await cache.put(url, res);
+			await cache.put(url, stamped(res, at));
 			return true;
 		})
 	);
@@ -90,6 +121,8 @@ export async function prefetchManifest(urls: string[], cacheName: string): Promi
  * page sits unused behind a hung request. Only applies when a cached copy exists.
  */
 export const NETWORK_TIMEOUT_MS = 3000;
+/** The wait when the cached copy predates the user's own write (#572). */
+export const AFTER_WRITE_TIMEOUT_MS = 10_000;
 
 /**
  * What a network-first request learned about connectivity. `network`: a response
@@ -120,15 +153,16 @@ export async function networkFirst(
 	request: Request,
 	cacheName: string,
 	fallbackToShell: boolean,
-	{ onOutcome, waitUntil, timeoutMs = NETWORK_TIMEOUT_MS }: NetworkFirstOptions = {}
+	{ onOutcome, waitUntil, timeoutMs }: NetworkFirstOptions = {}
 ): Promise<Response> {
 	// The cache write runs beside the response, not before it: awaiting it would
 	// hold the page's first byte until the whole body had downloaded.
 	let refreshed: Promise<unknown> = Promise.resolve();
+	const askedAt = Date.now();
 	const network = fetch(request).then((response) => {
 		onOutcome?.('network');
 		if (response.ok) {
-			const copy = response.clone();
+			const copy = stamped(response.clone(), askedAt);
 			refreshed = caches
 				.open(cacheName)
 				.then((cache) => cache.put(request, copy))
@@ -142,8 +176,11 @@ export async function networkFirst(
 	try {
 		if (!cached) return await network;
 		let timer: ReturnType<typeof setTimeout> | undefined;
+		const wait =
+			timeoutMs ??
+			((await savedBeforeLastWrite(cached)) ? AFTER_WRITE_TIMEOUT_MS : NETWORK_TIMEOUT_MS);
 		const timeout = new Promise<typeof TIMED_OUT>((resolve) => {
-			timer = setTimeout(() => resolve(TIMED_OUT), timeoutMs);
+			timer = setTimeout(() => resolve(TIMED_OUT), wait);
 		});
 		const winner = await Promise.race([network, timeout]).finally(() => clearTimeout(timer));
 		if (winner !== TIMED_OUT) return winner;

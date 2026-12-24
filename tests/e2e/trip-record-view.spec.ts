@@ -9,9 +9,9 @@ import { EMAILS, token, pb, devLogin, seedOwnTrip } from './japan-fixture';
 //
 // playwright.config.ts boots `npm run build && npm run preview` on :4173.
 // The trip layout is dual-tree (mobile + desktop, one CSS-hidden) — scope every content
-// locator to the visible subtree (#239 guardrail). Forms below the fold behind the
-// fixed FAB/BottomNav are occlusion-stolen on a synthetic click (#168) — but the
-// closeout finish button sits in flow, so a normal click is fine here.
+// Forms below the fold behind the fixed FAB/BottomNav are occlusion-stolen on a
+// synthetic click (#168) — but the closeout finish button sits in flow, so a
+// normal click is fine here.
 const BASE = E2E_BASE;
 
 // Create a trip whose dates are entirely in the PAST → derives to `wrap-up` (today >
@@ -26,6 +26,7 @@ async function createPastTrip(page: import('@playwright/test').Page): Promise<st
 	await page.waitForURL('**/trips/new');
 
 	await page.fill('input[name="title"]', title);
+	await page.fill('input[name="timezone"]', Intl.DateTimeFormat().resolvedOptions().timeZone);
 	const start = new Date(Date.now() - 35 * 86_400_000).toISOString().split('T')[0];
 	const end = new Date(Date.now() - 30 * 86_400_000).toISOString().split('T')[0];
 	// #270 (name-first create): dates are OPTIONAL and shown INLINE — no "I know the
@@ -47,15 +48,13 @@ async function createPastTrip(page: import('@playwright/test').Page): Promise<st
 // summary. Click whichever forward affordance is present each iteration until the
 // finish button shows. Bounded so a stuck wizard fails the assertion, not hangs.
 async function walkCloseoutToSummary(page: import('@playwright/test').Page) {
-	const finishBtn = page
-		.getByRole('button', { name: /Finish & close out trip/i })
-		.filter({ visible: true });
+	const finishBtn = page.getByRole('button', { name: /Finish & close out trip/i });
 	const forwardNames = ['Review Summary', 'Review ideas', 'Continue', 'Next Day'];
 	for (let i = 0; i < 30; i++) {
 		if ((await finishBtn.count()) > 0) return;
 		let advanced = false;
 		for (const name of forwardNames) {
-			const btn = page.getByRole('button', { name }).filter({ visible: true }).first();
+			const btn = page.getByRole('button', { name }).first();
 			if (await btn.isVisible().catch(() => false)) {
 				await btn.click();
 				advanced = true;
@@ -76,8 +75,8 @@ async function walkCloseoutToSummary(page: import('@playwright/test').Page) {
 // <label>; click the label's visible "Publish" text — the label association toggles
 // the radio. Then confirm the publish date field appeared (proves the toggle took).
 async function selectPublish(page: import('@playwright/test').Page) {
-	await page.getByText('Publish', { exact: true }).filter({ visible: true }).first().click();
-	await expect(page.locator('input[name="publish_date"]:visible').first()).toBeVisible({
+	await page.getByText('Publish', { exact: true }).first().click();
+	await expect(page.locator('input[name="publish_date"]').first()).toBeVisible({
 		timeout: 5000
 	});
 }
@@ -97,7 +96,7 @@ test.describe('Closed Record view + Share + reopen (#242)', () => {
 		const slug = await createPastTrip(page);
 
 		// Launch closeout from the wrap-up banner.
-		await page.locator('[data-testid="wrapup-closeout"]').filter({ visible: true }).first().click();
+		await page.locator('[data-testid="wrapup-closeout"]').first().click();
 		await page.waitForURL(`**/trips/${slug}/closeout`);
 
 		// Walk the day cards to the summary. The forward button reads "Next Day"
@@ -114,18 +113,17 @@ test.describe('Closed Record view + Share + reopen (#242)', () => {
 		// Finish & close out.
 		await page
 			.getByRole('button', { name: /Finish & close out trip/i })
-			.filter({ visible: true })
 			.first()
 			.click();
 		await page.waitForURL(`${BASE}/trips/${slug}`, { timeout: 10000 });
 
 		// The closed Overview is the Record view: visibly marked closed + a Share panel
 		// with a LIVE, copyable ABSOLUTE link (origin + /archive/<token>).
-		await expect(page.getByText('Trip closed').filter({ visible: true }).first()).toBeVisible({
+		await expect(page.getByText('Trip closed').first()).toBeVisible({
 			timeout: 5000
 		});
 
-		const shareUrl = page.locator('[data-testid="share-url"]').filter({ visible: true }).first();
+		const shareUrl = page.locator('[data-testid="share-url"]').first();
 		await expect(shareUrl).toBeVisible();
 		const urlText = await shareUrl.textContent();
 		expect(urlText).toContain('/archive/');
@@ -133,19 +131,12 @@ test.describe('Closed Record view + Share + reopen (#242)', () => {
 		expect(urlText).toMatch(/^https?:\/\//);
 
 		// The status line reads live.
-		await expect(
-			page
-				.getByText(/Live now/i)
-				.filter({ visible: true })
-				.first()
-		).toBeVisible();
+		await expect(page.getByText(/Live now/i).first()).toBeVisible();
 
 		// #343 absence-is-silent: this trip was dated straight from /trips/new (never a
 		// forming→scenario promotion), so it has no `decisions` record. The record view
 		// must render NOTHING for the origin-story section — no empty heading leaks in.
-		await expect(
-			page.getByText('How this trip came together').filter({ visible: true })
-		).toHaveCount(0);
+		await expect(page.getByText('How this trip came together')).toHaveCount(0);
 	});
 
 	test('closed record view + share are usable at 375px, and reopen is offered to the owner', async ({
@@ -155,26 +146,23 @@ test.describe('Closed Record view + Share + reopen (#242)', () => {
 		const slug = await createPastTrip(page);
 
 		// Fast-path to closed: walk closeout, finish (same as above).
-		await page.locator('[data-testid="wrapup-closeout"]').filter({ visible: true }).first().click();
+		await page.locator('[data-testid="wrapup-closeout"]').first().click();
 		await page.waitForURL(`**/trips/${slug}/closeout`);
 		await walkCloseoutToSummary(page);
 		// Keep private this time (default) — still closes; the record view still renders.
 		await page
 			.getByRole('button', { name: /Finish & close out trip/i })
-			.filter({ visible: true })
 			.first()
 			.click();
 		await page.waitForURL(`${BASE}/trips/${slug}`, { timeout: 10000 });
 
 		// Closed marker visible in the 375px column.
-		await expect(page.getByText('Trip closed').filter({ visible: true }).first()).toBeVisible({
+		await expect(page.getByText('Trip closed').first()).toBeVisible({
 			timeout: 5000
 		});
 
 		// Owner gets the low-emphasis Reopen control.
-		await expect(
-			page.locator('[data-testid="reopen-trip"]').filter({ visible: true }).first()
-		).toBeVisible();
+		await expect(page.locator('[data-testid="reopen-trip"]').first()).toBeVisible();
 	});
 
 	// #343 — when the trip DOES carry a scenario decision (#337), the closed record
@@ -189,16 +177,15 @@ test.describe('Closed Record view + Share + reopen (#242)', () => {
 		const slug = await createPastTrip(page);
 
 		// Close the trip via the closeout walk (keep private — the record still renders).
-		await page.locator('[data-testid="wrapup-closeout"]').filter({ visible: true }).first().click();
+		await page.locator('[data-testid="wrapup-closeout"]').first().click();
 		await page.waitForURL(`**/trips/${slug}/closeout`);
 		await walkCloseoutToSummary(page);
 		await page
 			.getByRole('button', { name: /Finish & close out trip/i })
-			.filter({ visible: true })
 			.first()
 			.click();
 		await page.waitForURL(`${BASE}/trips/${slug}`, { timeout: 10000 });
-		await expect(page.getByText('Trip closed').filter({ visible: true }).first()).toBeVisible({
+		await expect(page.getByText('Trip closed').first()).toBeVisible({
 			timeout: 5000
 		});
 
@@ -237,29 +224,17 @@ test.describe('Closed Record view + Share + reopen (#242)', () => {
 
 		// Reload the closed record — the origin-story section now renders.
 		await page.reload({ waitUntil: 'networkidle' });
-		const section = page.getByText('How this trip came together').filter({ visible: true }).first();
+		const section = page.getByText('How this trip came together').first();
 		await expect(section).toBeVisible({ timeout: 5000 });
 		// Names the chosen scenario, the runners-up, and the chooser.
-		await expect(
-			page
-				.getByText(/Coastal Portugal, 7 nights/)
-				.filter({ visible: true })
-				.first()
-		).toBeVisible();
-		await expect(
-			page
-				.getByText(/Swiss Alps hiking and Kyoto in autumn/)
-				.filter({ visible: true })
-				.first()
-		).toBeVisible();
-		await expect(page.getByText('Chosen by Maya.').filter({ visible: true }).first()).toBeVisible();
+		await expect(page.getByText(/Coastal Portugal, 7 nights/).first()).toBeVisible();
+		await expect(page.getByText(/Swiss Alps hiking and Kyoto in autumn/).first()).toBeVisible();
+		await expect(page.getByText('Chosen by Maya.').first()).toBeVisible();
 		// Deep-links to the full "How we decided" record.
-		await expect(
-			page
-				.getByRole('link', { name: /How we decided/ })
-				.filter({ visible: true })
-				.first()
-		).toHaveAttribute('href', `/trips/${slug}/decision`);
+		await expect(page.getByRole('link', { name: /How we decided/ }).first()).toHaveAttribute(
+			'href',
+			`/trips/${slug}/decision`
+		);
 	});
 });
 
@@ -308,7 +283,7 @@ test.describe('Record + archive ratings (#576)', () => {
 	});
 
 	const card = (page: import('@playwright/test').Page, title: string) =>
-		page.locator('[data-record-card]').filter({ visible: true }).filter({ hasText: title });
+		page.locator('[data-record-card]').filter({ hasText: title });
 
 	test('record shows 👍/👎 on rated items, nothing on an unrated one', async ({ browser }) => {
 		const { page, close } = await devLogin(browser, EMAILS.owner);
@@ -325,29 +300,22 @@ test.describe('Record + archive ratings (#576)', () => {
 		const { page, close } = await devLogin(browser, EMAILS.owner);
 		await page.goto(`${BASE}/trips/${slug}`, { waitUntil: 'networkidle' });
 		await expect(card(page, 'Skipped item')).toHaveCount(0);
-		await page
-			.getByRole('button', { name: /What we considered/ })
-			.filter({ visible: true })
-			.click();
-		await expect(
-			page.locator('[data-considered]').filter({ visible: true }).getByText('Skipped item')
-		).toBeVisible();
+		await page.getByRole('button', { name: /What we considered/ }).click();
+		await expect(page.locator('[data-considered]').getByText('Skipped item')).toBeVisible();
 		await close();
 	});
 
 	test('traveler sees Rate activities; viewer does not', async ({ browser }) => {
 		const t = await devLogin(browser, EMAILS.traveler);
 		await t.page.goto(`${BASE}/trips/${slug}`, { waitUntil: 'networkidle' });
-		const link = t.page.getByRole('link', { name: 'Rate activities' }).filter({ visible: true });
+		const link = t.page.getByRole('link', { name: 'Rate activities' });
 		await expect(link).toBeVisible();
 		await expect(link).toHaveAttribute('href', `/trips/${slug}/closeout`);
 		await t.close();
 		const v = await devLogin(browser, EMAILS.viewer);
 		await v.page.goto(`${BASE}/trips/${slug}`, { waitUntil: 'networkidle' });
 		await expect(card(v.page, 'Rated up item')).toBeVisible();
-		await expect(
-			v.page.getByRole('link', { name: 'Rate activities' }).filter({ visible: true })
-		).toHaveCount(0);
+		await expect(v.page.getByRole('link', { name: 'Rate activities' })).toHaveCount(0);
 		await v.close();
 	});
 

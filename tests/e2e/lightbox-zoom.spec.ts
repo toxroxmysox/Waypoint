@@ -141,9 +141,7 @@ async function devLogin(browser: Browser) {
 	return { ctx, page, cdp };
 }
 
-// AppShell renders the page twice (one CSS-hidden); only the visible tree's
-// lightbox is the one a finger can reach.
-const dialog = (page: Page) => page.locator('[role="dialog"]').filter({ visible: true });
+const dialog = (page: Page) => page.locator('[role="dialog"]');
 const stageImg = (page: Page) => dialog(page).locator('img').first();
 
 /**
@@ -154,7 +152,7 @@ const stageImg = (page: Page) => dialog(page).locator('img').first();
  */
 async function openLightbox(page: Page): Promise<Rect> {
 	await page.goto(`${BASE}/trips/${FIXTURE_SLUG}/documents`, { waitUntil: 'networkidle' });
-	const view = page.locator('button[aria-label^="View Pass"]').filter({ visible: true });
+	const view = page.locator('button[aria-label^="View Pass"]');
 	await expect(view).toHaveCount(2, { timeout: 10000 });
 	await view.first().click();
 	await expect(dialog(page)).toHaveCount(1, { timeout: 5000 });

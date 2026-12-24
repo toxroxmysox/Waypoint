@@ -171,8 +171,8 @@ test.describe('get_trip', () => {
 		expect(v.structured.cards).toEqual(o.structured.cards);
 	});
 
-	// #567 — goal, scenario and suggestion votes: each caller gets their own vote id.
-	test("each caller's own goal, scenario and suggestion vote, as your_vote", async () => {
+	// #567 — goal and scenario votes: each caller gets their own vote id.
+	test("each caller's own goal and scenario vote, as your_vote", async () => {
 		const su = await superuser();
 		const pb = async (token: string, method: string, path: string, body?: unknown) => {
 			const res = await fetch(`${E2E_PB_BASE}${path}`, {
@@ -215,7 +215,7 @@ test.describe('get_trip', () => {
 				display_name: 'Abby'
 			})
 		).id;
-		// Nobody may vote on their own goal, scenario or suggestion: a third member makes them.
+		// Nobody may vote on their own goal or scenario: a third member makes them.
 		const kim = (
 			await add(su, 'trip_members', {
 				trip: trip.id,
@@ -238,13 +238,6 @@ test.describe('get_trip', () => {
 			champion: kim,
 			status: 'candidate'
 		});
-		const suggestion = await add(su, 'suggestions', {
-			trip: trip.id,
-			author: kim,
-			target_type: 'new_item',
-			payload: { title: 'Dog sledding', type: 'activity' },
-			status: 'pending'
-		});
 		const ownerGoalVote = await add(owner.token, 'goal_votes', {
 			goal: goal.id,
 			member: ownerMember,
@@ -260,12 +253,6 @@ test.describe('get_trip', () => {
 			member: ownerMember,
 			value: 'like'
 		});
-		const ownerSuggestionVote = await add(owner.token, 'suggestion_votes', {
-			suggestion: suggestion.id,
-			member: ownerMember,
-			value: 'flexible'
-		});
-
 		const o = await callTool(tokens.owner, 'get_trip', { trip: slug });
 		expect(o.structured.goals).toEqual([
 			{ id: goal.id, title: 'See the aurora', your_vote: { id: ownerGoalVote.id, value: 'love' } }
@@ -277,17 +264,8 @@ test.describe('get_trip', () => {
 				your_vote: { id: ownerScenarioVote.id, value: 'like' }
 			}
 		]);
-		expect(o.structured.suggestions).toEqual([
-			{
-				id: suggestion.id,
-				title: 'Dog sledding',
-				your_vote: { id: ownerSuggestionVote.id, value: 'flexible' }
-			}
-		]);
 		expect(o.text).toContain(`Your vote: love (vote id ${ownerGoalVote.id})`);
 		expect(o.text).toContain('2 votes: 1 love, 1 dislike');
-		expect(o.text).toContain('Dog sledding');
-		expect(o.text).toContain('Suggested by Kim');
 		expect(JSON.stringify(o)).not.toContain(travelerGoalVote.id);
 
 		// Someone else's vote, and no vote: no your_vote.
@@ -300,7 +278,6 @@ test.describe('get_trip', () => {
 			}
 		]);
 		expect(t.structured.scenarios).toEqual([{ id: scenario.id, title: 'Tromsø in March' }]);
-		expect(t.structured.suggestions).toEqual([{ id: suggestion.id, title: 'Dog sledding' }]);
 		expect(JSON.stringify(t)).not.toContain(ownerGoalVote.id);
 	});
 });

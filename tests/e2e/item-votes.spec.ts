@@ -3,8 +3,7 @@ import { E2E_BASE, E2E_PB_BASE } from './e2e-env';
 
 // #442 (CARD_SYSTEM D3/D12): votes on the item page. An idea gets "What do you
 // think?" pills + who voted + "Add to a day" and no Going question; a planned item
-// gets one quiet "Your vote: X · change" row. Visible-scoped (AppShell renders twice).
-// Prefer `pnpm test:e2e:clean`.
+// gets one quiet "Your vote: X · change" row. Prefer `pnpm test:e2e:clean`.
 
 const BASE = E2E_BASE;
 const PB = E2E_PB_BASE;
@@ -46,13 +45,11 @@ async function devLogin(browser: Browser, email: string, width = 375, height = 9
 	return { ctx, page };
 }
 
-const vis = (page: Page, sel: string) => page.locator(sel).filter({ visible: true });
+const vis = (page: Page, sel: string) => page.locator(sel);
 
 async function open(page: Page, itemId: string, title: string) {
 	await page.goto(`${BASE}/trips/${SLUG}/items/${itemId}`, { waitUntil: 'networkidle' });
-	await expect(
-		page.getByRole('heading', { name: title }).filter({ visible: true }).first()
-	).toBeVisible({
+	await expect(page.getByRole('heading', { name: title }).first()).toBeVisible({
 		timeout: 10000
 	});
 	await page.waitForLoadState('networkidle');
@@ -123,9 +120,7 @@ test.describe('Votes on the item page (#442)', () => {
 					.first()
 					.getByRole('button', { name: 'Add to a day' })
 					.click();
-				await expect(
-					page.locator('[data-sheet-panel]').filter({ visible: true }).first()
-				).toContainText('Add to a day');
+				await expect(page.locator('[data-sheet-panel]').first()).toContainText('Add to a day');
 			} finally {
 				await ctx.close();
 			}

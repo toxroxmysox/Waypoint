@@ -187,7 +187,7 @@
 </NavBar>
 <SubTabs tabs={moneyTabs(data.trip.slug)} />
 
-<main class="mx-auto w-full max-w-lg flex-1 px-4 pt-4 pb-24 md-desktop:max-w-2xl">
+<main class="mx-auto w-full max-w-lg flex-1 px-4 pt-4 pb-24 wide:max-w-2xl">
 	{#if data.expenses.length === 0}
 		<div class="flex flex-col items-center justify-center py-16 text-center">
 			<div class="mb-2 text-3xl text-ink-muted">$</div>
@@ -244,7 +244,7 @@
 		{/if}
 	{:else}
 		{#if hasBudget && data.budget}
-			<BudgetSummary budget={data.budget} spentByCategory={data.spentByCategory} />
+			<BudgetSummary budget={data.budget} spentByCategory={data.budgetSpent} />
 		{/if}
 
 		{#if myDebts.length > 0}

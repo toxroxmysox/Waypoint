@@ -105,9 +105,10 @@ test.describe('#277 Organic-path onboarding (empty /trips → welcome card)', ()
 			await onramp.getByRole('link', { name: /plan your first trip/i }).click();
 			await page.waitForURL(/\/trips\/new$/, { timeout: 10000 });
 
-			// timezone auto-fills from the browser zone on mount; title + dates are the
+			// title, dates and time zone (#602: never filled in silently) are the
 			// only fields the user must supply.
 			await page.fill('input[name="title"]', 'Organic Onramp Trip');
+			await page.fill('input[name="timezone"]', Intl.DateTimeFormat().resolvedOptions().timeZone);
 			// Future dates: an ended trip shows no welcome card (#599).
 			const inDays = (n: number) =>
 				new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
@@ -126,7 +127,7 @@ test.describe('#277 Organic-path onboarding (empty /trips → welcome card)', ()
 			// The SAME member-keyed welcome card an invited member sees. The organic
 			// creator's trip is brand-new + empty, so the unified card folds the
 			// empty-trip owner branch in (PRD §6) — one card, "Got it" to dismiss.
-			const card = page.getByTestId('welcome-card').filter({ visible: true }).first();
+			const card = page.getByTestId('welcome-card').first();
 			await expect(card).toBeVisible({ timeout: 10000 });
 			await expect(card.getByRole('button', { name: /got it/i })).toBeVisible();
 		} finally {

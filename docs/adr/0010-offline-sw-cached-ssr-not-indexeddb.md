@@ -3,7 +3,7 @@
 **Status:** Accepted
 **Date:** 2026-06-13
 **Deciders:** Scott
-**Context:** `docs/OFFLINE_PRD.md` (Offline: a read-only active trip on a plane); audit #116 (WP-B-010, WP-A-004). The app is server-rendered — `+page.server.ts` loaders fetch from PocketBase via `locals.pb` server-side (adapter-node), so those fetches are invisible to the browser's service worker.
+**Context:** `docs/archive/OFFLINE_PRD.md` (Offline: a read-only active trip on a plane); audit #116 (WP-B-010, WP-A-004). The app is server-rendered — `+page.server.ts` loaders fetch from PocketBase via `locals.pb` server-side (adapter-node), so those fetches are invisible to the browser's service worker.
 
 ## Decision
 

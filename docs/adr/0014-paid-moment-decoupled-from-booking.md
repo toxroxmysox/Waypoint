@@ -3,7 +3,7 @@
 **Status:** Accepted
 **Date:** 2026-06-19
 **Deciders:** Scott
-**Context:** `docs/TRIP_MONEY_PRD.md` (Trip-Mode Money, #211) → Grill Resolutions parts B & C; issues #229 (paid-moment capture) and #228 (reusable prefilled add-expense), grilled together 2026-06-19. The PRD's original design — and the CONTEXT.md [[Expense]] entry — specified capture at the **booked moment**: flipping an item's `booked` flag would raise a dismissible "log what you paid" toast prefilled from the item. Scott's steer reopened it: _"booking isn't always the right signal, only sometimes."_ For the big line items the feature exists to capture (group lodging, flights, car), `booked` ≠ money-left-account — a reservation can hold-now/charge-later, or be deposit-then-balance — so a booked-fired toast mostly mis-captures and trains the user to dismiss it.
+**Context:** `docs/archive/TRIP_MONEY_PRD.md` (Trip-Mode Money, #211) → Grill Resolutions parts B & C; issues #229 (paid-moment capture) and #228 (reusable prefilled add-expense), grilled together 2026-06-19. The PRD's original design — and the CONTEXT.md [[Expense]] entry — specified capture at the **booked moment**: flipping an item's `booked` flag would raise a dismissible "log what you paid" toast prefilled from the item. Scott's steer reopened it: _"booking isn't always the right signal, only sometimes."_ For the big line items the feature exists to capture (group lodging, flights, car), `booked` ≠ money-left-account — a reservation can hold-now/charge-later, or be deposit-then-balance — so a booked-fired toast mostly mis-captures and trains the user to dismiss it.
 
 ## Decision
 

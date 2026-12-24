@@ -62,10 +62,14 @@ export interface BudgetCategory {
 	total: number;
 }
 
+export type BudgetBasis = 'person' | 'group';
+
 export interface TripBudget {
 	id: string;
 	trip: string;
 	categories: BudgetCategory[];
+	/** #604 — are the figures per person or for the whole group? '' = never asked: group. */
+	basis?: BudgetBasis | '';
 	created: string;
 	updated: string;
 }

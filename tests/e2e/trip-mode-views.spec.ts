@@ -22,8 +22,8 @@ test.describe('Trip Mode Views (#244 merged Now)', () => {
 		await page.goto(`${BASE}/trips/${slug}/now`, { waitUntil: 'networkidle' });
 		await page.waitForURL('**/now');
 
-		// Should NOT show the old stub text (visible-scoped — dual AppShell trees).
-		await expect(page.getByText('Coming soon').filter({ visible: true })).toHaveCount(0);
+		// Should NOT show the old stub text.
+		await expect(page.getByText('Coming soon')).toHaveCount(0);
 
 		// One of the valid Focus states is visible.
 		await expect(
@@ -42,9 +42,7 @@ test.describe('Trip Mode Views (#244 merged Now)', () => {
 
 		// The merged Now carries the sub-tabs (Today is the default view here).
 		await expect(page.locator(':visible', { hasText: 'Next 3 Days' }).first()).toBeVisible();
-		await expect(
-			page.getByRole('link', { name: 'Today' }).filter({ visible: true }).first()
-		).toBeVisible();
+		await expect(page.getByRole('link', { name: 'Today' }).first()).toBeVisible();
 	});
 
 	test('/today redirects to the merged /now', async ({ page }) => {
@@ -67,8 +65,8 @@ test.describe('Trip Mode Views (#244 merged Now)', () => {
 		await page.goto(`${BASE}/trips/${slug}/now`, { waitUntil: 'networkidle' });
 		await page.waitForURL('**/now');
 
-		// The mobile BottomNav is the visible nav at 375px (last :visible <nav>).
-		const bottomNav = page.locator('nav:visible').last();
+		// The mobile BottomNav is the visible nav at 375px (last  <nav>).
+		const bottomNav = page.locator('nav').last();
 		await expect(bottomNav.getByText('Now')).toBeVisible();
 		await expect(bottomNav.getByText('Money')).toBeVisible();
 		await expect(bottomNav.getByText('Docs')).toBeVisible();
@@ -85,7 +83,7 @@ test.describe('Trip Mode Views (#244 merged Now)', () => {
 		await page.goto(`${BASE}/trips/${slug}/now`, { waitUntil: 'networkidle' });
 		await page.waitForURL('**/now');
 
-		await page.locator('nav:visible').last().getByText('Money').click();
+		await page.locator('nav').last().getByText('Money').click();
 		await page.waitForURL(`**/trips/${slug}/money`);
 		expect(page.url()).toContain(`/trips/${slug}/money`);
 	});
@@ -96,7 +94,7 @@ test.describe('Trip Mode Views (#244 merged Now)', () => {
 		await page.goto(`${BASE}/trips/${slug}/now`, { waitUntil: 'networkidle' });
 		await page.waitForURL('**/now');
 
-		await page.locator('.md-desktop\\:hidden button[aria-label="Add"]').click();
+		await page.locator('nav button[aria-label="Add"]:visible').click();
 		await expect(page.getByText('Add item to today')).toBeVisible();
 		await expect(page.getByText('Add expense')).toBeVisible();
 

@@ -33,47 +33,7 @@
 	{/snippet}
 </NavBar>
 
-<main class="mx-auto w-full max-w-lg flex-1 space-y-2 px-4 pt-4 pb-8 md-desktop:max-w-2xl">
-	{#if isOwnerOrCoOwner}
-		<Card href="/trips/{data.trip.slug}/inbox">
-			<div class="flex items-center gap-3 p-4">
-				<svg
-					class="shrink-0 text-ink-soft"
-					width="20"
-					height="20"
-					viewBox="0 0 24 24"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="1.75"
-					stroke-linecap="round"
-					stroke-linejoin="round"
-				>
-					<polyline points="22 12 16 12 14 15 10 15 8 12 2 12" />
-					<path
-						d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"
-					/>
-				</svg>
-				<div class="min-w-0 flex-1">
-					<p class="text-sm font-semibold text-ink">Inbox</p>
-					<p class="text-[12px] text-ink-muted">Review suggestions from travelers</p>
-				</div>
-				<svg
-					class="shrink-0 text-ink-muted"
-					width="16"
-					height="16"
-					viewBox="0 0 24 24"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="2"
-					stroke-linecap="round"
-					stroke-linejoin="round"
-				>
-					<path d="m9 18 6-6-6-6" />
-				</svg>
-			</div>
-		</Card>
-	{/if}
-
+<main class="mx-auto w-full max-w-lg flex-1 space-y-2 px-4 pt-4 pb-8 wide:max-w-2xl">
 	{#if isOwnerOrCoOwner}
 		<Card href="/trips/{data.trip.slug}/closeout">
 			<div class="flex items-center gap-3 p-4">
@@ -132,7 +92,7 @@
 			</svg>
 			<div class="min-w-0 flex-1">
 				<p class="text-sm font-semibold text-ink">Settings</p>
-				<p class="text-[12px] text-ink-muted">Trip details, slug, auto-approve, danger zone</p>
+				<p class="text-[12px] text-ink-muted">Trip details, slug, danger zone</p>
 			</div>
 			<svg
 				class="shrink-0 text-ink-muted"

@@ -26,8 +26,7 @@ async function openFirstTrip(page: Page): Promise<string> {
 	return page.url().split('/trips/')[1].split('/')[0];
 }
 
-const chevron = (page: Page) =>
-	page.getByRole('button', { name: 'Back' }).filter({ visible: true }).first();
+const chevron = (page: Page) => page.getByRole('button', { name: 'Back' }).first();
 
 test.describe('Back chevron — origin-aware up-navigation (#361)', () => {
 	test.beforeEach(async ({ page }) => {
@@ -54,10 +53,10 @@ test.describe('Back chevron — origin-aware up-navigation (#361)', () => {
 			origins.push(`${BASE}${d}`);
 		}
 
-		let itemLink = page.locator('a[href*="/items/"]').filter({ visible: true }).first();
+		let itemLink = page.locator('a[href*="/items/"]').first();
 		for (const origin of origins) {
 			await page.goto(origin, { waitUntil: 'networkidle' });
-			itemLink = page.locator('a[href*="/items/"]').filter({ visible: true }).first();
+			itemLink = page.locator('a[href*="/items/"]').first();
 			if ((await itemLink.count()) > 0) break;
 		}
 		test.skip((await itemLink.count()) === 0, 'no items anywhere in the seed trip');
@@ -76,7 +75,7 @@ test.describe('Back chevron — origin-aware up-navigation (#361)', () => {
 		const slug = await openFirstTrip(page);
 		await page.goto(`${BASE}/trips/${slug}`, { waitUntil: 'networkidle' });
 
-		const dayLink = page.locator('a[href*="/days/"]').filter({ visible: true }).first();
+		const dayLink = page.locator('a[href*="/days/"]').first();
 		test.skip((await dayLink.count()) === 0, 'seed trip has no days');
 		await dayLink.click();
 		await page.waitForURL(/\/days\//);
@@ -92,9 +91,9 @@ test.describe('Back chevron — origin-aware up-navigation (#361)', () => {
 		// in either direction.
 		let steps = 0;
 		for (let i = 0; i < 3; i++) {
-			let step = page.locator('a[aria-label^="Next day:"]').filter({ visible: true }).first();
+			let step = page.locator('a[aria-label^="Next day:"]').first();
 			if ((await step.count()) === 0) {
-				step = page.locator('a[aria-label^="Previous day:"]').filter({ visible: true }).first();
+				step = page.locator('a[aria-label^="Previous day:"]').first();
 			}
 			if ((await step.count()) === 0) break;
 			expect(
@@ -117,7 +116,7 @@ test.describe('Back chevron — origin-aware up-navigation (#361)', () => {
 	test('the OS back gesture stays chronological — it still steps day by day', async ({ page }) => {
 		const slug = await openFirstTrip(page);
 		await page.goto(`${BASE}/trips/${slug}`, { waitUntil: 'networkidle' });
-		const dayLink = page.locator('a[href*="/days/"]').filter({ visible: true }).first();
+		const dayLink = page.locator('a[href*="/days/"]').first();
 		test.skip((await dayLink.count()) === 0, 'seed trip has no days');
 		await dayLink.click();
 		await page.waitForURL(/\/days\//);
@@ -129,9 +128,9 @@ test.describe('Back chevron — origin-aware up-navigation (#361)', () => {
 
 		// Whichever arrow exists — landing on the last day means there is no Next,
 		// and stepping either direction proves the same thing.
-		let step = page.locator('a[aria-label^="Next day:"]').filter({ visible: true }).first();
+		let step = page.locator('a[aria-label^="Next day:"]').first();
 		if ((await step.count()) === 0) {
-			step = page.locator('a[aria-label^="Previous day:"]').filter({ visible: true }).first();
+			step = page.locator('a[aria-label^="Previous day:"]').first();
 		}
 		test.skip((await step.count()) === 0, 'seed trip has only one day');
 		await step.click();

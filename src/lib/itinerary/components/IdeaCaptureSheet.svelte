@@ -3,8 +3,7 @@
 	// across the Overview, Phase Detail, and day views opens this sheet, which leads
 	// with a FORK:
 	//   • Add an idea  → title + phase (REQUIRED) + type → an unplanned parking-lot
-	//                    contribution (routed through /api/suggestions/create, so a
-	//                    traveler queues / auto-approves and an owner auto-approves).
+	//                    idea.
 	//   • Plan it for a day → the existing fuller items/new flow.
 	// Submitting an idea redirects to the phase where it now lives + a toast (handled
 	// by the /ideas action's ?ideaToast redirect param, read on the phase page).

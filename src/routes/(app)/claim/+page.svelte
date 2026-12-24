@@ -30,7 +30,7 @@
 
 <NavBar title="You've been added to a trip" />
 
-<main class="mx-auto w-full max-w-lg flex-1 space-y-6 px-4 pt-8 pb-8 md-desktop:max-w-2xl">
+<main class="mx-auto w-full max-w-lg flex-1 space-y-6 px-4 pt-8 pb-8 wide:max-w-2xl">
 	{#if claim}
 		<div class="space-y-1 text-center">
 			<p class="text-sm text-ink-soft">Someone added you as a member of</p>

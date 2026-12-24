@@ -21,8 +21,7 @@ import { E2E_BASE, E2E_PB_BASE } from './e2e-env';
 //
 // Fixture: the rules-fixture (owner / co_owner / traveler / viewer) under its own
 // slug. Its trip (2026-06-01..03) is in the past, so it renders Planning Mode.
-// The Trip Mode case creates its own active trip. AppShell renders the page twice
-// (mobile + desktop), so every locator — negatives included — is visible-scoped.
+// The Trip Mode case creates its own active trip.
 
 const BASE = E2E_BASE;
 const PB_BASE = E2E_PB_BASE;
@@ -98,48 +97,39 @@ async function devLogin(
 /** Open the item and wait for it to render (the positive control every negative needs). */
 async function openItem(page: Page, slug: string, itemId: string, title = ITEM_TITLE) {
 	await page.goto(`${BASE}/trips/${slug}/items/${itemId}`, { waitUntil: 'networkidle' });
-	await expect(
-		page.getByRole('heading', { name: title }).filter({ visible: true }).first()
-	).toBeVisible({
+	await expect(page.getByRole('heading', { name: title }).first()).toBeVisible({
 		timeout: 10000
 	});
-	await expect(
-		page.getByRole('button', { name: 'Post' }).filter({ visible: true }).first()
-	).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Post' }).first()).toBeVisible();
 	// Hydrated: Move/Skip/Delete handlers are client-side, so a click on a
 	// not-yet-hydrated page silently does nothing (flaked under full-suite load).
 	await page.waitForLoadState('networkidle');
 }
 
 const visible = (page: Page) => ({
-	menuBtn: page.getByRole('button', { name: 'Item actions' }).filter({ visible: true }),
-	edit: page.getByRole('link', { name: 'Edit', exact: true }).filter({ visible: true }),
+	menuBtn: page.getByRole('button', { name: 'Item actions' }),
+	edit: page.getByRole('link', { name: 'Edit', exact: true }),
 	/** The edit page's own Delete button (out of scope for #437). */
-	del: page.getByRole('button', { name: 'Delete', exact: true }).filter({ visible: true }),
+	del: page.getByRole('button', { name: 'Delete', exact: true }),
 	/** #438: empty Documents / Checklist are one `+ Document · + Checklist` line. */
-	addDocument: page
-		.getByRole('button', { name: '+ Document', exact: true })
-		.filter({ visible: true }),
-	upload: page.getByRole('button', { name: 'Upload', exact: true }).filter({ visible: true }),
-	addChecklist: page
-		.getByRole('button', { name: '+ Checklist', exact: true })
-		.filter({ visible: true }),
+	addDocument: page.getByRole('button', { name: '+ Document', exact: true }),
+	upload: page.getByRole('button', { name: 'Upload', exact: true }),
+	addChecklist: page.getByRole('button', { name: '+ Checklist', exact: true }),
 	/** #442: a planned item carries the quiet "Your vote" row. */
-	votes: page.getByTestId('item-your-vote').filter({ visible: true })
+	votes: page.getByTestId('item-your-vote')
 });
 
 const MOVE = 'Move to another day';
 const SKIP = 'Skip…';
 const DELETE = 'Delete';
 
-const menuItem = (page: Page, name: string) =>
-	page.getByRole('menuitem', { name, exact: true }).filter({ visible: true });
-const sheet = (page: Page) => page.locator('[data-sheet-panel]').filter({ visible: true }).first();
+const menuItem = (page: Page, name: string) => page.getByRole('menuitem', { name, exact: true });
+const sheet = (page: Page) => page.locator('[data-sheet-panel]').first();
 
 /** Open the ⋯ menu; the caller then clicks (or asserts on) its rows. */
 async function openMenu(page: Page) {
 	await visible(page).menuBtn.first().click();
-	await expect(page.getByRole('menu').filter({ visible: true }).first()).toBeVisible();
+	await expect(page.getByRole('menu').first()).toBeVisible();
 }
 
 /** ⋯ → Skip… → confirm in the sheet. */
@@ -168,7 +158,7 @@ async function expectStayedAfterSkip(page: Page, itemPath: string) {
 	expect(new URL(page.url()).pathname).toBe(itemPath);
 	// The item is an idea again: the body offers "Add to a day", so the menu drops its
 	// duplicate Move (#500) and Skip…; Delete stays.
-	await expect(page.getByTestId('add-to-day').filter({ visible: true })).toBeVisible();
+	await expect(page.getByTestId('add-to-day')).toBeVisible();
 	await openMenu(page);
 	await expect(menuItem(page, MOVE)).toHaveCount(0);
 	await expect(menuItem(page, SKIP)).toHaveCount(0);
@@ -251,7 +241,7 @@ test.describe('#416 item detail role gating', () => {
 			await expect(menuItem(page, SKIP)).toHaveCount(1);
 			await expect(menuItem(page, DELETE)).toHaveCount(1);
 			// Delete sits below a divider, apart from the reversible actions.
-			await expect(page.getByRole('separator').filter({ visible: true })).toHaveCount(1);
+			await expect(page.getByRole('separator')).toHaveCount(1);
 		} finally {
 			await owner.close();
 		}
@@ -264,7 +254,7 @@ test.describe('#416 item detail role gating', () => {
 			await expect(c.edit.first()).toBeVisible();
 			await openMenu(page);
 			await expect(menuItem(page, MOVE)).toHaveCount(1);
-			await expect(page.getByRole('menuitem').filter({ visible: true })).toHaveCount(1);
+			await expect(page.getByRole('menuitem')).toHaveCount(1);
 			await expect(menuItem(page, SKIP)).toHaveCount(0);
 			await expect(menuItem(page, DELETE)).toHaveCount(0);
 		} finally {
@@ -285,10 +275,8 @@ test.describe('#416 item detail role gating', () => {
 			created_by: ids.memberIds.traveler
 		});
 		const editPath = `${BASE}/trips/${FIXTURE_SLUG}/items/${created.id as string}/edit`;
-		const saveBtn = (page: Page) =>
-			page.getByRole('button', { name: 'Save changes' }).filter({ visible: true }).first();
-		const delHeading = (page: Page) =>
-			page.getByRole('heading', { name: 'Delete item' }).filter({ visible: true });
+		const saveBtn = (page: Page) => page.getByRole('button', { name: 'Save changes' }).first();
+		const delHeading = (page: Page) => page.getByRole('heading', { name: 'Delete item' });
 
 		const owner = await devLogin(browser, EMAILS.owner);
 		try {
@@ -339,14 +327,14 @@ test.describe('#416 item detail role gating', () => {
 			await sheet(page).getByRole('button', { name: 'Move', exact: true }).click();
 			await expect(sheet(page).getByRole('alert')).toContainText("Couldn't move this item");
 			await page.keyboard.press('Escape');
-			await expect(page.locator('[data-sheet-panel]').filter({ visible: true })).toHaveCount(0);
+			await expect(page.locator('[data-sheet-panel]')).toHaveCount(0);
 
 			// Skip → error in the Skip sheet, and we stay on the page.
 			await skipViaMenu(page);
 			await expect(sheet(page).getByRole('alert')).toContainText("Couldn't skip this");
 			expect(page.url()).toContain(`/items/${ids.itemId}`);
 			await page.keyboard.press('Escape');
-			await expect(page.locator('[data-sheet-panel]').filter({ visible: true })).toHaveCount(0);
+			await expect(page.locator('[data-sheet-panel]')).toHaveCount(0);
 
 			// Delete → confirm in the sheet → error in the Delete sheet.
 			await openMenu(page);
@@ -446,27 +434,13 @@ test.describe('#416 item detail role gating', () => {
 
 			// Switch to Planning Mode, then drill to the other item in-app (the mode
 			// is in-memory, so this must be client-side navigation) → Skip → stay.
-			await page
-				.getByRole('button', { name: 'To Planning Mode' })
-				.filter({ visible: true })
-				.first()
-				.click();
+			await page.getByRole('button', { name: 'To Planning Mode' }).first().click();
 			await page.waitForURL(`${BASE}/trips/${slug}`, { timeout: 10000 });
-			await page
-				.locator(`a[href^="/trips/${slug}/days/${todayDay!.id}"]`)
-				.filter({ visible: true })
-				.first()
-				.click();
+			await page.locator(`a[href^="/trips/${slug}/days/${todayDay!.id}"]`).first().click();
 			await page.waitForURL(new RegExp(`/trips/${slug}/days/${todayDay!.id}`), { timeout: 10000 });
-			await page
-				.locator(`a[href*="/items/${plannedItem}"]`)
-				.filter({ visible: true })
-				.first()
-				.click();
+			await page.locator(`a[href*="/items/${plannedItem}"]`).first().click();
 			await page.waitForURL(new RegExp(`/items/${plannedItem}`), { timeout: 10000 });
-			await expect(
-				page.getByRole('button', { name: 'To Trip Mode' }).filter({ visible: true }).first()
-			).toBeVisible();
+			await expect(page.getByRole('button', { name: 'To Trip Mode' }).first()).toBeVisible();
 
 			await skipViaMenu(page);
 			await expectStayedAfterSkip(page, `/trips/${slug}/items/${plannedItem}`);

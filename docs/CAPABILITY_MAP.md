@@ -1,7 +1,7 @@
 # Waypoint — Capability Map
 
 > Canonical capability model: what Waypoint's capabilities are, what each is _for_, how mature it is, and how they compose.
-> Capability-primary. **Supersedes the "Bounded Contexts" list in `CONTEXT.md`.** Product of a doc-grounded grilling walk (2026-06-20) **+ a 9-lens council review** (2026-06-21, report: `docs/CAPABILITY_MAP_REVIEW.html`).
+> Capability-primary. **Supersedes the "Bounded Contexts" list in `CONTEXT.md`.** Product of a doc-grounded grilling walk (2026-06-20) **+ a 9-lens council review** (2026-06-21, report: `docs/archive/CAPABILITY_MAP_REVIEW.html`).
 
 ## How to read
 
@@ -203,10 +203,10 @@ Off the table per the charter & `CLAUDE.md`: multi-currency balances and settle-
 
 ## Council disposition (2026-06-21)
 
-9 recommendations, all skeptic-confirmed. **Applied:** #1 status discipline · #2 Group Input mechanisms · #3 Availability · #4 provenance/code-reconciliation · #5 Weather+Email Digest · #6 NOT-list pointer + seam notes (onboarding promoted to a sub-capability) · #8 Logistics → Itinerary sub · #9 Money Unit references-not-overrides. **Rejected:** #7 (Trip Execution demotion) — kept L1 by outcome. Full report + skeptic verdicts: `docs/CAPABILITY_MAP_REVIEW.html`.
+9 recommendations, all skeptic-confirmed. **Applied:** #1 status discipline · #2 Group Input mechanisms · #3 Availability · #4 provenance/code-reconciliation · #5 Weather+Email Digest · #6 NOT-list pointer + seam notes (onboarding promoted to a sub-capability) · #8 Logistics → Itinerary sub · #9 Money Unit references-not-overrides. **Rejected:** #7 (Trip Execution demotion) — kept L1 by outcome. Full report + skeptic verdicts: `docs/archive/CAPABILITY_MAP_REVIEW.html`.
 
-**Pass 2 — opportunity horizon (2026-06-21, `docs/CAPABILITY_MAP_REVIEW_2.html`):** 20 opportunities (11 skeptic-backed); the revision was confirmed sound. **Adopted:** **Onboarding** as the NOW next-build (reuses Join Link #118 + the `/goals` deck); the **date-finding wedge** ("the poll is the invite" — Ideation When/Availability) as the headline opportunity; an **anticipation countdown** on the landing / trip-home; and **AI _assist_ surfaces** (sentiment summary, packing-list draft, booking-extraction-from-email, conflict surfacing, "when's our flight", expense categorization). **AI posture now settled — ADR-0017 (Accepted 2026-06-22):** AI _assists over owned data, never generates the trip_; on/off is **per-trip, per-feature, opt-in**; runtime (local vs cloud) **left open to a future grill**; and the six surfaces are **deferred — not a priority, no AI work scheduled.** **Rejected:** dissolving the **Logistics** sub — kept, its booking lifecycle is a distinct logistics outcome.
+**Pass 2 — opportunity horizon (2026-06-21, `docs/archive/CAPABILITY_MAP_REVIEW_2.html`):** 20 opportunities (11 skeptic-backed); the revision was confirmed sound. **Adopted:** **Onboarding** as the NOW next-build (reuses Join Link #118 + the `/goals` deck); the **date-finding wedge** ("the poll is the invite" — Ideation When/Availability) as the headline opportunity; an **anticipation countdown** on the landing / trip-home; and **AI _assist_ surfaces** (sentiment summary, packing-list draft, booking-extraction-from-email, conflict surfacing, "when's our flight", expense categorization). **AI posture now settled — ADR-0017 (Accepted 2026-06-22):** AI _assists over owned data, never generates the trip_; on/off is **per-trip, per-feature, opt-in**; runtime (local vs cloud) **left open to a future grill**; and the six surfaces are **deferred — not a priority, no AI work scheduled.** **Rejected:** dissolving the **Logistics** sub — kept, its booking lifecycle is a distinct logistics outcome.
 
 ## Provenance
 
-Derived from `CONTEXT.md`, `docs/app-audit/charter.md`, `docs/SPEC.md`, the 14 PRDs, the 15 ADRs, the `docs/app-audit/`, a 2026-06-20 code sweep, a capability-by-capability grilling walk, and the 2026-06-21 council review.
+Derived from `CONTEXT.md`, `docs/app-audit/charter.md`, `docs/archive/SPEC.md`, the 14 PRDs, the 15 ADRs, the `docs/app-audit/`, a 2026-06-20 code sweep, a capability-by-capability grilling walk, and the 2026-06-21 council review.
