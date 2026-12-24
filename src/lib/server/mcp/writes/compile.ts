@@ -41,6 +41,7 @@ const SELF_FIELDS = new Set(['assigned_to', 'not_going']);
 /** #576: after the trip ends a traveler may resolve (status) and rate any item. items.pb.js
  * is the authority on trip-ended and which transitions are allowed; this only admits the shape. */
 const CLOSEOUT_FIELDS = new Set(['status', 'rating']);
+const ORGANIZER_FIELDS = new Set(['start_date', 'end_date', 'timezone']);
 /** Collections the app lets only owners/co-owners change (#175, budgets.pb.js). */
 const OWNERS_ONLY: Record<string, string> = { phases: 'phases', trip_budgets: 'the budget' };
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -173,6 +174,10 @@ export async function compileOps(
 			Object.keys(op.data ?? {}).join() === 'notes';
 		if (OWNERS_ONLY[op.collection] && !isPrivileged(ref) && !notesOnly)
 			throw new Error(`Only the trip's owners can change ${OWNERS_ONLY[op.collection]}.`);
+		// #578 — trips.pb.js: dates and timezone are organizers only.
+		const organizerField = Object.keys(op.data ?? {}).some((k) => ORGANIZER_FIELDS.has(k));
+		if (op.collection === 'trips' && organizerField && !isPrivileged(ref))
+			throw new Error("Only the trip's owners can change its dates or timezone.");
 
 		const raw = { ...(op.data ?? {}) };
 		const allowed = allowedKeys(spec);

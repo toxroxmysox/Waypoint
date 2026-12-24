@@ -11,8 +11,9 @@
 //
 // This gate rejects changes to the protected fields unless the caller is
 // owner/co_owner, comparing new vs original PER FIELD so ORDINARY member edits
-// (title, dates, location_summary, timezone, ...) keep their MEMBER_VIA_TRIP
-// allowance. It is registered FIRST (above the day-reconcile handler) so a denied
+// (title, location_summary, ...) keep their MEMBER_VIA_TRIP allowance. #578:
+// dates and timezone are protected too — closeout's traveler exceptions are
+// gated on "trip ended", which a traveler could otherwise bring about. It is registered FIRST (above the day-reconcile handler) so a denied
 // write throws before any e.next() in the chain runs (PB runs onRecordUpdateRequest
 // handlers in registration order; cerebrum [2026-06-14]).
 //
@@ -36,7 +37,9 @@ onRecordUpdateRequest((e) => {
 		// #502 / ADR-0024 §2 — AI Access is an owner/co_owner switch.
 		'ai_access',
 		// #503 / ADR-0025 §6 — so is AI can make changes.
-		'ai_write'
+		'ai_write',
+		// #578 — organizers only.
+		'timezone'
 	];
 
 	let protectedChanged = false;
@@ -50,9 +53,13 @@ onRecordUpdateRequest((e) => {
 			changedFields.push(f);
 		}
 	}
-	if (e.record.getString('archive_publish_at') !== original.getString('archive_publish_at')) {
-		protectedChanged = true;
-		changedFields.push('archive_publish_at');
+	const dateFields = ['archive_publish_at', 'start_date', 'end_date'];
+	for (let i = 0; i < dateFields.length; i++) {
+		const f = dateFields[i];
+		if (e.record.getString(f) !== original.getString(f)) {
+			protectedChanged = true;
+			changedFields.push(f);
+		}
 	}
 
 	// #401 — Trip Notes are edited like day notes: any non-viewer member.
@@ -74,7 +81,7 @@ onRecordUpdateRequest((e) => {
 
 	// No protected field touched → an ordinary member edit; let it proceed to the
 	// reconcile handler at the MEMBER rule allowance.
-	if (!protectedChanged) {
+	if (!protectedChanged || e.hasSuperuserAuth()) {
 		e.next();
 		return;
 	}
@@ -109,7 +116,7 @@ onRecordUpdateRequest((e) => {
 		}
 		if (!travelerFinish) {
 			throw new ForbiddenError(
-				'Only an owner or co-owner can change a trip’s publishing or lifecycle settings'
+				'Only an owner or co-owner can change a trip’s dates, timezone, publishing or lifecycle settings'
 			);
 		}
 	}

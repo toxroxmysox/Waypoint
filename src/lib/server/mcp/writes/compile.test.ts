@@ -245,6 +245,14 @@ describe('compileOps', () => {
 		expect(u.title).toBe('Lunch');
 	});
 
+	it('refuses a traveler changing dates or timezone, not the title (#578)', async () => {
+		const trips = (data: Record<string, unknown>) =>
+			compile([{ action: 'update', collection: 'trips', id: 'porto', data }], 'traveler');
+		for (const data of [{ end_date: '2026-01-01' }, { timezone: 'Europe/Lisbon' }])
+			await expect(trips(data)).rejects.toThrow("Only the trip's owners can change its dates");
+		await expect(trips({ title: 'Porto!' })).resolves.toHaveLength(1);
+	});
+
 	it('runs the registry checks the audit kept (timezone)', async () => {
 		await expect(
 			compile([
