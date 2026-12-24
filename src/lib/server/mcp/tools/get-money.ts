@@ -11,6 +11,8 @@ import { computeBalances } from '$lib/money/debt-simplify';
 import { isOver } from '../audit';
 import {
 	groupBudgetTotal,
+	budgetBasis,
+	enteredBudgetTotal,
 	myShareOfExpenses,
 	remainingPlannedTotal
 } from '$lib/money/money-summary';
@@ -64,7 +66,10 @@ export const getMoney: ToolDef = {
 				.catch(() => [] as MoneyUnitRecord[]),
 			pb
 				.collection('trip_budgets')
-				.getFirstListItem<TripBudget>(byTrip, { fields: 'id,trip,categories', requestKey: null })
+				.getFirstListItem<TripBudget>(byTrip, {
+					fields: 'id,trip,categories,basis',
+					requestKey: null
+				})
 				.catch(() => null)
 		]);
 
@@ -80,19 +85,34 @@ export const getMoney: ToolDef = {
 		const tripDays = t.trip.start_date
 			? daysBetween(t.trip.start_date.slice(0, 10), t.trip.end_date.slice(0, 10)) + 1
 			: 1;
-		const budgetTotal = groupBudgetTotal(budget, Math.max(1, tripDays));
+		const days = Math.max(1, tripDays);
+		// #604 — say whose budget it is, and compare like with like.
+		const perPerson = budgetBasis(budget) === 'person';
+		const budgetTotal = perPerson
+			? enteredBudgetTotal(budget!, days)
+			: groupBudgetTotal(budget, days, 1);
+		const compared = perPerson ? myShareOfExpenses(expenses, t.memberId) : spent;
+		const whose = perPerson ? 'per person' : 'whole group';
+		const left = budgetTotal == null ? 0 : budgetTotal - compared;
 		const cards: Card[] = [
 			{
 				emoji: '💰',
 				title:
-					budgetTotal != null
-						? `Spent ${usd(spent)} of ${usd(budgetTotal)}`
-						: `Spent ${usd(spent)}`,
-				lines: [
-					budgetTotal != null
-						? `${usd(budgetTotal - spent)} ${budgetTotal - spent >= 0 ? 'left' : 'over budget'}`
-						: 'No budget set'
-				]
+					budgetTotal == null
+						? `Spent ${usd(spent)}`
+						: perPerson
+							? `Your share ${usd(compared)} of ${usd(budgetTotal)} per person`
+							: `Spent ${usd(spent)} of ${usd(budgetTotal)} (whole group)`,
+				lines:
+					budgetTotal == null
+						? ['No budget set']
+						: [
+								`${usd(left)} ${left >= 0 ? 'left' : 'over budget'} (${whose})`,
+								...(perPerson ? [`Group has spent ${usd(spent)}`] : []),
+								...(budget!.basis
+									? []
+									: ['Nobody has confirmed whether this budget is per person or whole group'])
+							]
 			}
 		];
 

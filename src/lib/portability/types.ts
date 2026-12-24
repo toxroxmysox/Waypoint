@@ -64,6 +64,8 @@ export interface TripExport {
 		tasks: Array<{ title: string; checked: boolean }>;
 	}>;
 	budget: {
+		/** #604 — 'person', 'group', or '' when never confirmed. */
+		basis?: string;
 		categories: Array<{
 			category: string;
 			mode: string;

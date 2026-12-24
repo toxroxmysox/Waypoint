@@ -232,6 +232,10 @@ test.describe('M3 Money', () => {
 					.first()
 			).toBeVisible();
 
+			// #604 — an organizer says whose figures these are; save needs the answer.
+			const perPerson = page.getByRole('radio', { name: 'Per person' }).filter({ visible: true });
+			await perPerson.check();
+
 			// Click Save Budget
 			await page
 				.getByRole('button', { name: /save budget/i })
@@ -244,6 +248,9 @@ test.describe('M3 Money', () => {
 					.filter({ visible: true })
 					.first()
 			).toBeVisible({ timeout: 5000 });
+			await expect(
+				page.getByText('Budget Total · per person').filter({ visible: true })
+			).toBeVisible();
 		} finally {
 			await ctx.close();
 		}

@@ -86,7 +86,7 @@ export const GET: RequestHandler = async ({ params, locals }) => {
 			.collection('trip_budgets')
 			.getFirstListItem<TripBudget>(`trip = "${trip.id}"`);
 		if (tripBudget) {
-			budget = { categories: tripBudget.categories || [] };
+			budget = { categories: tripBudget.categories || [], basis: tripBudget.basis || '' };
 		}
 	} catch {
 		// No budget

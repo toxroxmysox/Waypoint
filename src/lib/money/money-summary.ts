@@ -7,7 +7,8 @@
 // as a pure money module.
 //
 // The numbers (TRIP_MONEY_PRD §Grill Resolutions A; issue #227 body):
-//   my budget  = group budget total ÷ member count
+//   my budget  = the figure as entered when the budget is per person, else
+//                the group budget ÷ member count (#604)
 //   my share   = my RECONCILIATION-AWARE share of logged expenses — the same per-split
 //                attribution `computeBalances` does (what I consumed/owe, NOT my
 //                out-of-pocket). If I owe $300, that $300 is part of my share.
@@ -32,6 +33,8 @@ export interface MoneySummaryInput {
 	meId: string;
 	/** Number of members the group budget is divided across (≥ 1). */
 	memberCount: number;
+	/** Non-viewers: who a per-person budget is multiplied by. Defaults to memberCount. */
+	payerCount?: number;
 	/** Trip end date — `YYYY-MM-DD` or a stored datetime; only the date part is read. */
 	tripEnd: string;
 	/** Trip-local "today" as `YYYY-MM-DD` (compute with `tripToday`, never machine-tz). */
@@ -41,7 +44,7 @@ export interface MoneySummaryInput {
 }
 
 export interface MoneySummary {
-	/** Σ group budget across categories (per_day × tripDays, else total). null = no budget set. */
+	/** The group envelope (per_day × tripDays, else total; × non-viewers if per person). null = no budget set. */
 	groupBudgetTotal: number | null;
 	/** groupBudgetTotal ÷ memberCount. null when no budget set. */
 	myBudget: number | null;
@@ -70,24 +73,45 @@ function dateOnly(s: string): string {
 	return s.split(/[T ]/)[0];
 }
 
-/**
- * The group budget envelope: Σ over categories. A `per_day` category's true envelope
- * is `daily_amount × tripDays`; the budget editor already syncs `total` to that, but
- * we derive it explicitly so the figure is right even if `total` wasn't synced (the
- * PRD §82 formula: "per_day × tripDays + total"). `total`-mode categories use `total`.
- * Returns null when there's no budget at all (so the page can omit "left", per A3).
- */
-export function groupBudgetTotal(budget: TripBudget | null, tripDays: number): number | null {
-	if (!budget) return null;
+/** #604 — an unanswered budget is read as the whole group's, as it always was. */
+export function budgetBasis(budget: Pick<TripBudget, 'basis'> | null): 'person' | 'group' {
+	return budget?.basis === 'person' ? 'person' : 'group';
+}
+
+/** The entered figures: Σ over categories, in whichever basis the budget is in. */
+export function enteredBudgetTotal(budget: TripBudget, tripDays: number): number {
 	let sum = 0;
 	for (const c of budget.categories) {
-		if (c.mode === 'per_day' && c.daily_amount != null) {
-			sum += c.daily_amount * tripDays;
-		} else {
-			sum += c.total;
-		}
+		sum += c.mode === 'per_day' && c.daily_amount != null ? c.daily_amount * tripDays : c.total;
 	}
 	return sum;
+}
+
+/** My share of logged expenses, bucketed by category (#604, per-person budgets). */
+export function myShareByCategory(expenses: Expense[], meId: string): Record<string, number> {
+	const out: Record<string, number> = {};
+	for (const e of expenses) {
+		const cat = e.category || 'other';
+		out[cat] = (out[cat] ?? 0) + myShareOfExpenses([e], meId);
+	}
+	return out;
+}
+
+/**
+ * The group budget envelope: Σ over categories, × `payerCount` (non-viewers)
+ * when the figures are per person. A `per_day` category's true envelope is `daily_amount × tripDays`;
+ * the budget editor already syncs `total` to that, but we derive it explicitly so
+ * the figure is right even if `total` wasn't synced. null = no budget at all (so
+ * the page can omit "left", per A3).
+ */
+export function groupBudgetTotal(
+	budget: TripBudget | null,
+	tripDays: number,
+	payerCount: number
+): number | null {
+	if (!budget) return null;
+	const entered = enteredBudgetTotal(budget, tripDays);
+	return budgetBasis(budget) === 'person' ? entered * Math.max(1, payerCount) : entered;
 }
 
 /**
@@ -157,12 +181,18 @@ export function moneySummary(
 	expenses: Expense[],
 	budget: TripBudget | null,
 	items: (SummaryItem & { id: string })[],
-	{ meId, memberCount, tripEnd, today, tripDays }: MoneySummaryInput
+	{ meId, memberCount, payerCount, tripEnd, today, tripDays }: MoneySummaryInput
 ): MoneySummary {
 	const members = Math.max(1, memberCount);
 
-	const groupTotal = groupBudgetTotal(budget, tripDays);
-	const myBudget = groupTotal == null ? null : groupTotal / members;
+	const groupTotal = groupBudgetTotal(budget, tripDays, payerCount ?? members);
+	// Per person: exactly the figure entered. Whole group: an even share of it.
+	const myBudget =
+		budget == null
+			? null
+			: budgetBasis(budget) === 'person'
+				? enteredBudgetTotal(budget, tripDays)
+				: groupTotal! / members;
 
 	const myShare = myShareOfExpenses(expenses, meId);
 

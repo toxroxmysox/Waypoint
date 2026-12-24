@@ -444,6 +444,8 @@ routerAdd('POST', '/api/scenarios/promote', (e) => {
 				const groupTotal = winnerBudget * Math.max(1, members.length);
 				const b = new Record(e.app.findCollectionByNameOrId('trip_budgets'));
 				b.set('trip', tripId);
+				// #604 — multiplied out to the group here, so it says so.
+				b.set('basis', 'group');
 				b.set('categories', [
 					{ category: 'other', mode: 'total', daily_amount: null, total: groupTotal }
 				]);

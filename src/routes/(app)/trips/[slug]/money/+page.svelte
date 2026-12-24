@@ -135,6 +135,11 @@
 							>· ${fmt(g.myBudget)} budget − ${fmt(g.myShare)} my share</span
 						>
 					</p>
+					<p class="mt-1 text-xs text-ink-muted">
+						{data.budgetBasis === 'person'
+							? 'Budget is set per person'
+							: 'Budget is your even share of the group budget'}
+					</p>
 				</div>
 			</Card>
 		</a>

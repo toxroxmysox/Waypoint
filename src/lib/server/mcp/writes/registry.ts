@@ -189,7 +189,10 @@ export const WRITABLE: Record<string, WritableSpec> = {
 	trip_budgets: {
 		label: 'the trip budget (owners)',
 		tripPath: 'trip',
-		fields: { categories: 'list of {category, mode: per_day | total, total}' }
+		fields: {
+			categories: 'list of {category, mode: per_day | total, total}',
+			basis: 'person | group: whom the figures are for. Ask the user; never assume'
+		}
 	},
 	money_units: {
 		label: 'money groups (members who pool spending)',

@@ -3,6 +3,7 @@ import {
 	moneySummary,
 	groupBudgetTotal,
 	myShareOfExpenses,
+	myShareByCategory,
 	remainingPlannedTotal,
 	remainingDays,
 	type SummaryItem
@@ -45,7 +46,7 @@ function makeItem(id: string, over: Partial<SummaryItem>): SummaryItem & { id: s
 
 describe('groupBudgetTotal', () => {
 	it('returns null when there is no budget (so the page omits "left")', () => {
-		expect(groupBudgetTotal(null, 5)).toBeNull();
+		expect(groupBudgetTotal(null, 5, 4)).toBeNull();
 	});
 
 	it('sums total-mode categories directly', () => {
@@ -53,13 +54,13 @@ describe('groupBudgetTotal', () => {
 			cat({ category: 'lodging', mode: 'total', total: 1000 }),
 			cat({ category: 'activity', mode: 'total', total: 500 })
 		]);
-		expect(groupBudgetTotal(b, 5)).toBe(1500);
+		expect(groupBudgetTotal(b, 5, 4)).toBe(1500);
 	});
 
 	it('derives a per_day category as daily_amount x tripDays (PRD §82 formula)', () => {
 		const b = makeBudget([cat({ category: 'food', mode: 'per_day', daily_amount: 60, total: 0 })]);
 		// 60/day x 5 days = 300, even though total wasn't synced.
-		expect(groupBudgetTotal(b, 5)).toBe(300);
+		expect(groupBudgetTotal(b, 5, 4)).toBe(300);
 	});
 
 	it('mixes per_day and total categories', () => {
@@ -68,23 +69,73 @@ describe('groupBudgetTotal', () => {
 			cat({ category: 'lodging', mode: 'total', total: 1000 })
 		]);
 		// food: 60 x 5 = 300; lodging: 1000 -> 1300
-		expect(groupBudgetTotal(b, 5)).toBe(1300);
+		expect(groupBudgetTotal(b, 5, 4)).toBe(1300);
 	});
 
 	it('falls back to total when a per_day category has a null daily_amount', () => {
 		const b = makeBudget([
 			cat({ category: 'food', mode: 'per_day', daily_amount: null, total: 250 })
 		]);
-		expect(groupBudgetTotal(b, 5)).toBe(250);
+		expect(groupBudgetTotal(b, 5, 4)).toBe(250);
 	});
 
 	it('is zero (not null) for a budget whose categories are all zero', () => {
 		const b = makeBudget([cat({ category: 'food', mode: 'total', total: 0 })]);
-		expect(groupBudgetTotal(b, 5)).toBe(0);
+		expect(groupBudgetTotal(b, 5, 4)).toBe(0);
 	});
 });
 
 // --- myShareOfExpenses (reconciliation-aware) -----------------------------
+
+describe('budget basis (#604)', () => {
+	const categories = [
+		cat({ category: 'lodging', total: 400 }),
+		cat({ category: 'food', mode: 'per_day', daily_amount: 20, total: 0 })
+	];
+	const person: TripBudget = { ...makeBudget(categories), basis: 'person' };
+	const group: TripBudget = { ...makeBudget(categories), basis: 'group' };
+	const input = {
+		meId: 'a',
+		memberCount: 4,
+		tripEnd: '2026-06-22',
+		today: '2026-06-18',
+		tripDays: 5
+	};
+
+	it('reads an unanswered budget as whole group, as before', () => {
+		for (const b of [makeBudget(categories), { ...makeBudget(categories), basis: '' as const }]) {
+			expect(groupBudgetTotal(b, 5, 4)).toBe(500);
+			expect(moneySummary([], b, [], input).myBudget).toBe(125);
+		}
+	});
+
+	it('whole group: my budget is an even share', () => {
+		expect(moneySummary([], group, [], input).myBudget).toBe(125);
+	});
+
+	it('per person: my budget is the figure entered, per_day included', () => {
+		const s = moneySummary([], person, [], input);
+		expect(s.myBudget).toBe(500);
+		expect(s.groupBudgetTotal).toBe(2000);
+	});
+
+	it('per person: the group total counts payers, not viewers', () => {
+		const s = moneySummary([], person, [], { ...input, payerCount: 3 });
+		expect(s.myBudget).toBe(500);
+		expect(s.groupBudgetTotal).toBe(1500);
+	});
+
+	it('splits my share by category', () => {
+		const e = makeExpense({
+			paid_by: 'b',
+			amount_usd: 100,
+			category: 'lodging',
+			split_mode: 'equal',
+			split_data: { members: ['a', 'b'] }
+		});
+		expect(myShareByCategory([e], 'a')).toEqual({ lodging: 50 });
+	});
+});
 
 describe('myShareOfExpenses', () => {
 	it('is 0 with no expenses', () => {

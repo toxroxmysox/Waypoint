@@ -1,3 +1,4 @@
+import { myShareByCategory, budgetBasis } from '$lib/money/money-summary';
 import { fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import type {
@@ -59,6 +60,10 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 		spentByCategory[cat] = (spentByCategory[cat] ?? 0) + exp.amount_usd;
 	}
 
+	// #604 — a per-person budget is compared with this member's share, not the group's.
+	const budgetSpent =
+		budgetBasis(budget) === 'person' ? myShareByCategory(expenses, membership.id) : spentByCategory;
+
 	const filterItem = filterItemId ? (items.find((i) => i.id === filterItemId) ?? null) : null;
 
 	return {
@@ -74,6 +79,7 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 		items,
 		budget,
 		spentByCategory,
+		budgetSpent,
 		moneyUnits,
 		filterItemId: filterItem ? filterItemId : '',
 		filterItemTitle: filterItem?.title ?? ''
