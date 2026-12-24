@@ -106,6 +106,7 @@ export const actions: Actions = {
 		// (#395): a probe from here runs under the caller's view rule and can't
 		// see other people's trips, but the unique index is global.
 		const slug = toSlug(title) || 'trip';
+		const cover = data.get('cover_image');
 
 		try {
 			const trip = await locals.pb.collection('trips').create({
@@ -118,7 +119,9 @@ export const actions: Actions = {
 				created_by: locals.user!.id,
 				archive_enabled: false,
 				archive_publish_after_days: 7,
-				archived: false
+				archived: false,
+				// #587 — optional; PocketBase checks type and size.
+				...(cover instanceof File && cover.size > 0 ? { cover_image: cover } : {})
 			});
 
 			redirect(303, `/trips/${trip.slug}`);

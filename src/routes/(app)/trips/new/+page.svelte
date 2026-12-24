@@ -7,6 +7,7 @@
 	import NavBar from '$lib/ui/NavBar.svelte';
 	import Card from '$lib/ui/Card.svelte';
 	import Button from '$lib/ui/Button.svelte';
+	import CoverInput from '$lib/shell/components/CoverInput.svelte';
 	import TimezoneField from '$lib/shell/components/TimezoneField.svelte';
 
 	let { form } = $props();
@@ -69,6 +70,7 @@
 		<form
 			method="POST"
 			action="?/create"
+			enctype="multipart/form-data"
 			use:validateForm
 			use:guardEnter
 			use:enhance={() => {
@@ -169,6 +171,8 @@
 					if (!locationSummary.trim()) locationSummary = name;
 				}}
 			/>
+
+			<CoverInput />
 
 			{#if duplicate}
 				<div

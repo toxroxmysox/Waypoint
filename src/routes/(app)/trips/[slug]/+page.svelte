@@ -22,6 +22,7 @@
 	import { tripToday, tripTz } from '$lib/shell/trip-time';
 	import { enhance } from '$app/forms';
 	import type { Notification } from '$lib/types';
+	import CoverImage from '$lib/shell/components/CoverImage.svelte';
 	import LevelHeader from '$lib/itinerary/components/LevelHeader.svelte';
 	import NotesEditor from '$lib/itinerary/components/NotesEditor.svelte';
 	import { spanLabel, dateRangeLabel } from '$lib/itinerary/span-label';
@@ -151,6 +152,12 @@
 {/if}
 
 <main class="mx-auto w-full max-w-lg flex-1 space-y-6 px-4 pt-4 pb-8 md-desktop:max-w-2xl">
+	{#if data.trip.cover_image}
+		<div class="overflow-hidden rounded-lg">
+			<CoverImage trip={data.trip} height="h-40" />
+		</div>
+	{/if}
+
 	{#if isForming}
 		<!-- #337 / ADR-0022 — the forming home IS the scenario board. Weigh candidate
 		     scenarios (where/when/how much); the winner promotes the trip out of
