@@ -13,7 +13,7 @@ node scripts/deploy.mjs prepare          # origin/main; never changes the live a
 node scripts/deploy.mjs live <sha>       # only after Scott has typed "deploy" for that sha
 ```
 
-`--dry-run` on either lists the steps. Bump the version (section 0) first. `prepare` rehearses on a copy of the backup and fails on any row-count change you have not explained with `--expect items=+3,suggestions=-3`. It also fails if a collection or field the old version reads is gone, retyped or newly required; it does **not** prove that old code works under changed access rules. `live` goes back by itself if a check fails, and never restores the database. The one-off dry runs in section 1b are still yours to do.
+`--dry-run` on either lists the steps. Bump the version (section 0) first. `prepare` rehearses on a copy of the backup and fails on any row-count change you have not explained with `--expect items=+3,suggestions=-3`. It also fails if a collection or field the old version reads is gone, retyped or newly required; it does **not** prove that old code works under changed access rules. Removing something is the second of two releases: once the live version no longer reads it, pass `--removes collection.field`. An agent runs `live` in the background (it can take minutes); if it is cut off, `node scripts/deploy.mjs back <sha>` puts the previous version back. `live` goes back by itself if a check fails, and never restores the database. The one-off dry runs in section 1b are still yours to do.
 
 **This deploys a data migration on real data. Every run: backup first, verify after, never touch `data/` or `waypoint.env`.**
 

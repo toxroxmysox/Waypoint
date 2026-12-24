@@ -2,9 +2,12 @@
 by scripts/deploy.mjs, so the script that runs is the one in the checkout.
 Stdlib only. Every command prints one JSON object as its last line.
 
-Secrets stay inside the running container: nothing here reads waypoint.env.
+No secret is printed or leaves the server. (`compose config` does resolve
+waypoint.env in memory, and the rehearsal copy of the database holds the SMTP
+settings; it runs with no network and is removed.)
 """
 
+import fcntl
 import hashlib
 import json
 import os
@@ -97,7 +100,7 @@ def running_image():
 # --- rehearsal ---------------------------------------------------------------
 
 
-def compare(before, after, expect):
+def compare(before, after, expect, removes=()):
     """What the new version did to the copy: (problems, warnings, row changes)."""
     problems, warnings, changes = [], [], {}
     for table in sorted(set(before["counts"]) | set(after["counts"])):
@@ -111,12 +114,14 @@ def compare(before, after, expect):
     for name, old in before["schema"].items():
         new = after["schema"].get(name)
         if not new:
-            problems.append("old version would break: collection %s is gone" % name)
+            if name not in removes:
+                problems.append("old version would break: collection %s is gone" % name)
             continue
         for field, was in old["fields"].items():
             now = new["fields"].get(field)
             if not now:
-                problems.append("old version would break: %s.%s is gone" % (name, field))
+                if "%s.%s" % (name, field) not in removes:
+                    problems.append("old version would break: %s.%s is gone" % (name, field))
             elif now["type"] != was["type"]:
                 problems.append("old version would break: %s.%s changed type" % (name, field))
             elif now["required"] and not was["required"]:
@@ -135,7 +140,7 @@ def compare(before, after, expect):
     return problems, warnings, changes
 
 
-def rehearse(runner, expect):
+def rehearse(runner, expect, removes=()):
     """Copy of the data, new version, then old version on what the new one left."""
     before = runner.inspect()
     log = runner.boot("new")
@@ -143,7 +148,7 @@ def rehearse(runner, expect):
     if bad:
         raise Failed("new version logged errors on the copy: " + " | ".join(bad[:5]))
     after = runner.inspect()
-    problems, warnings, changes = compare(before, after, expect)
+    problems, warnings, changes = compare(before, after, expect, removes)
     if not problems:
         log = runner.boot("old")
         problems = [
@@ -324,7 +329,8 @@ def cmd_rehearse(args):
     try:
         with zipfile.ZipFile(os.path.join(STACK, "predeploy_copies", args["backup"])) as z:
             z.extractall(scratch)
-        result = rehearse(DockerRunner(scratch, "waypoint:" + sha, old), args.get("expect") or {})
+        runner = DockerRunner(scratch, "waypoint:" + sha, old)
+        result = rehearse(runner, args.get("expect") or {}, args.get("removes") or [])
     finally:
         remove_scratch(sha)
     manifest = {
@@ -346,20 +352,22 @@ def remove_scratch(sha):
     if os.path.exists(os.path.join(release_dir(sha), "rehearsal")):
         run(
             ["docker", "run", "--rm", "--network", "none", "-v", release_dir(sha) + ":/r",
-             "--entrypoint", "rm", "waypoint:" + sha, "-rf", "/r/rehearsal"]
+             "--entrypoint", "rm", running_image(), "-rf", "/r/rehearsal"]
         )
 
 
 def cmd_check_prepared(args):
     sha = args["sha"]
     m = read_manifest(sha)
+    if m.get("void"):
+        raise Failed("this release was put back: prepare it again")
     if image_id("waypoint:" + sha) != m["imageId"]:
         raise Failed("the built image changed since it was prepared")
     if tree_hash(os.path.join(release_dir(sha), "src")) != m["sourceHash"]:
         raise Failed("the source on the server changed since it was prepared")
     if running_image() != m["previousImageId"]:
         raise Failed("the live app changed since this was prepared: prepare again")
-    return {"version": m["version"]}
+    return {"version": m["version"], "expect": m["expect"]}
 
 
 def cmd_counts(_):
@@ -385,6 +393,8 @@ def cmd_switch(args):
     if os.path.exists(kept):
         os.rename(kept, "%s_%d" % (kept, int(time.time())))
     os.rename(repo, kept)
+    # `back` restores the source only if this switch is what moved it.
+    open(os.path.join(release_dir(sha), "switched"), "w").close()
     shutil.copytree(os.path.join(release_dir(sha), "src"), repo, symlinks=True)
     run(["docker", "tag", m["imageId"], LIVE_TAG])
     compose_up()
@@ -394,37 +404,61 @@ def cmd_switch(args):
 def cmd_back(args):
     sha = args["sha"]
     m = read_manifest(sha)
+    # Whatever happens next, this release needs a new preparation and a new word.
+    m["void"] = True
+    with open(os.path.join(release_dir(sha), "manifest.json"), "w") as f:
+        json.dump(m, f)
+    marker = os.path.join(release_dir(sha), "switched")
     repo = os.path.join(STACK, "repo")
     kept = os.path.join(STACK, "repo_prev_" + previous_key(m))
-    if os.path.exists(kept):
+    if os.path.exists(marker) and os.path.exists(kept):
         if os.path.exists(repo):
             os.rename(repo, os.path.join(release_dir(sha), "repo_put_back_%d" % int(time.time())))
         os.rename(kept, repo)
+        os.remove(marker)
     run(["docker", "tag", m["previousImageId"], LIVE_TAG])
     compose_up()
-    return verify_box(expect_smtp=False)
+    wait_healthy()
+    return {}
 
 
-def verify_box(expect_smtp=True):
+def wait_healthy():
     for _ in range(60):
         health = run(
             ["docker", "inspect", "-f", "{{.State.Health.Status}}", CONTAINER], check=False
         ).stdout.strip()
         if health == "healthy":
-            break
+            return
         time.sleep(3)
-    else:
-        raise Failed("container is not healthy after 3 minutes")
-    p = run(["docker", "logs", CONTAINER])
-    log = p.stdout + p.stderr
-    # A restarted container keeps its old log: judge only the latest boot.
-    log = log[max(log.rfind("Server started") - 4000, 0):]
-    for needed in ["Server started"] + (["smtp.pb.js: SMTP configured"] if expect_smtp else []):
+    raise Failed("container is not healthy after 3 minutes")
+
+
+BOOT_LINES = [
+    "Server started",
+    "smtp.pb.js: SMTP configured",
+    "ratelimit.pb.js: rate limits enabled",
+]
+
+
+def judge_boot_log(log):
+    for needed in BOOT_LINES:
         if needed not in log:
             raise Failed("boot log is missing %r" % needed)
-    bad = [line for line in log.splitlines() if LOG_BAD.search(line)]
+    # Caddy logs JSON and reports a visitor who arrived before Node was up as an
+    # error. A Caddy that can't run fails the health check instead.
+    bad = [
+        line for line in log.splitlines() if not line.startswith('{"level"') and LOG_BAD.search(line)
+    ]
     if bad:
         raise Failed("boot log: " + " | ".join(bad[:5]))
+
+
+def verify_box():
+    wait_healthy()
+    started = run(["docker", "inspect", "-f", "{{.State.StartedAt}}", CONTAINER]).stdout.strip()
+    # This boot only: a restarted container keeps its old log.
+    log = run(["docker", "logs", "--since", started, CONTAINER])
+    judge_boot_log(log.stdout + "\n" + log.stderr)
     return {}
 
 
@@ -446,23 +480,42 @@ def newest(paths):
 
 
 def cmd_cleanup(_):
-    """Only what this script made. Keeps the newest five of each."""
+    """Only what this script made. Keeps the newest five of each, and always the
+    running release and the version it would go back to."""
     root = os.path.join(STACK, "releases")
-    releases = newest(
-        d for d in (os.path.join(root, n) for n in os.listdir(root))
-        if os.path.exists(os.path.join(d, "manifest.json"))
-    )
-    managed = set()
-    for d in releases:
-        with open(os.path.join(d, "manifest.json")) as f:
-            managed.add("repo_prev_" + previous_key(json.load(f)))
-    for d in releases[KEEP:]:
-        sha = os.path.basename(d)
-        with open(os.path.join(d, "manifest.json")) as f:
-            key = previous_key(json.load(f))
-        run(["docker", "rmi", "waypoint:" + sha, "waypoint:prev-" + key], check=False)
-        shutil.rmtree(os.path.join(STACK, "repo_prev_" + key), ignore_errors=True)
-        shutil.rmtree(d, ignore_errors=True)
+    running = running_image()
+    manifests = {}
+    for name in os.listdir(root):
+        path = os.path.join(root, name, "manifest.json")
+        if os.path.exists(path):
+            with open(path) as f:
+                manifests[name] = (os.path.getmtime(path), json.load(f))
+    ordered = sorted(manifests, key=lambda n: manifests[n][0], reverse=True)
+    keep = set(ordered[:KEEP]) | {n for n in ordered if manifests[n][1]["imageId"] == running}
+    # Several preparations share one previous version: its copies stay while any
+    # kept release, or the running image, needs them.
+    needed = {previous_key(manifests[n][1]) for n in keep}
+    needed.add(running.split(":")[-1][:12])
+    managed = {previous_key(m) for _, m in manifests.values()}
+    for name in os.listdir(root):
+        if name in keep:
+            continue
+        clean_id(name)
+        if os.path.exists(os.path.join(root, name, "rehearsal")):
+            remove_scratch(name)
+        run(["docker", "rmi", "waypoint:" + name], check=False)
+        shutil.rmtree(os.path.join(root, name), ignore_errors=True)
+    others = []
+    for name in os.listdir(STACK):
+        if not name.startswith("repo_"):
+            continue
+        key = name[len("repo_prev_"):].split("_")[0] if name.startswith("repo_prev_") else None
+        if key not in managed:
+            others.append(name)
+        elif key not in needed:
+            shutil.rmtree(os.path.join(STACK, name), ignore_errors=True)
+    for key in managed - needed:
+        run(["docker", "rmi", "waypoint:prev-" + key], check=False)
     copies = os.path.join(STACK, "predeploy_copies")
     zips = newest(
         os.path.join(copies, n) for n in os.listdir(copies) if n.startswith("deploy_")
@@ -472,20 +525,22 @@ def cmd_cleanup(_):
             ["docker", "exec", CONTAINER, "rm", "-f", "/data/backups/" + os.path.basename(path)]
         )
         os.remove(path)
-    others = sorted(
-        n for n in os.listdir(STACK) if n.startswith("repo_") and n not in managed
-    )
-    return {"notMadeByScript": others}
+    return {"notMadeByScript": sorted(others)}
 
 
 def main(argv):
     command = argv[0]
     try:
-        if command == "rehearse-local":  # data newDir oldDir pbBinary port expectJson
-            data, new, old, pb, port, expect = argv[1:]
-            result = rehearse(LocalRunner(data, new, old, pb, int(port)), json.loads(expect))
+        if command == "rehearse-local":  # data newDir oldDir pbBinary port expectJson [removed…]
+            data, new, old, pb, port, expect, *removes = argv[1:]
+            result = rehearse(
+                LocalRunner(data, new, old, pb, int(port)), json.loads(expect), removes
+            )
         else:
             args = json.loads(argv[1]) if len(argv) > 1 else {}
+            # One at a time: a dropped connection leaves its command running.
+            lock = open(os.path.join(STACK, ".deploy.lock"), "w")
+            fcntl.flock(lock, fcntl.LOCK_EX)
             result = globals()["cmd_" + command.replace("-", "_")](args)
         print(json.dumps(dict(result, ok=True)))
     except Exception as e:  # one line back to the Mac, whatever broke

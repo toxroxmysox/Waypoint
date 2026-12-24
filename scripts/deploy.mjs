@@ -2,8 +2,9 @@
 // #610 / ADR-0030: release Waypoint to basecamp. docs/DEPLOY_RUNBOOK.md explains
 // each step and is the manual fallback.
 //
-//   node scripts/deploy.mjs prepare [sha] [--expect items=+3,suggestions=-3] [--dry-run]
+//   node scripts/deploy.mjs prepare [sha] [--expect items=+3,suggestions=-3] [--removes things.note] [--dry-run]
 //   node scripts/deploy.mjs live <sha> [--dry-run]
+//   node scripts/deploy.mjs back <sha>      (only if `live` was interrupted)
 //
 // `prepare` never changes the live app. `live` runs ONLY after Scott has typed
 // "deploy" in chat for the version the prepare report showed him.
@@ -16,6 +17,9 @@ const STACK = '/volume1/docker/stacks/waypoint';
 const PUBLIC = 'https://app.vandenwarsen.com';
 const BOX = readFileSync(new URL('./deploy/box.py', import.meta.url), 'utf8');
 
+// A hung tailnet connection must end, not sit there.
+const SSH = ['-o', 'ServerAliveInterval=15', '-o', 'ServerAliveCountMax=8', HOST];
+
 const sh = (cmd, args, opts = {}) =>
 	execFileSync(cmd, args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, ...opts }).trim();
 const git = (...args) => sh('git', args);
@@ -23,7 +27,7 @@ const git = (...args) => sh('git', args);
 /** Run one box.py command on the server and return its JSON answer. */
 function box(command, args = {}) {
 	const quoted = `'${JSON.stringify(args).replaceAll("'", `'\\''`)}'`;
-	const p = spawnSync('ssh', [HOST, `python3 - ${command} ${quoted}`], {
+	const p = spawnSync('ssh', [...SSH, `python3 - ${command} ${quoted}`], {
 		input: BOX,
 		encoding: 'utf8',
 		maxBuffer: 64 * 1024 * 1024
@@ -46,13 +50,9 @@ async function expectEdge(version) {
 	};
 	const home = await fetch(`${PUBLIC}/`, { redirect: 'manual' });
 	need([200, 303].includes(home.status), `home answered ${home.status}`);
-	for (const h of [
-		'x-content-type-options',
-		'x-frame-options',
-		'strict-transport-security',
-		'referrer-policy',
-		'permissions-policy'
-	]) {
+	need(home.headers.get('x-content-type-options') === 'nosniff', 'nosniff is missing');
+	need(home.headers.get('x-frame-options') === 'DENY', 'X-Frame-Options is not DENY');
+	for (const h of ['strict-transport-security', 'referrer-policy', 'permissions-policy']) {
 		need(home.headers.has(h), `header ${h} is missing`);
 	}
 	const token = await fetch(`${PUBLIC}/oauth/token`, {
@@ -124,21 +124,21 @@ const prepareOps = {
 		// A fresh directory each time, so nothing deleted from the repo lingers.
 		sh('bash', [
 			'-c',
-			`set -o pipefail; git archive --format=tar ${sha} | ssh ${HOST} 'mkdir -p ${dir} && if [ -e ${dir}/src ]; then mv ${dir}/src ${dir}/src_old_$(date +%s); fi && mkdir ${dir}/src && tar -xf - -C ${dir}/src'`
+			`set -o pipefail; git archive --format=tar ${sha} | ssh ${SSH.join(' ')} 'mkdir -p ${dir} && rm -f ${dir}/manifest.json && if [ -e ${dir}/src ]; then mv ${dir}/src ${dir}/src_old_$(date +%s); fi && mkdir ${dir}/src && tar -xf - -C ${dir}/src'`
 		]);
 		const local = git('ls-tree', '-r', '--name-only', sha).split('\n').length;
-		const remote = Number(sh('ssh', [HOST, `find ${dir}/src -type f -o -type l | wc -l`]));
+		const remote = Number(sh('ssh', [...SSH, `find ${dir}/src -type f -o -type l | wc -l`]));
 		if (local !== remote) throw new Error(`server has ${remote} files, expected ${local}`);
 	},
 	build: ({ sha }) => box('build', { sha }),
-	rehearse: ({ sha, backup, versionNumber, expect }) =>
-		box('rehearse', { sha, backup, version: versionNumber, expect })
+	rehearse: ({ sha, backup, versionNumber, expect, removes }) =>
+		box('rehearse', { sha, backup, version: versionNumber, expect, removes })
 };
 
 const liveOps = {
 	prepared: ({ sha }) => {
-		const { version } = box('check-prepared', { sha });
-		return { versionNumber: version };
+		const { version, expect } = box('check-prepared', { sha });
+		return { versionNumber: version, expect };
 	},
 	backup: ({ sha }) => box('backup', { sha }),
 	countsBefore: () => ({ before: box('counts').counts }),
@@ -148,8 +148,8 @@ const liveOps = {
 	otp: () => {
 		box('otp', { email: process.env.WAYPOINT_DEPLOY_EMAIL || git('config', 'user.email') });
 	},
-	countsAfter: ({ before }) => {
-		const gone = emptied(before, box('counts').counts);
+	countsAfter: ({ before, expect }) => {
+		const gone = emptied(before, box('counts').counts, expect);
 		if (gone.length) throw new Error(`now empty: ${gone.join(', ')}`);
 	},
 	back: ({ sha }) => box('back', { sha }),
@@ -165,16 +165,23 @@ async function main() {
 	const dry = argv.includes('--dry-run');
 	const expectAt = argv.indexOf('--expect');
 	const expect = parseExpect(expectAt >= 0 ? argv.splice(expectAt, 2)[1] : '');
+	const removesAt = argv.indexOf('--removes');
+	const removes = removesAt >= 0 ? argv.splice(removesAt, 2)[1].split(',') : [];
 	const [mode, ref] = argv.filter((a) => !a.startsWith('--'));
 
-	if (mode !== 'prepare' && mode !== 'live') {
-		console.error('usage: deploy.mjs prepare [sha] | live <sha>  [--dry-run]');
+	if (!['prepare', 'live', 'back'].includes(mode)) {
+		console.error('usage: deploy.mjs prepare [sha] | live <sha> | back <sha>  [--dry-run]');
 		process.exit(2);
 	}
 	// "live" never guesses: it takes the version Scott was shown.
-	if (mode === 'live' && !ref) {
-		console.error('live needs the sha from the prepare report');
+	if (mode !== 'prepare' && !ref) {
+		console.error(`${mode} needs the sha from the prepare report`);
 		process.exit(2);
+	}
+	if (mode === 'back') {
+		if (dry) return console.log('Dry run of back: nothing is changed.\n1. previous version again');
+		liveOps.back({ sha: git('rev-parse', '--verify', `${ref}^{commit}`) });
+		return console.log('Put back. The database was not restored.');
 	}
 	if (dry) {
 		console.log(`Dry run of ${mode}: nothing is changed.\n${dryRun(mode)}`);
@@ -183,7 +190,7 @@ async function main() {
 	const sha = git('rev-parse', '--verify', `${ref || 'origin/main'}^{commit}`);
 	const result =
 		mode === 'prepare'
-			? await prepare(prepareOps, { sha, expect }, console.log)
+			? await prepare(prepareOps, { sha, expect, removes }, console.log)
 			: await goLive(liveOps, { sha }, console.log);
 	console.log(`\n${result.report}`);
 	process.exit(result.ok ? 0 : 1);

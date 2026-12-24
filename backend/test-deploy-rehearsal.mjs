@@ -46,7 +46,7 @@ function data(name, from) {
 	return dir;
 }
 
-function rehearse(name, next, expect = {}, from = old) {
+function rehearse(name, next, expect = {}, from = old, removes = []) {
 	const p = spawnSync(
 		'python3',
 		[
@@ -57,7 +57,8 @@ function rehearse(name, next, expect = {}, from = old) {
 			from,
 			PB,
 			PORT,
-			JSON.stringify(expect)
+			JSON.stringify(expect),
+			...removes
 		],
 		{ encoding: 'utf8' }
 	);
@@ -95,6 +96,9 @@ const drops = version('drops', [
 r = rehearse('drops', drops);
 check('removing a field fails', r.ok === false && r.error.includes('things.note is gone'), r);
 
+r = rehearse('drops-declared', drops, {}, old, ['things.note']);
+check('a declared removal passes (second half of a split)', r.ok === true, r);
+
 const requires = version('requires', [
 	BASE,
 	change(`const c = app.findCollectionByNameOrId('things');
@@ -114,5 +118,5 @@ r = rehearse('real', real, {}, real);
 check("the repo's own migrations and hooks start cleanly with no env", r.ok === true, r);
 
 rmSync(work, { recursive: true, force: true });
-console.log(failed ? `\n${failed} failed` : '\n7/7');
+console.log(failed ? `\n${failed} failed` : '\n8/8');
 process.exit(failed ? 1 : 0);

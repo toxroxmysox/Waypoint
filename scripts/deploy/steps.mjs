@@ -80,6 +80,9 @@ export async function prepare(ops, ctx, log = (/** @type {string} */ _line) => {
 		changes.length
 			? `Your data: ${changes.map(([t, n]) => `${t} ${n > 0 ? '+' : ''}${n}`).join(', ')}`
 			: 'Your data: no row counts change.',
+		...(ctx.removes?.length
+			? [`Removes: ${ctx.removes.join(', ')} (the live version must no longer read these).`]
+			: []),
 		...(ctx.warnings ?? []).map((/** @type {string} */ w) => `Check: ${w}`),
 		`Backup: ${ctx.backup}`,
 		'Say "deploy" to put exactly this version live.'
@@ -124,7 +127,10 @@ export async function goLive(ops, ctx, log = (/** @type {string} */ _line) => {}
 }
 
 /** Live counts are relaxed (people use the app): only an emptied table fails. */
-/** @param {Record<string, number>} before @param {Record<string, number>} after */
-export function emptied(before, after) {
-	return Object.keys(before).filter((t) => before[t] > 0 && !after[t]);
+/** @param {Record<string, number>} before @param {Record<string, number>} after @param {Record<string, number>} [expect] */
+export function emptied(before, after, expect = {}) {
+	// A table the release was meant to empty (and was shown doing so) is fine.
+	return Object.keys(before).filter(
+		(t) => before[t] > 0 && !after[t] && before[t] + (expect[t] ?? 0) > 0
+	);
 }

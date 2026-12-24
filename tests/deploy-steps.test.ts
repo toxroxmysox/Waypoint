@@ -104,6 +104,9 @@ describe('go live', () => {
 it('fails only a table that had data and is now empty', () => {
 	expect(emptied({ a: 5, b: 1, c: 0 }, { a: 4, b: 0, c: 0 })).toEqual(['b']);
 	expect(emptied({ a: 1 }, {})).toEqual(['a']);
+	// Emptying that was rehearsed and shown is not a failure.
+	expect(emptied({ s: 3 }, { s: 0 }, { s: -3 })).toEqual([]);
+	expect(emptied({ s: 5 }, { s: 0 }, { s: -3 })).toEqual(['s']);
 });
 
 it('dry run lists every step', () => {
