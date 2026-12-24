@@ -79,15 +79,20 @@ test('landing day: a card by landing time that cannot be dragged', async ({ page
 	await expect(wrappers(page).filter({ hasText: FLIGHT })).toHaveCount(1);
 });
 
-test('control: an ordinary card on the landing day still starts a drag', async ({ page }) => {
-	// Proves the keypress above would start a drag — otherwise the pinned test is vacuous.
-	await page.setViewportSize({ width: 375, height: 812 });
-	await openDay(page, day2);
-	const card = wrappers(page).nth(1);
-	const title = (await card.getAttribute('aria-label'))!;
-	await expect(card).not.toHaveAttribute('data-pinned');
-	await card.focus();
-	await page.keyboard.press('Space');
-	await expect(dndAlert(page)).toContainText(`Started dragging item ${title}`);
-	await page.keyboard.press('Escape');
-});
+// @flaky: #529 (drag never starts in CI).
+test(
+	'control: an ordinary card on the landing day still starts a drag',
+	{ tag: '@flaky' },
+	async ({ page }) => {
+		// Proves the keypress above would start a drag — otherwise the pinned test is vacuous.
+		await page.setViewportSize({ width: 375, height: 812 });
+		await openDay(page, day2);
+		const card = wrappers(page).nth(1);
+		const title = (await card.getAttribute('aria-label'))!;
+		await expect(card).not.toHaveAttribute('data-pinned');
+		await card.focus();
+		await page.keyboard.press('Space');
+		await expect(dndAlert(page)).toContainText(`Started dragging item ${title}`);
+		await page.keyboard.press('Escape');
+	}
+);

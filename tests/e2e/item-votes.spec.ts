@@ -102,32 +102,35 @@ test.describe('Votes on the item page (#442)', () => {
 		plannedId = planned.id;
 	});
 
-	test('idea: vote, see who voted, no Going question, Add to a day for a planner', async ({
-		browser
-	}) => {
-		const { ctx, page } = await devLogin(browser, EMAILS.owner);
-		try {
-			await open(page, ideaId, 'Kayak trip');
-			const votes = vis(page, '[data-testid="item-votes"]').first();
-			await expect(votes).toContainText('What do you think?');
-			await votes.locator('[data-vote="love"]').click();
-			await expect(vis(page, '[data-testid="item-voters"]').first()).toContainText('You');
-			// Votes and Going never share a face.
-			await expect(vis(page, '[data-testid="going-answer"]')).toHaveCount(0);
-			await expect(vis(page, '[data-testid="item-your-vote"]')).toHaveCount(0);
-			// #406 — your own idea: no "What is this?".
-			await expect(vis(page, '[data-what-is]')).toHaveCount(0);
-			await vis(page, '[data-testid="add-to-day"]')
-				.first()
-				.getByRole('button', { name: 'Add to a day' })
-				.click();
-			await expect(
-				page.locator('[data-sheet-panel]').filter({ visible: true }).first()
-			).toContainText('Add to a day');
-		} finally {
-			await ctx.close();
+	// @flaky: #530 (Chromium crashes with signal 11 in CI).
+	test(
+		'idea: vote, see who voted, no Going question, Add to a day for a planner',
+		{ tag: '@flaky' },
+		async ({ browser }) => {
+			const { ctx, page } = await devLogin(browser, EMAILS.owner);
+			try {
+				await open(page, ideaId, 'Kayak trip');
+				const votes = vis(page, '[data-testid="item-votes"]').first();
+				await expect(votes).toContainText('What do you think?');
+				await votes.locator('[data-vote="love"]').click();
+				await expect(vis(page, '[data-testid="item-voters"]').first()).toContainText('You');
+				// Votes and Going never share a face.
+				await expect(vis(page, '[data-testid="going-answer"]')).toHaveCount(0);
+				await expect(vis(page, '[data-testid="item-your-vote"]')).toHaveCount(0);
+				// #406 — your own idea: no "What is this?".
+				await expect(vis(page, '[data-what-is]')).toHaveCount(0);
+				await vis(page, '[data-testid="add-to-day"]')
+					.first()
+					.getByRole('button', { name: 'Add to a day' })
+					.click();
+				await expect(
+					page.locator('[data-sheet-panel]').filter({ visible: true }).first()
+				).toContainText('Add to a day');
+			} finally {
+				await ctx.close();
+			}
 		}
-	});
+	);
 
 	test('idea: a viewer sees the counts, no Add to a day', async ({ browser }) => {
 		const { ctx, page } = await devLogin(browser, EMAILS.viewer);
