@@ -4,7 +4,8 @@
 	import type { BudgetCategory, ExpenseCategory, ItemType } from '$lib/types';
 
 	interface Props {
-		budget: { categories: BudgetCategory[] };
+		budget: { categories: BudgetCategory[]; basis?: 'person' | 'group' | '' };
+		/** Group spend, or this member's share when the budget is per person. */
 		spentByCategory: Record<string, number>;
 	}
 
@@ -42,7 +43,9 @@
 	onclick={() => (expanded = !expanded)}
 >
 	<div class="flex items-center justify-between">
-		<span class="text-xs font-medium tracking-wider text-ink-muted uppercase">Budget</span>
+		<span class="text-xs font-medium tracking-wider text-ink-muted uppercase"
+			>Budget · {budget.basis === 'person' ? 'per person (your share)' : 'whole group'}</span
+		>
 		<div class="flex items-center gap-2">
 			<span class="font-mono text-sm text-ink">
 				${fmt(totalSpent)} / ${fmt(budgetTotal)}

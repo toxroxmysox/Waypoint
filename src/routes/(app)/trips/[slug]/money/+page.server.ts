@@ -13,7 +13,12 @@ import type {
 import { rowContent } from '$lib/itinerary/row';
 import { tripToday, tripTz } from '$lib/shell/trip-time';
 import { computeBalances } from '$lib/money/debt-simplify';
-import { moneySummary, groupBudgetTotal, myShareOfExpenses } from '$lib/money/money-summary';
+import {
+	moneySummary,
+	groupBudgetTotal,
+	myShareOfExpenses,
+	budgetBasis
+} from '$lib/money/money-summary';
 import { unitForMember, effectiveUnitBudget, unitSpent } from '$lib/money/money-units';
 
 // Trip-Mode Money summary (#227) — a read-only, per-person roll-up answering "how much
@@ -37,7 +42,7 @@ export const load: PageServerLoad = async ({ parent, locals }) => {
 		// #230 — names too, so the summary can label the viewer's unit ("You & Abby").
 		locals.pb.collection('trip_members').getFullList<TripMember>({
 			filter: `trip = "${trip.id}" && removed_at = ""`,
-			fields: 'id,display_name,placeholder_name'
+			fields: 'id,display_name,placeholder_name,role'
 		}),
 		// Remaining-planned items (N2) need only booked + estimate + a few display fields
 		// for the drill-down list; linkage to an expense is read from expenses.linked_item.
@@ -74,9 +79,12 @@ export const load: PageServerLoad = async ({ parent, locals }) => {
 	const end = new Date(endStr + 'T00:00:00Z');
 	const tripDays = Math.max(1, Math.round((end.getTime() - start.getTime()) / 86_400_000) + 1);
 
+	// #604 — a per-person budget covers the people who spend, not viewers.
+	const payerCount = members.filter((m) => m.role !== 'viewer').length;
 	const summary = moneySummary(expenses, budget, items, {
 		meId: membership.id,
 		memberCount: members.length,
+		payerCount,
 		tripEnd: trip.end_date,
 		today,
 		tripDays
@@ -126,12 +134,16 @@ export const load: PageServerLoad = async ({ parent, locals }) => {
 		moneyUnits.map((u) => ({ id: u.id, members: u.members, budget_usd: u.budget_usd })),
 		membership.id
 	);
-	const groupTotal = groupBudgetTotal(budget, tripDays);
+	const groupTotal = groupBudgetTotal(budget, tripDays, payerCount);
 	const memberShares = new Map<string, number>();
 	for (const memberId of myUnit.members) {
 		memberShares.set(memberId, myShareOfExpenses(expenses, memberId));
 	}
-	const unitBudget = effectiveUnitBudget(myUnit, groupTotal, members.length);
+	const unitBudget = effectiveUnitBudget(
+		myUnit,
+		groupTotal,
+		budgetBasis(budget) === 'person' ? payerCount : members.length
+	);
 	const unitSpentTotal = unitSpent(memberShares, myUnit.members);
 	const memberName = (id: string): string => {
 		const m = members.find((mem) => mem.id === id);
@@ -158,6 +170,7 @@ export const load: PageServerLoad = async ({ parent, locals }) => {
 		remainingPlannedItems,
 		ended,
 		hasExpenses: expenses.length > 0,
-		unitScope
+		unitScope,
+		budgetBasis: budgetBasis(budget)
 	};
 };

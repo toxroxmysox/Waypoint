@@ -244,7 +244,7 @@
 		{/if}
 	{:else}
 		{#if hasBudget && data.budget}
-			<BudgetSummary budget={data.budget} spentByCategory={data.spentByCategory} />
+			<BudgetSummary budget={data.budget} spentByCategory={data.budgetSpent} />
 		{/if}
 
 		{#if myDebts.length > 0}
