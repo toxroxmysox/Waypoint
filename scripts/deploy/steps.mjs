@@ -37,6 +37,14 @@ export const RESTORE_STEPS = `The database was NOT restored. Only if data looks 
   1. Open the PocketBase admin (tailnet only) > Settings > Backups.
   2. Restore the backup named above. Anything saved since it was taken is lost.`;
 
+/**
+ * A step takes the facts so far and may return more of them.
+ * @typedef {Record<string, any>} Ctx
+ * @typedef {Record<string, (ctx: Ctx) => any>} Ops
+ * @typedef {(line: string) => void} Log
+ */
+
+/** @param {string[][]} steps @param {Ops} ops @param {Ctx} ctx @param {Log} log */
 async function runSteps(steps, ops, ctx, log) {
 	for (const [id, text] of steps) {
 		log(`• ${text}`);
@@ -49,12 +57,14 @@ async function runSteps(steps, ops, ctx, log) {
 	return null;
 }
 
+/** @param {'prepare' | 'live'} mode */
 export function dryRun(mode) {
 	const list = mode === 'prepare' ? PREPARE : [...LIVE, ...AFTER_LIVE];
 	return list.map(([, text], i) => `${i + 1}. ${text}`).join('\n');
 }
 
-export async function prepare(ops, ctx, log = () => {}) {
+/** @param {Ops} ops @param {Ctx} ctx @param {Log} [log] */
+export async function prepare(ops, ctx, log = (/** @type {string} */ _line) => {}) {
 	const failed = await runSteps(PREPARE, ops, ctx, log);
 	if (failed) {
 		return {
@@ -70,14 +80,15 @@ export async function prepare(ops, ctx, log = () => {}) {
 		changes.length
 			? `Your data: ${changes.map(([t, n]) => `${t} ${n > 0 ? '+' : ''}${n}`).join(', ')}`
 			: 'Your data: no row counts change.',
-		...(ctx.warnings ?? []).map((w) => `Check: ${w}`),
+		...(ctx.warnings ?? []).map((/** @type {string} */ w) => `Check: ${w}`),
 		`Backup: ${ctx.backup}`,
 		'Say "deploy" to put exactly this version live.'
 	];
 	return { ok: true, report: lines.join('\n') };
 }
 
-export async function goLive(ops, ctx, log = () => {}) {
+/** @param {Ops} ops @param {Ctx} ctx @param {Log} [log] */
+export async function goLive(ops, ctx, log = (/** @type {string} */ _line) => {}) {
 	const failed = await runSteps(LIVE, ops, ctx, log);
 	if (failed) {
 		const switched =
@@ -113,6 +124,7 @@ export async function goLive(ops, ctx, log = () => {}) {
 }
 
 /** Live counts are relaxed (people use the app): only an emptied table fails. */
+/** @param {Record<string, number>} before @param {Record<string, number>} after */
 export function emptied(before, after) {
 	return Object.keys(before).filter((t) => before[t] > 0 && !after[t]);
 }
