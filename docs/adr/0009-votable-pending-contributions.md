@@ -1,6 +1,6 @@
 # ADR-0009: Pending suggestions are votable via a separate `suggestion_votes` collection, with votes copied onto the item on approval
 
-**Status:** Accepted
+**Status:** Superseded by [ADR-0029](0029-travelers-add-items-directly.md) (2026-12-23)
 **Date:** 2026-06-13
 **Deciders:** Scott
 **Context:** `docs/TRIP_CONTRIBUTION_PRD.md` (Contribution loop); audit #116 (WP-B-001, WP-A-009). Builds directly on **ADR-0004** (goal votes use a separate collection, not polymorphic votes).
