@@ -4,6 +4,17 @@ The **repeatable** procedure for shipping a new `main` to the live basecamp cont
 For the one-time Fly.io→NAS migration see `docs/NAS_MIGRATION_RUNBOOK.md` (historical).
 Shared infra facts (SSH, layout, Caddy, backups) are canonical in `homeserver-stacks/BASECAMP.md`.
 
+## The script (#610, ADR-0030)
+
+The normal way to ship. The steps below explain it and are the manual fallback.
+
+```bash
+node scripts/deploy.mjs prepare          # origin/main; never changes the live app
+node scripts/deploy.mjs live <sha>       # only after Scott has typed "deploy" for that sha
+```
+
+`--dry-run` on either lists the steps. Bump the version (section 0) first. `prepare` rehearses on a copy of the backup and fails on any row-count change you have not explained with `--expect items=+3,suggestions=-3`. It also fails if a collection or field the old version reads is gone, retyped or newly required; it does **not** prove that old code works under changed access rules. `live` goes back by itself if a check fails, and never restores the database. The one-off dry runs in section 1b are still yours to do.
+
 **This deploys a data migration on real data. Every run: backup first, verify after, never touch `data/` or `waypoint.env`.**
 
 ## Facts (constant)
