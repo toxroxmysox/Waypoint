@@ -58,6 +58,11 @@ export PUBLIC_PB_URL="$PB_URL"
 export PB_ADMIN_EMAIL=admin@e2e.test
 export PB_ADMIN_PASSWORD=e2eAdminPass123
 
+# #577: pnpm forwards a literal `--` to the script, and Playwright ignores any
+# filter that follows one, so the whole suite ran. Drop it.
+args=()
+for a in "$@"; do [ "$a" = "--" ] || args+=("$a"); done
+
 cd "$ROOT"
 # Not `exec`: that would discard the EXIT trap and orphan the PB on every run.
-pnpm exec playwright test "$@"
+pnpm exec playwright test ${args[@]+"${args[@]}"}
