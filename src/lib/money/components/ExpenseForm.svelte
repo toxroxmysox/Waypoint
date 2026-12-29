@@ -187,6 +187,10 @@
 		showAllCurrencies = false;
 	}
 
+	// Blank dollars on what was already an estimate change nothing, so they aren't
+	// sent: real dollars may have been saved elsewhere since this form opened.
+	let keepsEstimate = $derived(!!expense?.dollars_estimated && !dollars);
+
 	// The current estimate, while it still belongs to what is on screen.
 	let estimateHint = $derived(
 		expense?.dollars_estimated &&
@@ -348,7 +352,7 @@
 			>
 			<input
 				id="expense-dollars"
-				name="amount_usd"
+				name={keepsEstimate ? undefined : 'amount_usd'}
 				type="number"
 				inputmode="decimal"
 				step="0.01"

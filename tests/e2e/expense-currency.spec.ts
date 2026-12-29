@@ -213,6 +213,30 @@ test.describe('Expense currency (#603)', () => {
 		});
 	});
 
+	test('a copy of the form opened before the real dollars does not wipe them', async ({
+		browser
+	}) => {
+		const slug = 'e2e-expense-currency-stale';
+		const { addExpense } = await seedTrip(slug);
+		await addExpense({ description: 'Tacos', local_amount: 750, local_currency: 'MXN' });
+		const laptop = await openExpenses(browser, slug);
+		await row(laptop.page, 'Tacos').click();
+		await expect(dollars(laptop.page)).toHaveAttribute('placeholder', '~37.50');
+
+		const phone = await openExpenses(browser, slug);
+		await row(phone.page, 'Tacos').click();
+		await dollars(phone.page).fill('41');
+		await save(phone.page, 'Save Changes');
+		await expect(row(phone.page, 'Tacos')).toContainText('$41.00');
+		await phone.ctx.close();
+
+		await laptop.page.locator('#expense-desc').fill('Tacos al pastor');
+		await save(laptop.page, 'Save Changes');
+		await expect(row(laptop.page, 'Tacos al pastor')).toContainText('$41.00');
+		await expect(row(laptop.page, 'Tacos al pastor')).not.toContainText('~');
+		await laptop.ctx.close();
+	});
+
 	const NOTE = 'Some expenses are estimates, so this may shift.';
 
 	test('settling up on an estimate, then the real dollars arrive', async ({ browser }) => {

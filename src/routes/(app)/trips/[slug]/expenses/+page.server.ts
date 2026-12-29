@@ -243,7 +243,8 @@ export const actions: Actions = {
 
 /**
  * #603 — the amount as entered, or null when there is none. In a local currency
- * blank dollars go as 0, which the hooks answer with an estimate. A post without
+ * blank dollars go as 0, which the hooks answer with an estimate, and dollars the
+ * form left out stay as they are. A post without
  * `local_currency` comes from a page cached before #603: it leaves those fields alone.
  */
 function readAmounts(fd: FormData) {
@@ -252,7 +253,9 @@ function readAmounts(fd: FormData) {
 	const amount_usd = num('amount_usd');
 	if (currency) {
 		const local_amount = num('local_amount');
-		return local_amount > 0 ? { amount_usd, local_amount, local_currency: currency } : null;
+		if (local_amount <= 0) return null;
+		const local = { local_amount, local_currency: currency };
+		return fd.has('amount_usd') ? { ...local, amount_usd } : local;
 	}
 	if (amount_usd <= 0) return null;
 	return currency === undefined
