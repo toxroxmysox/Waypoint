@@ -118,7 +118,7 @@ Terms are authoritative: use them in code, issues and conversation. "Avoid" list
 
 **Expense** — Who paid, how much, how it splits: the authoritative payment record. Avoid: charge, payment.
 
-**Estimated Dollars** (not built) — The dollar figure filled in for an expense entered only in another currency, from that date's public rate, until a member enters the real amount (ADR-0028). Avoid: converted amount.
+**Estimated Dollars** — The dollar figure filled in for an expense entered only in another currency, from that date's public rate, until a member enters the real amount (ADR-0028). Avoid: converted amount.
 
 **Paid Moment** — Recording an Expense from an Item ("Log payment") when money leaves an account. An item is paid if it has a linked expense; there is no paid flag, and it is independent of booking (ADR-0014). Never nag, never block. Avoid: paid flag.
 

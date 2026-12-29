@@ -168,7 +168,7 @@ _No one returns to Splitwise. Core (expenses/splits/settlements/budgets/debt-sim
 - **What:** Collapse Expenses|Budget sub-tabs into a single Money page: estimated-vs-spent header (math already in `budget/+page.svelte`), balances + Settle Up above the ledger, header-tap → budget editor (`/budget` survives as editor only). Read drops from 2 taps + a guess → 0 taps.
 - **Note:** design alongside #198 (plan-vs-budget) + #211 (trip-mode Money summary). `layers.md`.
 
-> **Decided against (recorded so it isn't re-proposed):** **multi-currency** — single-currency by design (charter / CLAUDE.md).
+> **Decided against (recorded so it isn't re-proposed):** **multi-currency balances** — balances and settle-up stay in dollars by design (charter / CLAUDE.md). Expenses may be entered in any currency (ADR-0028).
 
 ---
 
@@ -307,4 +307,4 @@ Not yet swept — confirm on disk, then delete from this file (a later doc-hygie
 
 ## Off the table
 
-**Not a 4th copy.** The authoritative NOT-list lives in `docs/app-audit/charter.md` (mirrored as a pointer in `CAPABILITY_MAP.md` §"NOT on the map"): multi-currency · push notifications · embedded maps · real-time co-editing · native apps · AI-generated itineraries · trip-level messaging/discussion beyond item comments. **Anticipation/hype is welcome — but in-app only, never via push.**
+**Not a 4th copy.** The authoritative NOT-list lives in `docs/app-audit/charter.md` (mirrored as a pointer in `CAPABILITY_MAP.md` §"NOT on the map"): multi-currency balances (ADR-0028) · push notifications · embedded maps · real-time co-editing · native apps · AI-generated itineraries · trip-level messaging/discussion beyond item comments. **Anticipation/hype is welcome — but in-app only, never via push.**

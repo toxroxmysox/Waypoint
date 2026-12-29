@@ -167,11 +167,15 @@ export function buildTripExport(
 		expenses: expenses.map((e) => ({
 			paid_by_ref: e.paid_by || '',
 			amount_usd: e.amount_usd || 0,
+			local_amount: e.local_amount || 0,
+			local_currency: e.local_currency || '',
+			dollars_estimated: !!e.dollars_estimated,
 			description: e.description || '',
 			date: toDateOnly(e.date),
 			category: e.category,
 			split_mode: e.split_mode,
-			split_data: e.split_data ?? null
+			split_data: e.split_data ?? null,
+			split_local: e.split_local ?? null
 		})),
 		settlements: settlements.map((s) => ({
 			from_member_ref: s.from_member || '',

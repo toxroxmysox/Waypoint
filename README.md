@@ -118,4 +118,4 @@ Runs as a Docker container on a home server, reverse-proxied through a Cloudflar
 
 ## Not in scope
 
-Multi-currency, push notifications, embedded maps, real-time co-editing, native apps, AI-generated itineraries.
+Multi-currency balances (an expense can be entered in any currency, [ADR-0028](docs/adr/0028-expenses-in-any-currency-settled-in-dollars.md)), push notifications, embedded maps, real-time co-editing, native apps, AI-generated itineraries.
