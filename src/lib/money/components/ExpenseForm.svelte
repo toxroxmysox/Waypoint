@@ -4,7 +4,9 @@
 	import { untrack } from 'svelte';
 	import Button from '$lib/ui/Button.svelte';
 	import { toast } from '$lib/shell/stores/toast';
-	import { buildSplitData } from '$lib/money/build-split-data';
+	import { buildSplitFields } from '$lib/money/build-split-data';
+	import { CURRENCIES, currencyDigits, currencyName } from '$lib/money/currencies';
+	import { formatLocal } from '$lib/money/expense-amount';
 	import { presetMembers, activePreset, type SplitPreset } from '$lib/money/split-presets';
 	import type { Expense, ExpenseCategory, TripMember } from '$lib/types';
 	import { memberDisplayName } from '$lib/itinerary/member-name';
@@ -38,6 +40,10 @@
 		// Shared big-ticket items default to a whole-group even split; both stay editable.
 		initialSplitMode?: 'equal' | 'by_amount';
 		initialSplitMembers?: string[];
+		/** #603 — the trip's own currencies (from its phases' countries), for the chips. */
+		localCurrencies?: string[];
+		/** #603 — what a new expense opens on: the currency this member used last. */
+		initialCurrency?: string;
 		/** #370 — bound out to the hosting BottomSheet's discard guard. */
 		dirty?: boolean;
 	}
@@ -59,6 +65,8 @@
 		initialSplitMembers,
 		tripStartDate = '',
 		tripEndDate = '',
+		localCurrencies = [],
+		initialCurrency = 'USD',
 		dirty = $bindable(false)
 	}: Props = $props();
 
@@ -87,7 +95,27 @@
 
 	// ADD-mode initializers fall back to the #228 prefill props (edit wins — when
 	// `expense` is set the record's own values seed the fields; the prefill is ignored).
-	let amount = $state(untrack(() => expense?.amount_usd.toString() ?? initialAmount));
+	// #603 — `amount` is in `currency`. For a local currency `dollars` holds the real
+	// dollars, if known; an estimate only ever shows as its placeholder. A prefilled
+	// amount comes from an item's dollar estimate, so it opens in dollars.
+	let currency = $state(
+		untrack(() =>
+			expense ? expense.local_currency || 'USD' : initialAmount ? 'USD' : initialCurrency
+		)
+	);
+	let amount = $state(
+		untrack(() =>
+			expense ? String(expense.local_amount || expense.amount_usd || '') : initialAmount
+		)
+	);
+	let dollars = $state(
+		untrack(() =>
+			expense?.local_currency && !expense.dollars_estimated ? String(expense.amount_usd) : ''
+		)
+	);
+	let showAllCurrencies = $state(false);
+	let isLocal = $derived(currency !== 'USD');
+	let currencyChips = $derived([...new Set(['USD', ...localCurrencies, currency])]);
 	let description = $state(untrack(() => expense?.description ?? initialDescription));
 	// #273 — empty ADD anchors to the trip start (in-range) rather than today. Edit
 	// (expense.date) and explicit prefill (initialDate) still win; today is the last
@@ -125,7 +153,9 @@
 	let splitAmounts = $state<Record<string, string>>(
 		untrack(() => {
 			if (expense) {
-				const sd = expense.split_data as { amounts?: Record<string, number> } | null;
+				const sd = (expense.split_local ?? expense.split_data) as {
+					amounts?: Record<string, number>;
+				} | null;
 				const raw = sd?.amounts ?? {};
 				return Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, String(v)]));
 			}
@@ -136,9 +166,26 @@
 	let showMoreOptions = $state(untrack(() => isEdit));
 	let showSplitConfig = $state(untrack(() => isEdit));
 
-	function computeSplitData(): string {
-		return buildSplitData(splitMode, splitMembers, splitAmounts);
+	let splitFields = $derived(buildSplitFields(splitMode, splitMembers, splitAmounts, isLocal));
+
+	function chooseCurrency(code: string) {
+		// The number typed stays. Back to dollars, the dollars already given win.
+		if (code === 'USD' && dollars) amount = dollars;
+		if (code === 'USD') dollars = '';
+		currency = code;
+		showAllCurrencies = false;
 	}
+
+	// The current estimate, while it still belongs to what is on screen.
+	let estimateHint = $derived(
+		expense?.dollars_estimated &&
+			expense.amount_usd > 0 &&
+			currency === expense.local_currency &&
+			parseFloat(String(amount)) === expense.local_amount &&
+			expenseDate === expense.date.split(/[T ]/)[0]
+			? `~${expense.amount_usd.toFixed(2)}`
+			: ''
+	);
 
 	// #258 — quick-split presets. `members` is already active-only (page load filters
 	// removed_at = ""), so "Whole group" = every member here, "Just me" = current member.
@@ -162,7 +209,9 @@
 	// the sheet from the parent, never trips the guard.
 	function snapshot() {
 		return JSON.stringify({
+			currency,
 			amount,
+			dollars,
 			description,
 			expenseDate,
 			category,
@@ -231,23 +280,78 @@
 		</a>
 	{/if}
 
+	<!-- #603 — the currency paid. Nobody is ever asked for a rate. -->
+	<div role="group" aria-label="Currency" class="mb-3 flex flex-wrap gap-1.5">
+		{#each currencyChips as code (code)}
+			<button
+				type="button"
+				aria-pressed={currency === code}
+				class="rounded-full px-3 py-1 text-xs font-medium transition-colors {currency === code
+					? 'bg-ink text-paper'
+					: 'bg-surface-2 text-ink-soft hover:bg-line active:bg-line'}"
+				onclick={() => chooseCurrency(code)}>{code}</button
+			>
+		{/each}
+		<button
+			type="button"
+			aria-expanded={showAllCurrencies}
+			class="rounded-full px-3 py-1 text-xs font-medium text-moss"
+			onclick={() => (showAllCurrencies = !showAllCurrencies)}>More</button
+		>
+	</div>
+	{#if showAllCurrencies}
+		<select
+			aria-label="All currencies"
+			value={currency}
+			onchange={(e) => chooseCurrency(e.currentTarget.value)}
+			class="mb-3 w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink focus:border-moss focus:outline-none"
+		>
+			{#each ['USD', ...CURRENCIES] as code (code)}
+				<option value={code}>{code} · {currencyName(code)}</option>
+			{/each}
+		</select>
+	{/if}
+
 	<div class="mb-4">
 		<label for="expense-amount" class="mb-1 block text-xs font-medium text-ink-muted"
-			>Amount (USD)</label
+			>Amount ({currency})</label
 		>
 		<input
 			id="expense-amount"
-			name="amount_usd"
+			name={isLocal ? 'local_amount' : 'amount_usd'}
 			type="number"
 			inputmode="decimal"
-			step="0.01"
-			min="0.01"
+			step={currencyDigits(currency) > 2 ? '0.001' : '0.01'}
+			min={currencyDigits(currency) > 2 ? '0.001' : '0.01'}
 			bind:value={amount}
-			placeholder="0.00"
+			placeholder={currencyDigits(currency) === 0 ? '0' : '0.00'}
 			required
 			class="w-full rounded-md border border-line bg-surface px-3 py-2.5 font-mono text-2xl font-semibold text-ink placeholder:text-ink-muted/40 focus:border-moss focus:outline-none"
 		/>
 	</div>
+
+	{#if isLocal}
+		<div class="mb-4">
+			<label for="expense-dollars" class="mb-1 block text-xs font-medium text-ink-muted"
+				>Dollars, if you know them</label
+			>
+			<input
+				id="expense-dollars"
+				name="amount_usd"
+				type="number"
+				inputmode="decimal"
+				step="0.01"
+				min="0.01"
+				bind:value={dollars}
+				placeholder={estimateHint}
+				aria-describedby="expense-dollars-hint"
+				class="w-full rounded-md border border-line bg-surface px-3 py-2 font-mono text-sm text-ink placeholder:text-ink-muted focus:border-moss focus:outline-none"
+			/>
+			<p id="expense-dollars-hint" class="mt-1 text-xs text-ink-muted">
+				Leave blank and we'll estimate it.
+			</p>
+		</div>
+	{/if}
 
 	<div class="mb-4">
 		<label for="expense-desc" class="mb-1 block text-xs font-medium text-ink-muted"
@@ -414,8 +518,9 @@
 							<input
 								type="number"
 								inputmode="decimal"
-								step="0.01"
+								step={currencyDigits(currency) > 2 ? '0.001' : '0.01'}
 								min="0"
+								aria-label="Share for {memberName(member.id)}"
 								placeholder="0.00"
 								value={splitAmounts[member.id] ?? ''}
 								oninput={(e) => {
@@ -433,14 +538,15 @@
 							(s, v) => s + (parseFloat(v) || 0),
 							0
 						)}
-						{@const remaining = (parseFloat(amount) || 0) - allocated}
+						{@const remaining = Math.round(((parseFloat(amount) || 0) - allocated) * 1000) / 1000}
 						<p class="text-xs text-ink-muted">
 							Remaining: <span
 								class="font-mono {remaining < -0.01
 									? 'text-error'
 									: remaining > 0.01
 										? 'text-gold'
-										: 'text-moss'}">${remaining.toFixed(2)}</span
+										: 'text-moss'}"
+								>{isLocal ? formatLocal(remaining, currency) : `$${remaining.toFixed(2)}`}</span
 							>
 						</p>
 					{/if}
@@ -506,7 +612,11 @@
 	<input type="hidden" name="category" value={category} />
 	<input type="hidden" name="paid_by" value={paidBy} />
 	<input type="hidden" name="split_mode" value={splitMode} />
-	<input type="hidden" name="split_data" value={computeSplitData()} />
+	<input type="hidden" name="split_data" value={splitFields.split_data} />
+	<input type="hidden" name="local_currency" value={isLocal ? currency : ''} />
+	{#if splitFields.split_local}
+		<input type="hidden" name="split_local" value={splitFields.split_local} />
+	{/if}
 	<!-- #228 — round-trip the linked item on ADD so the captured expense links back to it
 	     (?/addExpense reads `linked_item`). Empty on a normal blank add; edits keep their
 	     existing linkage via the record, so we only emit it for an unlinked ADD. -->

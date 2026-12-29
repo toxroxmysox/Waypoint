@@ -16,6 +16,8 @@
 		// ("You & Abby") for display, while the recorded settlement still uses the member.
 		// Omitted → plain per-person names (unchanged behaviour).
 		labelFor?: (memberId: string) => string;
+		/** #603 — says that some amounts are estimates; '' when all are real. */
+		note?: string;
 		/** #370 — bound out to the hosting BottomSheet's discard guard. */
 		dirty?: boolean;
 	}
@@ -26,6 +28,7 @@
 		membershipId,
 		form: formProp,
 		labelFor,
+		note = '',
 		dirty = $bindable(false)
 	}: Props = $props();
 
@@ -102,6 +105,9 @@
 			{debts.length}
 			{debts.length === 1 ? 'payment' : 'payments'} needed to settle all debts
 		</p>
+		{#if note}
+			<p class="-mt-3 mb-4 text-xs text-ink-muted">{note}</p>
+		{/if}
 		<div class="space-y-2">
 			{#each debts as debt, i (i)}
 				{@const iOwe = debt.from === membershipId}

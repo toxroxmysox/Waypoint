@@ -10,7 +10,7 @@ type Amounts = Pick<
 >;
 
 /** Paid in a local currency, and no rate for it yet. Counts for nothing until then. */
-const hasNoEstimate = (e: Amounts) => (e.local_amount ?? 0) > 0 && !e.amount_usd;
+export const hasNoEstimate = (e: Amounts): boolean => (e.local_amount ?? 0) > 0 && !e.amount_usd;
 
 /** `750 MXN`; decimals only when there are some. */
 export function formatLocal(amount: number, currency: string): string {

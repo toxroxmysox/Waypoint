@@ -183,6 +183,13 @@ describe('detailsRows', () => {
 			'1 expense'
 		);
 	});
+	it('marks a payment that is an estimate, and gives no $0 for one without (#603)', () => {
+		const value = (total: number, estimated: boolean) =>
+			detailsRows({ ...base, paid: { isPaid: true, total, count: 1, estimated } })[0].value;
+		expect(value(37.5, true)).toBe('Paid ~$37.50');
+		expect(value(0, true)).toBe('Paid');
+		expect(value(41, false)).toBe('Paid $41.00');
+	});
 	it('paid shows even to a role that cannot log payment', () => {
 		const rows = detailsRows({
 			...base,
