@@ -337,6 +337,11 @@ export async function compileOps(
 			id = String(record!.id ?? op.id);
 		}
 
+		// #603: real dollars over an estimate. Remember it was one, so an undo asks
+		// for an estimate again instead of freezing the old number as real.
+		if (op.collection === 'expenses' && record?.dollars_estimated && Number(data.amount_usd) > 0)
+			data.dollars_estimated = false;
+
 		await checkLinks(data);
 		if (op.action === 'create') created.add(id);
 

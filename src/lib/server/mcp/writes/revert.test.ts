@@ -102,3 +102,27 @@ describe('revertSettled (#520)', () => {
 		expect(revertSettled(0, 2)).toBe(false);
 	});
 });
+
+describe('expenses with estimated dollars (#603)', () => {
+	const expense: CommittedChange = {
+		...update,
+		collection: 'expenses',
+		id: 'tacos',
+		title: 'Tacos',
+		before: { amount_usd: 41 },
+		after: { amount_usd: 0 }
+	};
+	it('blanked dollars that became an estimate still count as unchanged', () => {
+		const inv = inverseOf(expense, { amount_usd: 37.5, dollars_estimated: true });
+		expect(inv).toEqual({ data: { amount_usd: 41 }, delete: false, skipped: [] });
+	});
+	it('real dollars someone typed since do not', () => {
+		const inv = inverseOf(expense, { amount_usd: 43, dollars_estimated: false });
+		expect(inv.data).toBeNull();
+		expect(inv.skipped).toEqual(['Tacos: amount usd changed since']);
+	});
+	it('an added expense whose blank dollars were estimated can be removed', () => {
+		const added = { ...expense, action: 'create' as const, before: null };
+		expect(inverseOf(added, { amount_usd: 37.5, dollars_estimated: true }).delete).toBe(true);
+	});
+});

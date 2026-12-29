@@ -132,3 +132,24 @@ describe('items.rating is writable (#576)', () => {
 		expect(WRITABLE.items.fields.rating).toMatch(/done items only.*empty to clear/);
 	});
 });
+
+describe('expenses in a local currency (#603)', () => {
+	const check = (data: Record<string, unknown>, action: 'create' | 'update' = 'create') =>
+		WRITABLE.expenses.validate!(data, { action, trip: dated });
+	it('wants an amount, in dollars or as paid', () => {
+		expect(check({ description: 'Tacos' })).toMatch(/how much/i);
+		expect(check({ amount_usd: 20 })).toBeNull();
+		expect(check({ local_amount: 750, local_currency: 'MXN' })).toBeNull();
+		expect(check({ description: 'Tacos' }, 'update')).toBeNull();
+	});
+	it('refuses a currency Waypoint does not know, and dollars as a local one', () => {
+		expect(check({ local_amount: 5, local_currency: 'ZZZ' })).toMatch(/"ZZZ" isn't a currency/);
+		expect(check({ local_amount: 5, local_currency: 'USD' })).toMatch(/amount_usd/);
+		expect(check({ local_currency: '' }, 'update')).toBeNull();
+	});
+	it('tells the AI never to convert, and keeps the estimate flag to itself', () => {
+		expect(WRITABLE.expenses.fields.amount_usd).toMatch(/leave it out/i);
+		expect(WRITABLE.expenses.fields.amount_usd).toMatch(/never convert/i);
+		expect(Object.keys(WRITABLE.expenses.fields)).not.toContain('dollars_estimated');
+	});
+});

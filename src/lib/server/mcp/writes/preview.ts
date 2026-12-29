@@ -2,8 +2,9 @@
 // fields old → new, and any cascade first as its own card.
 // Shown in the app's words: times as 9:40 am, days as Mon 3 Nov, members and
 // phases by name. Scrubbed like every other output (no emails, no file URLs).
-import type { ItemType, Trip } from '$lib/types';
+import type { ItemType, SplitDataByAmount, Trip } from '$lib/types';
 import { formatCalendarDate } from '$lib/shell/format';
+import { formatLocal } from '$lib/money/expense-amount';
 import { EMOJI, scrub, type Card } from '../present';
 import { WRITABLE, allowedValues } from './registry';
 import type { Cascade, PlannedChange } from './types';
@@ -172,6 +173,52 @@ function show(
 	return String(v).replace(/<[^>]+>/g, '');
 }
 
+type Row = { field: string; from: string; to: string };
+
+/** #603 — an expense's amounts in the app's words: `750 MXN`, `~$37.5`, and
+ * "estimated when saved" for dollars Waypoint will fill in. */
+function expenseRows(ch: PlannedChange, rowFor: (f: string) => Row, labels: Labels): Row[] {
+	const money = (side: Record<string, unknown> | null, f: string, shown: string) => {
+		if (!side) return shown;
+		const currency = String(side.local_currency ?? '');
+		if (f === 'amount_usd' && side.dollars_estimated && side[f]) return `~${shown}`;
+		if (f === 'local_amount' && side[f] && currency) return formatLocal(Number(side[f]), currency);
+		const shares = f === 'split_local' && (side[f] as SplitDataByAmount | null)?.amounts;
+		if (shares)
+			return Object.entries(shares)
+				.map(([id, n]) => {
+					const who = labels.members?.get(id) ?? 'a member';
+					return `${who} ${currency ? formatLocal(Number(n), currency) : n}`;
+				})
+				.join(', ');
+		return shown;
+	};
+	const local = Number(ch.after.local_amount) > 0;
+	const estimate =
+		(ch.action === 'create' && local && !ch.after.amount_usd) ||
+		('amount_usd' in ch.after && !ch.after.amount_usd);
+	const rows = Object.keys(ch.after)
+		.filter(
+			(f) =>
+				f !== 'dollars_estimated' &&
+				!(f === 'local_currency' && 'local_amount' in ch.after) &&
+				!(f === 'amount_usd' && estimate)
+		)
+		.map((f) => {
+			const r = rowFor(f);
+			return {
+				...r,
+				from: ch.before ? money(ch.before, f, r.from) : '',
+				to: money(ch.after, f, r.to)
+			};
+		});
+	if (estimate) {
+		const from = ch.before && 'amount_usd' in ch.before ? rowFor('amount_usd').from : '';
+		rows.push({ field: 'Dollars', from, to: 'estimated when saved' });
+	}
+	return rows;
+}
+
 function cascadeCard(c: Cascade): Card {
 	const lines: string[] = [];
 	if (c.tripAfter) lines.push(`Trip: ${rangeText(c.tripBefore)} becomes ${rangeText(c.tripAfter)}`);
@@ -212,15 +259,18 @@ export function previewCards(
 	const year = (trip.start_date ?? '').slice(0, 4) || undefined;
 	const cards: Card[] = cascade ? [cascadeCard(cascade)] : [];
 	for (const ch of changes) {
-		const rows = Object.keys(ch.after)
-			.filter(
-				(f) => f !== 'trip' && !(ch.action === 'create' && WRITABLE[ch.collection]?.stamp?.[f])
-			)
-			.map((f) => ({
-				field: f === WRITABLE[ch.collection]?.dayField ? 'Day' : sentence(f),
-				from: ch.before ? show(ch.collection, f, ch.before[f], labels, year) : '',
-				to: show(ch.collection, f, ch.after[f], labels, year)
-			}));
+		const hidden = (f: string) =>
+			f === 'trip' || (ch.action === 'create' && !!WRITABLE[ch.collection]?.stamp?.[f]);
+		const rowFor = (f: string): Row => ({
+			field: f === WRITABLE[ch.collection]?.dayField ? 'Day' : sentence(f),
+			from: ch.before ? show(ch.collection, f, ch.before[f], labels, year) : '',
+			to: show(ch.collection, f, ch.after[f], labels, year)
+		});
+		const shown = Object.fromEntries(Object.entries(ch.after).filter(([f]) => !hidden(f)));
+		const rows =
+			ch.collection === 'expenses'
+				? expenseRows({ ...ch, after: shown }, rowFor, labels)
+				: Object.keys(shown).map(rowFor);
 		const type = (ch.after.type as ItemType | undefined) ?? undefined;
 		cards.push({
 			emoji:

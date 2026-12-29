@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { Day, Expense, Item, TripMember, Vote } from '$lib/types';
+import { expenseAmountText } from '$lib/money/expense-amount';
 import { toDateOnly } from '$lib/itinerary/multi-day';
 import { tallyVotes } from '$lib/group-input/voting';
 import { CODE_ORDER } from '$lib/documents/codes';
@@ -55,7 +56,8 @@ export const getItem: ToolDef = {
 				.getFullList<Vote>({ filter: byItem('item'), fields: 'id,member,value', requestKey: null }),
 			pb.collection('expenses').getFullList<Expense>({
 				filter: byItem('linked_item'),
-				fields: 'id,amount_usd,description,paid_by,date',
+				fields:
+					'id,amount_usd,local_amount,local_currency,dollars_estimated,description,paid_by,date',
 				requestKey: null
 			})
 		]);
@@ -121,7 +123,7 @@ export const getItem: ToolDef = {
 				title: 'Paid',
 				lines: expenses.map(
 					(e) =>
-						`$${e.amount_usd} · ${e.description || 'expense'} · paid by ${name.get(e.paid_by) ?? 'member'}`
+						`${expenseAmountText(e)} · ${e.description || 'expense'} · paid by ${name.get(e.paid_by) ?? 'member'}`
 				)
 			});
 		}

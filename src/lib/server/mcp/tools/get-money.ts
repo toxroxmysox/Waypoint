@@ -8,6 +8,7 @@ import type {
 	TripBudget
 } from '$lib/types';
 import { computeBalances } from '$lib/money/debt-simplify';
+import { estimateNote, hasNoEstimate } from '$lib/money/expense-amount';
 import { isOver } from '../audit';
 import {
 	groupBudgetTotal,
@@ -42,7 +43,7 @@ export const getMoney: ToolDef = {
 			pb.collection('expenses').getFullList<Expense>({
 				filter: byTrip,
 				fields:
-					'id,trip,paid_by,amount_usd,description,date,category,linked_item,split_mode,split_data',
+					'id,trip,paid_by,amount_usd,local_amount,local_currency,dollars_estimated,description,date,category,linked_item,split_mode,split_data',
 				requestKey: null
 			}),
 			pb.collection('settlements').getFullList<Settlement>({
@@ -140,12 +141,18 @@ export const getMoney: ToolDef = {
 			units.map((u) => ({ id: u.id, members: u.members, budget_usd: u.budget_usd })),
 			members.map((m) => m.id)
 		);
+		const note = estimateNote(expenses);
 		cards.push({
 			emoji: '🔁',
 			title: 'Settle up',
-			lines: edges.length
-				? edges.map((e) => `${unitName(e.fromUnit)} owes ${unitName(e.toUnit)} ${usd(e.amount)}`)
-				: ['Everyone is settled']
+			lines: [
+				...(edges.length
+					? edges.map((e) => `${unitName(e.fromUnit)} owes ${unitName(e.toUnit)} ${usd(e.amount)}`)
+					: expenses.some(hasNoEstimate)
+						? []
+						: ['Everyone is settled']),
+				...(note ? [note] : [])
+			]
 		});
 
 		const linked = new Set(expenses.map((e) => e.linked_item).filter(Boolean) as string[]);

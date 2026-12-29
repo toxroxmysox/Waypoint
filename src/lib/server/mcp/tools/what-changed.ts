@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import type { TripMember } from '$lib/types';
+import type { Expense, TripMember } from '$lib/types';
+import { expenseAmountText } from '$lib/money/expense-amount';
 import { formatDayDate } from '$lib/shell/format';
 import { toDateOnly } from '$lib/itinerary/multi-day';
 import { tripNow, tripTz } from '$lib/shell/trip-time';
@@ -63,12 +64,13 @@ const SOURCES: Source[] = [
 	{
 		collection: 'expenses',
 		filterTrip: 'trip',
-		fields: 'id,description,amount_usd,created,updated,created_by',
+		fields:
+			'id,description,amount_usd,local_amount,local_currency,dollars_estimated,created,updated,created_by',
 		by: 'created_by',
 		card: (r) => ({
 			emoji: '💵',
 			title: (r.description as string) || 'Expense',
-			lines: [`$${r.amount_usd}`]
+			lines: [expenseAmountText(r as unknown as Expense)]
 		})
 	},
 	{

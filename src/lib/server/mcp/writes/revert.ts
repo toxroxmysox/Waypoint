@@ -17,6 +17,11 @@ const CASCADE_NOTE =
 const norm = (v: unknown) =>
 	v === undefined || v === null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v);
 
+/** The field still holds what the AI wrote. #603: dollars it left blank are filled
+ * in on save, so an estimate there is not someone else's edit. */
+const untouched = (current: Record<string, unknown>, f: string, v: unknown) =>
+	norm(current[f]) === norm(v) || (f === 'amount_usd' && !v && !!current.dollars_estimated);
+
 /** What undoing one change means, given the record as it is now. Pure. */
 export function inverseOf(
 	change: CommittedChange,
@@ -34,7 +39,7 @@ export function inverseOf(
 	if (change.action === 'create') {
 		// Story 27: someone has built on it since → leave it, say so.
 		const edited = Object.entries(change.after).some(
-			([f, v]) => f in current && norm(current[f]) !== norm(v)
+			([f, v]) => f in current && !untouched(current, f, v)
 		);
 		return edited
 			? {
@@ -49,7 +54,7 @@ export function inverseOf(
 	const data: Record<string, unknown> = {};
 	const skipped: string[] = [];
 	for (const [f, v] of Object.entries(change.after)) {
-		if (norm(current[f]) === norm(v)) data[f] = change.before?.[f] ?? '';
+		if (untouched(current, f, v)) data[f] = change.before?.[f] ?? '';
 		else skipped.push(`${change.title}: ${f.replace(/_/g, ' ')} changed since`);
 	}
 	return { data: Object.keys(data).length ? data : null, delete: false, skipped };

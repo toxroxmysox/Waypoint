@@ -63,6 +63,18 @@ const RECORDS: Record<string, Record<string, Record<string, unknown>>> = {
 		},
 		lisbon: { id: 'lisbon', trip: 'lisbon', day: 'x', title: 'Elsewhere' }
 	},
+	expenses: {
+		tacos: {
+			id: 'tacos',
+			trip: 'porto',
+			description: 'Tacos',
+			amount_usd: 37.5,
+			local_amount: 750,
+			local_currency: 'MXN',
+			dollars_estimated: true
+		},
+		taxi: { id: 'taxi', trip: 'porto', description: 'Taxi', amount_usd: 20 }
+	},
 	checklists: { packing: { id: 'packing', trip: 'porto', title: 'Packing' } },
 	phases: {
 		pPorto: { id: 'pPorto', trip: 'porto' },
@@ -495,5 +507,31 @@ describe('compileOps — rating (#576)', () => {
 		await expect(
 			compile(upd('safari', { rating: 'recommend' }), 'owner', { archived: true })
 		).resolves.toHaveLength(1);
+	});
+});
+
+describe('compileOps — real dollars over an estimate (#603)', () => {
+	const setDollars = (id: string, amount_usd: unknown) =>
+		compile([{ action: 'update', collection: 'expenses', id, data: { amount_usd } }]);
+	it('records that the old dollars were an estimate, so undo asks for one again', async () => {
+		const [ch] = await setDollars('tacos', 41);
+		expect(ch.before).toEqual({ amount_usd: 37.5, dollars_estimated: true });
+		expect(ch.after).toEqual({ amount_usd: 41, dollars_estimated: false });
+	});
+	it('adds nothing for real dollars, or when the dollars are blanked', async () => {
+		expect((await setDollars('taxi', 25))[0].after).toEqual({ amount_usd: 25 });
+		expect((await setDollars('tacos', 0))[0].after).toEqual({ amount_usd: 0 });
+	});
+	it('the AI cannot set the flag itself', async () => {
+		await expect(
+			compile([
+				{
+					action: 'update',
+					collection: 'expenses',
+					id: 'tacos',
+					data: { dollars_estimated: true }
+				}
+			])
+		).rejects.toThrow(/isn't something I can set/);
 	});
 });

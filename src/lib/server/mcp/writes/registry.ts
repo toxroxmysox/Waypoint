@@ -11,6 +11,7 @@
 import type { Trip } from '$lib/types';
 // Relative, not $lib: mcp-writes-registry.spec.ts imports this file under Playwright.
 import { isValidTimeZone } from '../../../shell/trip-time';
+import { CURRENCIES } from '../../../money/currencies';
 
 export interface ValidateContext {
 	action: 'create' | 'update';
@@ -163,14 +164,28 @@ export const WRITABLE: Record<string, WritableSpec> = {
 		dateFields: ['date'],
 		fields: {
 			description: 'what it was',
-			amount_usd: 'number, USD',
+			amount_usd:
+				'number, the real dollars charged. When the person gave only a local amount, leave it out: Waypoint estimates it. Never convert it yourself',
+			local_amount: 'number, what was paid, in local_currency',
+			local_currency: 'three-letter code of local_amount, e.g. MXN; never USD',
 			date: 'YYYY-MM-DD',
 			paid_by: 'member id',
 			category: 'lodging | transportation | food | activity | other',
 			split_mode: 'equal | by_amount',
 			split_data:
 				'equal: {members: [ids]}; by_amount: {amounts: {memberId: number}} summing to amount_usd',
+			split_local:
+				'by_amount shares when there is a local_amount, instead of split_data: {amounts: {memberId: number}} in local_currency, summing to local_amount',
 			linked_item: 'item id'
+		},
+		// #603 — the hooks have the final say; these are the refusals worth a preview.
+		validate: (d, { action }) => {
+			if (action === 'create' && !d.amount_usd && !d.local_amount)
+				return 'Say how much it was, in dollars or in the currency paid.';
+			if (d.local_currency === 'USD') return 'Put dollars in amount_usd, not local_amount.';
+			if (d.local_currency && !CURRENCIES.includes(String(d.local_currency)))
+				return `"${d.local_currency}" isn't a currency Waypoint knows. Use a three-letter code like MXN.`;
+			return null;
 		}
 	},
 	settlements: {
