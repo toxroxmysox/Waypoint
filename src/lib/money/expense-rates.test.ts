@@ -65,6 +65,32 @@ describe('rateFor', () => {
 	])('gives null for %s', (_name, answer) => {
 		expect(setup(answer).ask()).toBeNull();
 	});
+	it('asks once an hour for the same currency and day', () => {
+		const { send, ask } = setup(() => ({ statusCode: 200, json: [row(0.05)] }));
+		expect(ask(0)).toBe(0.05);
+		expect(ask(59 * 60_000)).toBe(0.05);
+		expect(send).toHaveBeenCalledTimes(1);
+		ask(0, 'JPY');
+		expect(send).toHaveBeenCalledTimes(2);
+		ask(61 * 60_000);
+		expect(send).toHaveBeenCalledTimes(3);
+	});
+	it('uses a kept rate while the service is down', () => {
+		let up = true;
+		const { ask } = setup(() =>
+			up ? { statusCode: 200, json: [row(0.05)] } : { statusCode: 503 }
+		);
+		ask(0);
+		up = false;
+		expect(ask(1, 'JPY')).toBeNull();
+		expect(ask(2)).toBe(0.05);
+	});
+	it('asks again when there was no rate', () => {
+		const { send, ask } = setup(() => ({ statusCode: 200, json: [] }));
+		ask(0);
+		ask(1);
+		expect(send).toHaveBeenCalledTimes(2);
+	});
 	it('throws for a currency the service does not know', () => {
 		const { ask } = setup(() => ({ statusCode: 422, json: {} }));
 		expect(() => ask()).toThrow('unknown-currency');

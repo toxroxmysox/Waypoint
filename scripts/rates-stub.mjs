@@ -5,12 +5,14 @@
 //
 //   node scripts/rates-stub.mjs <port> <pid>   exits when process <pid> does
 //
-// ZZZ is an unknown currency (422). XOF is down (503) until a test sets it:
+// ZZZ is an unknown currency (422). XAF has no rows for any date: no estimate,
+// but no outage either, so browser specs use it (an outage pauses every rate for
+// a minute, which would break a spec running alongside). XOF is down (503) until a test sets it:
 //   POST /set?currency=XOF&rate=0.0018     (no rate = down again)
 import { createServer } from 'node:http';
 
 const [port, watchPid] = process.argv.slice(2).map(Number);
-const rates = { MXN: 0.05, JPY: 0.0067, KES: 0.0077, XOF: null };
+const rates = { MXN: 0.05, JPY: 0.0067, KES: 0.0077, XAF: 0, XOF: null };
 
 const server = createServer((req, res) => {
 	const url = new URL(req.url, 'http://stub');
@@ -25,6 +27,7 @@ const server = createServer((req, res) => {
 	const base = url.searchParams.get('base');
 	if (!(base in rates)) return send(422, { status: 422, message: `invalid currency: ${base}` });
 	if (rates[base] === null) return send(503, { status: 503, message: 'down' });
+	if (rates[base] === 0) return send(200, []);
 	send(200, [{ date: url.searchParams.get('to'), base, quote: 'USD', rate: rates[base] }]);
 });
 

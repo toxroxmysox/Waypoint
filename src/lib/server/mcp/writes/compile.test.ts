@@ -73,7 +73,19 @@ const RECORDS: Record<string, Record<string, Record<string, unknown>>> = {
 			local_currency: 'MXN',
 			dollars_estimated: true
 		},
-		taxi: { id: 'taxi', trip: 'porto', description: 'Taxi', amount_usd: 20 }
+		taxi: { id: 'taxi', trip: 'porto', description: 'Taxi', amount_usd: 20 },
+		boat: {
+			id: 'boat',
+			trip: 'porto',
+			description: 'Boat',
+			amount_usd: 37.5,
+			local_amount: 750,
+			local_currency: 'MXN',
+			dollars_estimated: true,
+			split_mode: 'by_amount',
+			split_data: { amounts: { mOwner: 37.5 } },
+			split_local: { amounts: { mOwner: 750 } }
+		}
 	},
 	checklists: { packing: { id: 'packing', trip: 'porto', title: 'Packing' } },
 	phases: {
@@ -533,5 +545,59 @@ describe('compileOps — real dollars over an estimate (#603)', () => {
 				}
 			])
 		).rejects.toThrow(/isn't something I can set/);
+	});
+	it('a new split records the whole old one, so undo can put it back', async () => {
+		const [ch] = await compile([
+			{
+				action: 'update',
+				collection: 'expenses',
+				id: 'boat',
+				data: { split_mode: 'equal', split_data: { members: ['mOwner'] } }
+			}
+		]);
+		expect(ch.before).toEqual({
+			split_mode: 'by_amount',
+			split_data: { amounts: { mOwner: 37.5 } },
+			split_local: { amounts: { mOwner: 750 } }
+		});
+		expect(ch.after).toEqual({ split_mode: 'equal', split_data: { members: ['mOwner'] } });
+	});
+	it('so does turning an uneven peso expense into plain dollars', async () => {
+		const data = { local_amount: 0, local_currency: '', amount_usd: 41 };
+		const [ch] = await compile([{ action: 'update', collection: 'expenses', id: 'boat', data }]);
+		expect(ch.before).toMatchObject({ split_local: { amounts: { mOwner: 750 } } });
+	});
+	it('refuses dollar shares on an uneven peso expense: they would be ignored', async () => {
+		const split_data = { amounts: { mOwner: 20 } };
+		const refused = /split_local/;
+		await expect(
+			compile([{ action: 'update', collection: 'expenses', id: 'boat', data: { split_data } }])
+		).rejects.toThrow(refused);
+		await expect(
+			compile([
+				{
+					action: 'create',
+					collection: 'expenses',
+					data: {
+						description: 'Ferry',
+						local_amount: 400,
+						local_currency: 'MXN',
+						split_mode: 'by_amount',
+						split_data
+					}
+				}
+			])
+		).rejects.toThrow(refused);
+	});
+	it('takes dollar shares once the expense is in dollars', async () => {
+		const data = {
+			local_amount: 0,
+			local_currency: '',
+			amount_usd: 41,
+			split_data: { amounts: { mOwner: 41 } }
+		};
+		await expect(
+			compile([{ action: 'update', collection: 'expenses', id: 'boat', data }])
+		).resolves.toHaveLength(1);
 	});
 });

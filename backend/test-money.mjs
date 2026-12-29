@@ -652,7 +652,11 @@ async function main() {
 		r = await edit(est, { description: 'renamed' });
 		check('C8 a description edit leaves the estimate', is(r, 37.5, true), show(r));
 		r = await edit(est, { local_amount: 1000 });
-		check('C9 a new local amount recalculates', is(r, 60, true), show(r));
+		check(
+			'C9 a new local amount recalculates, on the rate kept for that day',
+			is(r, 50, true),
+			show(r)
+		);
 		r = await edit(est, { amount_usd: 41 });
 		check('C10 real dollars replace the estimate', is(r, 41, false), show(r));
 		r = await edit(est, { local_amount: 750, date: '2026-12-21 00:00:00.000Z' });
@@ -660,7 +664,7 @@ async function main() {
 		r = await edit(est, { amount_usd: 0 });
 		check('C12 blanked dollars are estimated again', is(r, 45, true), show(r));
 		r = await edit(real, { amount_usd: 41, dollars_estimated: true });
-		check('C13 dollars_estimated: true asks for an estimate', is(r, 45, true), show(r));
+		check('C13 dollars_estimated: true asks for an estimate', is(r, 37.5, true), show(r));
 		r = await edit(real, { local_amount: 0, local_currency: '' });
 		check(
 			'C14 dropping the local amount of an estimate needs dollars',

@@ -2,7 +2,7 @@ import { test, expect, type Browser, type Page } from '@playwright/test';
 import { E2E_BASE } from './e2e-env';
 
 // #603 — an expense in the currency paid, with estimated dollars. The rate
-// service is scripts/rates-stub.mjs (MXN 0.05, XOF down), so 750 MXN = $37.50.
+// service is scripts/rates-stub.mjs (MXN 0.05, XAF without one), so 750 MXN = $37.50.
 // Dollar rules and shares are proven in Vitest and backend/test-money.mjs; this
 // covers what a person sees and types.
 
@@ -127,6 +127,24 @@ test.describe('Expense currency (#603)', () => {
 			await ctx.close();
 		});
 
+		test('tapping another currency and back loses neither amount', async ({ browser }) => {
+			const { ctx, page } = await openExpenses(browser, SLUG);
+			await row(page, 'Tacos').click();
+			await expect(dollars(page)).toHaveValue('41');
+			await chip(page, 'USD').click();
+			await expect(amount(page)).toHaveValue('41');
+			await chip(page, 'MXN').click();
+			await expect(amount(page)).toHaveValue('750');
+			await expect(dollars(page)).toHaveValue('41');
+			// A number retyped in between is the one that counts.
+			await chip(page, 'USD').click();
+			await amount(page).fill('60');
+			await chip(page, 'MXN').click();
+			await expect(amount(page)).toHaveValue('60');
+			await expect(dollars(page)).toHaveValue('');
+			await ctx.close();
+		});
+
 		test('the next expense opens on pesos; someone else’s opens on dollars', async ({
 			browser
 		}) => {
@@ -225,11 +243,11 @@ test.describe('Expense currency (#603)', () => {
 	test('an expense with no estimate yet is not "all squared up"', async ({ browser }) => {
 		const slug = 'e2e-expense-currency-none';
 		const { addExpense } = await seedTrip(slug);
-		await addExpense({ description: 'Ferry', local_amount: 9000, local_currency: 'XOF' });
+		await addExpense({ description: 'Ferry', local_amount: 9000, local_currency: 'XAF' });
 
 		const { ctx, page } = await openExpenses(browser, slug);
 		await expect(row(page, 'Ferry')).toContainText('No estimate yet');
-		await expect(row(page, 'Ferry')).toContainText('9,000 XOF');
+		await expect(row(page, 'Ferry')).toContainText('9,000 XAF');
 		await expect(page.getByText("1 expense has no estimate yet and isn't counted.")).toBeVisible();
 		await expect(page.getByText('All squared up!')).toHaveCount(0);
 		await ctx.close();

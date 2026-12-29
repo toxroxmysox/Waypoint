@@ -624,6 +624,47 @@ test.describe('an expense in the currency paid', () => {
 		expect(await read()).toMatchObject({ amount_usd: 37.5, dollars_estimated: true });
 	});
 
+	for (const [name, from, to] of [
+		['uneven to equal', 'uneven', 'equal'],
+		['equal to uneven', 'equal', 'uneven']
+	] as const)
+		test(`undoing a new split puts the old one back: ${name}`, async () => {
+			const { owner: a, traveler: b } = seed.members;
+			const splits = {
+				equal: { split_mode: 'equal', split_data: { members: [a, b] } },
+				uneven: { split_mode: 'by_amount', split_local: { amounts: { [a]: 500, [b]: 250 } } }
+			};
+			const owner = await pbAs(MCP_EMAILS.owner);
+			const made = await owner('POST', '/api/collections/expenses/records', {
+				trip: seed.tripIds.current,
+				description: `Boat ${name}`,
+				local_amount: 750,
+				local_currency: 'MXN',
+				date: seed.dates.today,
+				paid_by: a,
+				category: 'activity',
+				...splits[from]
+			});
+			expect(made.status, JSON.stringify(made.json)).toBe(200);
+			const read = async () => {
+				const { json } = await owner('GET', `/api/collections/expenses/records/${made.json.id}`);
+				const { split_mode, split_data, split_local, amount_usd } = json;
+				return { split_mode, split_data, split_local, amount_usd };
+			};
+			const before = await read();
+			const p = await propose('owner', seed.trips.current, `split the boat ${name}`, [
+				{ action: 'update', collection: 'expenses', id: made.json.id, data: splits[to] }
+			]);
+			expect(p.isError, p.text).toBeFalsy();
+			expect((await commit('owner', p.structured.proposal.id)).isError).toBeFalsy();
+			expect((await read()).split_mode).toBe(splits[to].split_mode);
+
+			const r = await callTool(tokens.owner, 'revert_change', {});
+			expect(r.isError, r.text).toBeFalsy();
+			expect(await read()).toEqual(before);
+			await owner('DELETE', `/api/collections/expenses/records/${made.json.id}`);
+		});
+
 	test('undoing the add removes it, though its dollars were filled in on save', async () => {
 		const [row] = (await myAiChanges(MCP_EMAILS.owner)).filter(
 			(x) => x.quote === 'tacos were 750 pesos'

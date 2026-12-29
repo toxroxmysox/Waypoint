@@ -8,7 +8,7 @@ import type PocketBase from 'pocketbase';
 import { adminPb } from '../admin-pb';
 import { pbErrorText } from './commit';
 import { ideasLeft, movesDates } from './cascade';
-import type { Cascade, CommittedChange } from './types';
+import { SPLIT_FIELDS, type Cascade, type CommittedChange } from './types';
 
 export const ALREADY_UNDONE = 'Already undone.';
 const CASCADE_NOTE =
@@ -21,6 +21,21 @@ const norm = (v: unknown) =>
  * in on save, so an estimate there is not someone else's edit. */
 const untouched = (current: Record<string, unknown>, f: string, v: unknown) =>
 	norm(current[f]) === norm(v) || (f === 'amount_usd' && !v && !!current.dollars_estimated);
+
+/** #603 — an expense's split, with the amount it divides. */
+const DIVIDED = [...SPLIT_FIELDS, 'local_amount', 'local_currency'];
+
+/** Someone has changed the split since the AI did. */
+function splitChangedSince(change: CommittedChange, current: Record<string, unknown>): boolean {
+	const { before, after } = change;
+	const same = (f: string) => norm(current[f]) === norm(before?.[f]);
+	return (
+		DIVIDED.some((f) => f in after && !untouched(current, f, after[f])) ||
+		(!('split_mode' in after) && !same('split_mode')) ||
+		// With a local amount PocketBase rewrites the dollar shares, so a difference says nothing.
+		(!('split_data' in after) && !current.local_currency && !same('split_data'))
+	);
+}
 
 /** What undoing one change means, given the record as it is now. Pure. */
 export function inverseOf(
@@ -53,7 +68,17 @@ export function inverseOf(
 	}
 	const data: Record<string, unknown> = {};
 	const skipped: string[] = [];
+	const { before } = change;
+	const splitToo =
+		change.collection === 'expenses' && SPLIT_FIELDS.some((f) => before && f in before);
+	if (splitToo && splitChangedSince(change, current))
+		skipped.push(`${change.title}: the split changed since`);
+	else if (splitToo) for (const f of DIVIDED) if (f in before!) data[f] = before![f] ?? null;
 	for (const [f, v] of Object.entries(change.after)) {
+		if (splitToo && DIVIDED.includes(f)) continue;
+		// Meaningless alone: it would replace dollars someone typed since with an estimate.
+		if (f === 'dollars_estimated' && !untouched(current, 'amount_usd', change.after.amount_usd))
+			continue;
 		if (untouched(current, f, v)) data[f] = change.before?.[f] ?? '';
 		else skipped.push(`${change.title}: ${f.replace(/_/g, ' ')} changed since`);
 	}

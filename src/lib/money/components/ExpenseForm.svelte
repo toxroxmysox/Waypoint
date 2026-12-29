@@ -168,10 +168,21 @@
 
 	let splitFields = $derived(buildSplitFields(splitMode, splitMembers, splitAmounts, isLocal));
 
+	// The local amount and dollars as they were before USD was tapped.
+	let beforeUsd: { amount: string; dollars: string } | null = null;
+
 	function chooseCurrency(code: string) {
-		// The number typed stays. Back to dollars, the dollars already given win.
-		if (code === 'USD' && dollars) amount = dollars;
-		if (code === 'USD') dollars = '';
+		// The number typed stays. Back to dollars, the dollars already given win; and
+		// if that was a stray tap, returning brings both back rather than turning
+		// $41 into 41 pesos.
+		if (code === 'USD' && dollars) {
+			beforeUsd = { amount, dollars };
+			amount = dollars;
+			dollars = '';
+		} else if (code !== 'USD' && beforeUsd) {
+			if (String(amount) === String(beforeUsd.dollars)) ({ amount, dollars } = beforeUsd);
+			beforeUsd = null;
+		}
 		currency = code;
 		showAllCurrencies = false;
 	}
