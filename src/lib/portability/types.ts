@@ -86,11 +86,16 @@ export interface TripExport {
 	expenses: Array<{
 		paid_by_ref: string;
 		amount_usd: number;
+		// #603 — absent in files exported before it.
+		local_amount?: number;
+		local_currency?: string;
+		dollars_estimated?: boolean;
 		description: string;
 		date: string;
 		category: string;
 		split_mode: string;
 		split_data: unknown;
+		split_local?: unknown;
 	}>;
 	settlements: Array<{
 		from_member_ref: string;

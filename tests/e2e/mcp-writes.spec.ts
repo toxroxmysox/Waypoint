@@ -552,3 +552,126 @@ test.describe('final review fixes', () => {
 		expect((await owner('GET', `/api/collections/items/records/${item.id}`)).status).toBe(200);
 	});
 });
+
+// #603 — rates come from scripts/rates-stub.mjs: MXN 0.05.
+test.describe('an expense in the currency paid', () => {
+	let expenseId = '';
+
+	test('added from pesos: the preview says so, and every read shows the estimate', async () => {
+		const trip = seed.trips.current;
+		const p = await propose('owner', trip, 'tacos were 750 pesos', [
+			{
+				action: 'create',
+				collection: 'expenses',
+				data: {
+					description: 'Tacos al pastor',
+					local_amount: 750,
+					local_currency: 'MXN',
+					date: seed.dates.today,
+					paid_by: seed.members.owner,
+					category: 'food',
+					split_mode: 'by_amount',
+					split_local: { amounts: { [seed.members.owner]: 500, [seed.members.traveler]: 250 } },
+					linked_item: seed.items.untimedMeal
+				}
+			}
+		]);
+		expect(p.isError, p.text).toBeFalsy();
+		expect(p.text).toContain('750 MXN');
+		expect(p.text).toContain('Dollars: estimated when saved');
+		const c = await commit('owner', p.structured.proposal.id);
+		expect(c.isError, c.text).toBeFalsy();
+
+		const owner = await pbAs(MCP_EMAILS.owner);
+		const [saved] = (
+			await owner(
+				'GET',
+				`/api/collections/expenses/records?filter=${encodeURIComponent(`description = "Tacos al pastor" && trip = "${seed.tripIds.current}"`)}`
+			)
+		).json.items;
+		expenseId = saved.id;
+		expect(saved).toMatchObject({ amount_usd: 37.5, dollars_estimated: true });
+		expect(saved.split_data.amounts).toEqual({
+			[seed.members.owner]: 25,
+			[seed.members.traveler]: 12.5
+		});
+
+		const shown = '~$37.50 (750 MXN)';
+		for (const [tool, args] of [
+			['get_item', { item: seed.items.untimedMeal }],
+			['search', { trip, query: 'pastor' }],
+			['what_changed', { trip, since: seed.startedAt }]
+		] as const)
+			expect((await callTool(tokens.owner, tool, args)).text, tool).toContain(shown);
+		expect((await callTool(tokens.owner, 'get_money', { trip })).text).toContain(
+			'Some expenses are estimates, so this may shift.'
+		);
+	});
+
+	test('undoing real dollars makes it an estimate again (Review Focus 2)', async () => {
+		const owner = await pbAs(MCP_EMAILS.owner);
+		const read = async () =>
+			(await owner('GET', `/api/collections/expenses/records/${expenseId}`)).json;
+		const p = await propose('owner', seed.trips.current, 'the tacos were $41', [
+			{ action: 'update', collection: 'expenses', id: expenseId, data: { amount_usd: 41 } }
+		]);
+		expect(p.isError, p.text).toBeFalsy();
+		expect((await commit('owner', p.structured.proposal.id)).isError).toBeFalsy();
+		expect(await read()).toMatchObject({ amount_usd: 41, dollars_estimated: false });
+
+		const r = await callTool(tokens.owner, 'revert_change', {});
+		expect(r.isError, r.text).toBeFalsy();
+		expect(await read()).toMatchObject({ amount_usd: 37.5, dollars_estimated: true });
+	});
+
+	for (const [name, from, to] of [
+		['uneven to equal', 'uneven', 'equal'],
+		['equal to uneven', 'equal', 'uneven']
+	] as const)
+		test(`undoing a new split puts the old one back: ${name}`, async () => {
+			const { owner: a, traveler: b } = seed.members;
+			const splits = {
+				equal: { split_mode: 'equal', split_data: { members: [a, b] } },
+				uneven: { split_mode: 'by_amount', split_local: { amounts: { [a]: 500, [b]: 250 } } }
+			};
+			const owner = await pbAs(MCP_EMAILS.owner);
+			const made = await owner('POST', '/api/collections/expenses/records', {
+				trip: seed.tripIds.current,
+				description: `Boat ${name}`,
+				local_amount: 750,
+				local_currency: 'MXN',
+				date: seed.dates.today,
+				paid_by: a,
+				category: 'activity',
+				...splits[from]
+			});
+			expect(made.status, JSON.stringify(made.json)).toBe(200);
+			const read = async () => {
+				const { json } = await owner('GET', `/api/collections/expenses/records/${made.json.id}`);
+				const { split_mode, split_data, split_local, amount_usd } = json;
+				return { split_mode, split_data, split_local, amount_usd };
+			};
+			const before = await read();
+			const p = await propose('owner', seed.trips.current, `split the boat ${name}`, [
+				{ action: 'update', collection: 'expenses', id: made.json.id, data: splits[to] }
+			]);
+			expect(p.isError, p.text).toBeFalsy();
+			expect((await commit('owner', p.structured.proposal.id)).isError).toBeFalsy();
+			expect((await read()).split_mode).toBe(splits[to].split_mode);
+
+			const r = await callTool(tokens.owner, 'revert_change', {});
+			expect(r.isError, r.text).toBeFalsy();
+			expect(await read()).toEqual(before);
+			await owner('DELETE', `/api/collections/expenses/records/${made.json.id}`);
+		});
+
+	test('undoing the add removes it, though its dollars were filled in on save', async () => {
+		const [row] = (await myAiChanges(MCP_EMAILS.owner)).filter(
+			(x) => x.quote === 'tacos were 750 pesos'
+		);
+		const r = await callTool(tokens.owner, 'revert_change', { change_id: row.id });
+		expect(r.isError, r.text).toBeFalsy();
+		const owner = await pbAs(MCP_EMAILS.owner);
+		expect((await owner('GET', `/api/collections/expenses/records/${expenseId}`)).status).toBe(404);
+	});
+});

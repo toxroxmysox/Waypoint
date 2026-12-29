@@ -36,6 +36,13 @@ describe('validateTripImport', () => {
 		expect(result.data).toBeTruthy();
 	});
 
+	it('accepts expenses with and without the local-currency fields (#603)', () => {
+		const old = { paid_by_ref: 'm1', amount_usd: 20, description: 'Taxi', date: '2026-06-02' };
+		const local = { ...old, local_amount: 750, local_currency: 'MXN', dollars_estimated: true };
+		const file = { ...validExport, expenses: [old, { ...local, split_local: null }] };
+		expect(validateTripImport(file).valid).toBe(true);
+	});
+
 	it('rejects non-object input', () => {
 		expect(validateTripImport(null).valid).toBe(false);
 		expect(validateTripImport('string').valid).toBe(false);

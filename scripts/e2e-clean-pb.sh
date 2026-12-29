@@ -28,6 +28,11 @@ echo "clean PB data prepared at $DIR"
 [ "${1:-}" = "--no-serve" ] && exit 0
 
 set -a; source "$ROOT/.env.local"; set +a
+# #603: a stand-in for the exchange-rate service, on 8297 + slot like the other
+# ports. It watches this process, which `exec` below turns into PocketBase.
+RATES_PORT="$((8297 + ${E2E_SLOT:-0}))"
+export WAYPOINT_RATES_URL="http://127.0.0.1:${RATES_PORT}/rates"
+node "$ROOT/scripts/rates-stub.mjs" "$RATES_PORT" "$$" &
 # --hooksWatch=false: without it, PB's file watcher can fire a (delayed, on
 # macOS) "hooks changed" event mid-run and auto-restart, dropping every in-flight
 # connection → intermittent `fetch failed` / `ClientResponseError 0` in the app →

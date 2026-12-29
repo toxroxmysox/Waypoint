@@ -3,6 +3,10 @@
 // actually write, normalised and checked, with the before-values a commit
 // re-checks for staleness and a revert restores.
 
+/** #603 — how an expense is split. Restored together or not at all: each means
+ * nothing without the others. */
+export const SPLIT_FIELDS = ['split_mode', 'split_data', 'split_local'];
+
 export type WriteOp =
 	| { action: 'create'; collection: string; ref?: string; data: Record<string, unknown> }
 	| { action: 'update'; collection: string; id: string; data: Record<string, unknown> };

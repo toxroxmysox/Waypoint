@@ -93,7 +93,7 @@ const usd = (n: number) => `$${n.toFixed(2)}`;
 /**
  * The rows of the Details card, in order: estimate, payment, booking link,
  * cancellation, phase. A row with nothing to say is absent. The payment row is
- * its own row and never reads the estimate (ADR-0014): `Paid $X` once any
+ * its own row and never reads the item's cost estimate (ADR-0014): `Paid $X` once any
  * expense is linked, else `Log payment` for roles that may log one.
  */
 export function detailsRows(p: {
@@ -104,7 +104,7 @@ export function detailsRows(p: {
 		free_cancellation?: boolean;
 	};
 	phaseName?: string;
-	paid: { isPaid: boolean; total: number; count: number };
+	paid: { isPaid: boolean; total: number; count: number; estimated?: boolean };
 	canLogPayment: boolean;
 	payHref: string;
 	expensesHref: string;
@@ -116,7 +116,8 @@ export function detailsRows(p: {
 		rows.push({
 			key: 'payment',
 			label: 'Payment',
-			value: `Paid ${usd(p.paid.total)}`,
+			// #603: "~" on an estimate; no amount while there is none.
+			value: p.paid.total > 0 ? `Paid ${p.paid.estimated ? '~' : ''}${usd(p.paid.total)}` : 'Paid',
 			href: p.expensesHref,
 			hint: `${p.paid.count} ${p.paid.count === 1 ? 'expense' : 'expenses'}`
 		});

@@ -451,6 +451,37 @@ describe('buildTripExport coverage extension (#174)', () => {
 		{ id: 'gv2', goal: 'gOTHER', member: 'm1', value: 'like' } as GoalVote
 	];
 
+	it('keeps what an expense was paid in, and whether its dollars are an estimate (#603)', () => {
+		const pesos = {
+			...expenses[0],
+			amount_usd: 37.5,
+			local_amount: 750,
+			local_currency: 'MXN',
+			dollars_estimated: true,
+			split_mode: 'by_amount',
+			split_data: { amounts: { m1: 25, m2: 12.5 } },
+			split_local: { amounts: { m1: 500, m2: 250 } }
+		} as Expense;
+		const out = buildTripExport(makeTrip(), [], [], [], null, [], [], members, [
+			pesos,
+			expenses[0]
+		]).expenses;
+		expect(out[0]).toMatchObject({
+			amount_usd: 37.5,
+			local_amount: 750,
+			local_currency: 'MXN',
+			dollars_estimated: true,
+			split_local: { amounts: { m1: 500, m2: 250 } }
+		});
+		expect(out[1]).toMatchObject({
+			amount_usd: 120,
+			local_amount: 0,
+			local_currency: '',
+			dollars_estimated: false,
+			split_local: null
+		});
+	});
+
 	it('includes members/expenses/settlements/goals snapshots with member refs', () => {
 		const result = buildTripExport(
 			makeTrip(),

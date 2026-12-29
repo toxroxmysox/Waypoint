@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildSplitData } from './build-split-data';
+import { buildSplitData, buildSplitFields } from './build-split-data';
 
 describe('buildSplitData', () => {
 	it('returns equal split JSON with member IDs', () => {
@@ -29,5 +29,26 @@ describe('buildSplitData', () => {
 	it('handles empty member set in equal mode', () => {
 		const result = buildSplitData('equal', new Set(), {});
 		expect(JSON.parse(result)).toEqual({ members: [] });
+	});
+});
+
+describe('buildSplitFields (#603)', () => {
+	const members = new Set(['a', 'b']);
+	const amounts = { a: '500', b: '250' };
+	it('sends uneven shares of a local amount as typed, for the server to turn into dollars', () => {
+		expect(buildSplitFields('by_amount', members, amounts, true)).toEqual({
+			split_data: '',
+			split_local: '{"amounts":{"a":500,"b":250}}'
+		});
+	});
+	it('sends everything else as before', () => {
+		expect(buildSplitFields('by_amount', members, amounts, false)).toEqual({
+			split_data: '{"amounts":{"a":500,"b":250}}',
+			split_local: ''
+		});
+		expect(buildSplitFields('equal', members, amounts, true)).toEqual({
+			split_data: '{"members":["a","b"]}',
+			split_local: ''
+		});
 	});
 });

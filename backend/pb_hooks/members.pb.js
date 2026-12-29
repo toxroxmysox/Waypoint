@@ -931,24 +931,34 @@ routerAdd('POST', '/api/members/remove', (e) => {
 		} catch (_) {
 			return;
 		}
-		for (const exp of expenses) {
-			let split = exp.get('split_data');
-			if (Array.isArray(split) && split.length > 0 && typeof split[0] === 'number') {
-				try {
-					split = JSON.parse(toString(split));
-				} catch (_) {
-					split = null;
-				}
-			} else if (typeof split === 'string') {
-				try {
-					split = JSON.parse(split);
-				} catch (_) {
-					split = null;
-				}
+		const readJson = (exp, field) => {
+			const raw = exp.get(field);
+			try {
+				if (Array.isArray(raw) && raw.length > 0 && typeof raw[0] === 'number')
+					return JSON.parse(toString(raw));
+				if (typeof raw === 'string') return JSON.parse(raw);
+			} catch (_) {
+				return null;
 			}
+			return raw;
+		};
+		// {amounts} with the departed's share moved, or null when they have none.
+		const moveShare = (amounts) => {
+			if (!amounts || typeof amounts !== 'object') return null;
+			if (!Object.prototype.hasOwnProperty.call(amounts, fromId)) return null;
+			const next = {};
+			for (const k in amounts) {
+				if (k === fromId) continue; // drop departed key; folded into target below
+				if (Object.prototype.hasOwnProperty.call(amounts, k)) next[k] = amounts[k];
+			}
+			const existing = Object.prototype.hasOwnProperty.call(next, toId) ? next[toId] : 0;
+			next[toId] = existing + amounts[fromId]; // SUM if the target already owed a share
+			return { amounts: next };
+		};
+		for (const exp of expenses) {
+			const split = readJson(exp, 'split_data');
 			if (!split || typeof split !== 'object') continue;
 
-			let changed = false;
 			let nextSplit = null;
 			const mem = split.members;
 			if (Array.isArray(mem)) {
@@ -963,33 +973,22 @@ routerAdd('POST', '/api/members/remove', (e) => {
 					}
 				}
 				nextSplit = { members: next };
-				changed = true;
 			} else {
-				const amounts = split.amounts;
-				if (amounts && typeof amounts === 'object') {
-					if (!Object.prototype.hasOwnProperty.call(amounts, fromId)) continue; // not a participant
-					const next = {};
-					for (const k in amounts) {
-						if (k === fromId) continue; // drop departed key; folded into target below
-						if (Object.prototype.hasOwnProperty.call(amounts, k)) next[k] = amounts[k];
-					}
-					const moved = amounts[fromId];
-					const existing = Object.prototype.hasOwnProperty.call(next, toId) ? next[toId] : 0;
-					next[toId] = existing + moved; // SUM if the target already owed a share
-					nextSplit = { amounts: next };
-					changed = true;
-				}
+				nextSplit = moveShare(split.amounts);
 			}
+			if (!nextSplit) continue;
 
-			if (changed && nextSplit) {
-				exp.set('split_data', nextSplit);
-				try {
-					e.app.save(exp);
-				} catch (err) {
-					console.log(
-						'members.remove: split_data transfer failed for expense ' + exp.id + ': ' + err
-					);
-				}
+			exp.set('split_data', nextSplit);
+			// #603 — the share as typed moves too, or the next edit brings them back.
+			const typed = readJson(exp, 'split_local');
+			const nextTyped = typed ? moveShare(typed.amounts) : null;
+			if (nextTyped) exp.set('split_local', nextTyped);
+			try {
+				e.app.save(exp);
+			} catch (err) {
+				console.log(
+					'members.remove: split_data transfer failed for expense ' + exp.id + ': ' + err
+				);
 			}
 		}
 	};

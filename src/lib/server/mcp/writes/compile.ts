@@ -17,7 +17,7 @@ import {
 } from '$lib/itinerary/phase-tiling';
 import { shiftStoredDays } from '$lib/shell/trip-time';
 import { blockedReason, WRITABLE, type WritableSpec } from './registry';
-import type { PlannedChange, WriteOp } from './types';
+import { SPLIT_FIELDS, type PlannedChange, type WriteOp } from './types';
 
 export const MAX_OPS = 50;
 
@@ -337,6 +337,29 @@ export async function compileOps(
 			id = String(record!.id ?? op.id);
 		}
 
+		// #603: real dollars over an estimate. Remember it was one, so an undo asks
+		// for an estimate again instead of freezing the old number as real.
+		if (op.collection === 'expenses' && record?.dollars_estimated && Number(data.amount_usd) > 0)
+			data.dollars_estimated = false;
+
+		// #603: PocketBase works out the dollar shares of a local amount from
+		// split_local, so split_data would be dropped without a word.
+		const remembered = Object.keys(data);
+		if (op.collection === 'expenses') {
+			const next = { ...record, ...data };
+			const dollarShares = (data.split_data as { amounts?: unknown } | undefined)?.amounts;
+			if (next.local_currency && next.split_mode === 'by_amount' && dollarShares)
+				throw new Error(
+					`Give this expense's shares in ${next.local_currency}, in split_local instead of split_data.`
+				);
+			// PocketBase clears or rewrites the other split fields; undo needs them all.
+			if (
+				SPLIT_FIELDS.some((f) => f in data) ||
+				('local_currency' in data && record?.split_mode === 'by_amount')
+			)
+				remembered.push(...SPLIT_FIELDS.filter((f) => !(f in data)));
+		}
+
 		await checkLinks(data);
 		if (op.action === 'create') created.add(id);
 
@@ -344,9 +367,7 @@ export async function compileOps(
 			action: op.action,
 			collection: op.collection,
 			id,
-			before: record
-				? Object.fromEntries(Object.keys(data).map((k) => [k, record![k] ?? null]))
-				: null,
+			before: record ? Object.fromEntries(remembered.map((k) => [k, record![k] ?? null])) : null,
 			after: data,
 			title: titleOf(record, data, spec)
 		});

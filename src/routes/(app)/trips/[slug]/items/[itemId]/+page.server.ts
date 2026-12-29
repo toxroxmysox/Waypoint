@@ -90,7 +90,7 @@ export const load: PageServerLoad = async ({ params, locals, parent }) => {
 				.collection('expenses')
 				.getFullList<Expense>({
 					filter: `linked_item = "${item.id}"`,
-					fields: 'id,amount_usd,linked_item'
+					fields: 'id,amount_usd,dollars_estimated,linked_item'
 				})
 				.catch(() => [] as Expense[]),
 			// #129 — Goals peek (back-link). The link lives goal-side on

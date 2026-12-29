@@ -1,4 +1,5 @@
 import { myShareByCategory, budgetBasis } from '$lib/money/money-summary';
+import { localCurrencies } from '$lib/money/currencies';
 import { fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import type {
@@ -18,7 +19,7 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 	// the filter banner (and null it out if the id isn't a real item this trip).
 	const filterItemId = url.searchParams.get('item') ?? '';
 
-	const [expenses, settlements, members, items, moneyUnits] = await Promise.all([
+	const [expenses, settlements, members, items, moneyUnits, phases] = await Promise.all([
 		locals.pb.collection('expenses').getFullList<Expense>({
 			filter: `trip = "${trip.id}"`,
 			sort: '-date,-id',
@@ -42,7 +43,13 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 		locals.pb
 			.collection('money_units')
 			.getFullList<MoneyUnitRecord>({ filter: `trip = "${trip.id}"`, sort: 'created' })
-			.catch(() => [] as MoneyUnitRecord[])
+			.catch(() => [] as MoneyUnitRecord[]),
+		// #603 — the phases' countries give the form its currency chips.
+		locals.pb.collection('phases').getFullList<{ country_code: string }>({
+			filter: `trip = "${trip.id}"`,
+			sort: 'start_date',
+			fields: 'country_code'
+		})
 	]);
 
 	let budget: TripBudget | null = null;
@@ -81,6 +88,7 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 		spentByCategory,
 		budgetSpent,
 		moneyUnits,
+		localCurrencies: localCurrencies(phases),
 		filterItemId: filterItem ? filterItemId : '',
 		filterItemTitle: filterItem?.title ?? ''
 	};
@@ -90,26 +98,21 @@ export const actions: Actions = {
 	addExpense: async ({ request, locals, params }) => {
 		const fd = await request.formData();
 
-		const amount = parseFloat(fd.get('amount_usd')?.toString() || '0');
+		const amounts = readAmounts(fd);
 		const description = fd.get('description')?.toString().trim() || '';
 		const date = fd.get('date')?.toString() || '';
 		const category = fd.get('category')?.toString() || 'other';
 		const paidBy = fd.get('paid_by')?.toString() || '';
 		const splitMode = fd.get('split_mode')?.toString() || 'equal';
-		const splitDataRaw = fd.get('split_data')?.toString() || '';
 		const linkedItem = fd.get('linked_item')?.toString() || '';
 
-		if (!amount || amount <= 0) return fail(400, { addExpense: { error: 'Amount is required.' } });
+		if (!amounts) return fail(400, { addExpense: { error: 'Amount is required.' } });
 		if (!description) return fail(400, { addExpense: { error: 'Description is required.' } });
 		if (!date) return fail(400, { addExpense: { error: 'Date is required.' } });
 		if (!paidBy) return fail(400, { addExpense: { error: 'Paid by is required.' } });
 
-		let splitData: unknown;
-		try {
-			splitData = JSON.parse(splitDataRaw);
-		} catch {
-			return fail(400, { addExpense: { error: 'Invalid split data.' } });
-		}
+		const split = readSplit(fd);
+		if (!split) return fail(400, { addExpense: { error: 'Invalid split data.' } });
 
 		try {
 			const trip = await locals.pb
@@ -126,13 +129,13 @@ export const actions: Actions = {
 				trip: trip.id,
 				created_by: membership.id,
 				paid_by: paidBy,
-				amount_usd: amount,
+				...amounts,
 				description,
 				date,
 				category,
 				linked_item: linkedItem || null,
 				split_mode: splitMode,
-				split_data: splitData
+				...split
 			});
 
 			return { addExpense: { success: true } };
@@ -187,36 +190,30 @@ export const actions: Actions = {
 		const expenseId = fd.get('expense_id')?.toString();
 		if (!expenseId) return fail(400, { updateExpense: { error: 'Missing expense id.' } });
 
-		const amount = parseFloat(fd.get('amount_usd')?.toString() || '0');
+		const amounts = readAmounts(fd);
 		const description = fd.get('description')?.toString().trim() || '';
 		const date = fd.get('date')?.toString() || '';
 		const category = fd.get('category')?.toString() || 'other';
 		const paidBy = fd.get('paid_by')?.toString() || '';
 		const splitMode = fd.get('split_mode')?.toString() || 'equal';
-		const splitDataRaw = fd.get('split_data')?.toString() || '';
 
-		if (!amount || amount <= 0)
-			return fail(400, { updateExpense: { error: 'Amount is required.' } });
+		if (!amounts) return fail(400, { updateExpense: { error: 'Amount is required.' } });
 		if (!description) return fail(400, { updateExpense: { error: 'Description is required.' } });
 		if (!date) return fail(400, { updateExpense: { error: 'Date is required.' } });
 		if (!paidBy) return fail(400, { updateExpense: { error: 'Paid by is required.' } });
 
-		let splitData: unknown;
-		try {
-			splitData = JSON.parse(splitDataRaw);
-		} catch {
-			return fail(400, { updateExpense: { error: 'Invalid split data.' } });
-		}
+		const split = readSplit(fd);
+		if (!split) return fail(400, { updateExpense: { error: 'Invalid split data.' } });
 
 		try {
 			await locals.pb.collection('expenses').update(expenseId, {
 				paid_by: paidBy,
-				amount_usd: amount,
+				...amounts,
 				description,
 				date,
 				category,
 				split_mode: splitMode,
-				split_data: splitData
+				...split
 			});
 
 			return { updateExpense: { success: true } };
@@ -243,6 +240,41 @@ export const actions: Actions = {
 	// Money Units route now (#332, #571) — /trips/[slug]/money-units. The Expenses page still LOADS
 	// `moneyUnits` for the settle-up collapse, but no longer manages them.
 };
+
+/**
+ * #603 — the amount as entered, or null when there is none. In a local currency
+ * blank dollars go as 0, which the hooks answer with an estimate, and dollars the
+ * form left out stay as they are. A post without
+ * `local_currency` comes from a page cached before #603: it leaves those fields alone.
+ */
+function readAmounts(fd: FormData) {
+	const num = (name: string) => parseFloat(fd.get(name)?.toString() || '0') || 0;
+	const currency = fd.get('local_currency')?.toString();
+	const amount_usd = num('amount_usd');
+	if (currency) {
+		const local_amount = num('local_amount');
+		if (local_amount <= 0) return null;
+		const local = { local_amount, local_currency: currency };
+		return fd.has('amount_usd') ? { ...local, amount_usd } : local;
+	}
+	if (amount_usd <= 0) return null;
+	return currency === undefined
+		? { amount_usd }
+		: { amount_usd, local_amount: 0, local_currency: '' };
+}
+
+/** `split_local` alone for uneven shares of a local amount (the hooks derive the
+ * dollar shares), else `split_data`. Null when it isn't JSON. */
+function readSplit(fd: FormData): { split_local: unknown } | { split_data: unknown } | null {
+	const local = fd.get('split_local')?.toString();
+	try {
+		return local
+			? { split_local: JSON.parse(local) }
+			: { split_data: JSON.parse(fd.get('split_data')?.toString() || '') };
+	} catch {
+		return null;
+	}
+}
 
 function extractErrorMessage(err: unknown): string {
 	if (!err || typeof err !== 'object') return '';

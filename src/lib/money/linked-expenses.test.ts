@@ -55,12 +55,22 @@ describe('expensesForItem', () => {
 describe('paidSummaryForItem', () => {
 	it('is NOT paid when no expense links the item (0 linked → "Log payment")', () => {
 		const list = [expense('e1', null, 50), expense('e2', 'other', 30)];
-		expect(paidSummaryForItem(list, 'itemA')).toEqual({ count: 0, total: 0, isPaid: false });
+		expect(paidSummaryForItem(list, 'itemA')).toEqual({
+			count: 0,
+			total: 0,
+			isPaid: false,
+			estimated: false
+		});
 	});
 
 	it('is paid with one linked expense, total = that amount', () => {
 		const list = [expense('e1', 'itemA', 2400), expense('e2', null, 10)];
-		expect(paidSummaryForItem(list, 'itemA')).toEqual({ count: 1, total: 2400, isPaid: true });
+		expect(paidSummaryForItem(list, 'itemA')).toEqual({
+			count: 1,
+			total: 2400,
+			isPaid: true,
+			estimated: false
+		});
 	});
 
 	it('sums a deposit + balance across multiple linked expenses (ADR-0014 multi-payment)', () => {
@@ -69,14 +79,33 @@ describe('paidSummaryForItem', () => {
 			expense('e2', 'itemA', 1900), // balance
 			expense('e3', 'itemB', 999)
 		];
-		expect(paidSummaryForItem(list, 'itemA')).toEqual({ count: 2, total: 2400, isPaid: true });
+		expect(paidSummaryForItem(list, 'itemA')).toEqual({
+			count: 2,
+			total: 2400,
+			isPaid: true,
+			estimated: false
+		});
 	});
 
 	it('returns the unpaid zero-summary for an empty id', () => {
 		expect(paidSummaryForItem([expense('e1', 'itemA', 5)], '')).toEqual({
 			count: 0,
 			total: 0,
-			isPaid: false
+			isPaid: false,
+			estimated: false
+		});
+	});
+
+	it('is estimated as soon as one linked expense is (#603)', () => {
+		const list = [
+			expense('e1', 'itemA', 500),
+			{ ...expense('e2', 'itemA', 37.5), dollars_estimated: true }
+		];
+		expect(paidSummaryForItem(list, 'itemA')).toEqual({
+			count: 2,
+			total: 537.5,
+			isPaid: true,
+			estimated: true
 		});
 	});
 });

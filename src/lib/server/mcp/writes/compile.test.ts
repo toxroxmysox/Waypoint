@@ -63,6 +63,30 @@ const RECORDS: Record<string, Record<string, Record<string, unknown>>> = {
 		},
 		lisbon: { id: 'lisbon', trip: 'lisbon', day: 'x', title: 'Elsewhere' }
 	},
+	expenses: {
+		tacos: {
+			id: 'tacos',
+			trip: 'porto',
+			description: 'Tacos',
+			amount_usd: 37.5,
+			local_amount: 750,
+			local_currency: 'MXN',
+			dollars_estimated: true
+		},
+		taxi: { id: 'taxi', trip: 'porto', description: 'Taxi', amount_usd: 20 },
+		boat: {
+			id: 'boat',
+			trip: 'porto',
+			description: 'Boat',
+			amount_usd: 37.5,
+			local_amount: 750,
+			local_currency: 'MXN',
+			dollars_estimated: true,
+			split_mode: 'by_amount',
+			split_data: { amounts: { mOwner: 37.5 } },
+			split_local: { amounts: { mOwner: 750 } }
+		}
+	},
 	checklists: { packing: { id: 'packing', trip: 'porto', title: 'Packing' } },
 	phases: {
 		pPorto: { id: 'pPorto', trip: 'porto' },
@@ -494,6 +518,86 @@ describe('compileOps — rating (#576)', () => {
 	it('does not refuse an archived trip', async () => {
 		await expect(
 			compile(upd('safari', { rating: 'recommend' }), 'owner', { archived: true })
+		).resolves.toHaveLength(1);
+	});
+});
+
+describe('compileOps — real dollars over an estimate (#603)', () => {
+	const setDollars = (id: string, amount_usd: unknown) =>
+		compile([{ action: 'update', collection: 'expenses', id, data: { amount_usd } }]);
+	it('records that the old dollars were an estimate, so undo asks for one again', async () => {
+		const [ch] = await setDollars('tacos', 41);
+		expect(ch.before).toEqual({ amount_usd: 37.5, dollars_estimated: true });
+		expect(ch.after).toEqual({ amount_usd: 41, dollars_estimated: false });
+	});
+	it('adds nothing for real dollars, or when the dollars are blanked', async () => {
+		expect((await setDollars('taxi', 25))[0].after).toEqual({ amount_usd: 25 });
+		expect((await setDollars('tacos', 0))[0].after).toEqual({ amount_usd: 0 });
+	});
+	it('the AI cannot set the flag itself', async () => {
+		await expect(
+			compile([
+				{
+					action: 'update',
+					collection: 'expenses',
+					id: 'tacos',
+					data: { dollars_estimated: true }
+				}
+			])
+		).rejects.toThrow(/isn't something I can set/);
+	});
+	it('a new split records the whole old one, so undo can put it back', async () => {
+		const [ch] = await compile([
+			{
+				action: 'update',
+				collection: 'expenses',
+				id: 'boat',
+				data: { split_mode: 'equal', split_data: { members: ['mOwner'] } }
+			}
+		]);
+		expect(ch.before).toEqual({
+			split_mode: 'by_amount',
+			split_data: { amounts: { mOwner: 37.5 } },
+			split_local: { amounts: { mOwner: 750 } }
+		});
+		expect(ch.after).toEqual({ split_mode: 'equal', split_data: { members: ['mOwner'] } });
+	});
+	it('so does turning an uneven peso expense into plain dollars', async () => {
+		const data = { local_amount: 0, local_currency: '', amount_usd: 41 };
+		const [ch] = await compile([{ action: 'update', collection: 'expenses', id: 'boat', data }]);
+		expect(ch.before).toMatchObject({ split_local: { amounts: { mOwner: 750 } } });
+	});
+	it('refuses dollar shares on an uneven peso expense: they would be ignored', async () => {
+		const split_data = { amounts: { mOwner: 20 } };
+		const refused = /split_local/;
+		await expect(
+			compile([{ action: 'update', collection: 'expenses', id: 'boat', data: { split_data } }])
+		).rejects.toThrow(refused);
+		await expect(
+			compile([
+				{
+					action: 'create',
+					collection: 'expenses',
+					data: {
+						description: 'Ferry',
+						local_amount: 400,
+						local_currency: 'MXN',
+						split_mode: 'by_amount',
+						split_data
+					}
+				}
+			])
+		).rejects.toThrow(refused);
+	});
+	it('takes dollar shares once the expense is in dollars', async () => {
+		const data = {
+			local_amount: 0,
+			local_currency: '',
+			amount_usd: 41,
+			split_data: { amounts: { mOwner: 41 } }
+		};
+		await expect(
+			compile([{ action: 'update', collection: 'expenses', id: 'boat', data }])
 		).resolves.toHaveLength(1);
 	});
 });

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type PocketBase from 'pocketbase';
 import type { Day, Expense, Item, TripGoal } from '$lib/types';
+import { expenseAmountText } from '$lib/money/expense-amount';
 import { formatDayDate } from '$lib/shell/format';
 import { toDateOnly } from '$lib/itinerary/multi-day';
 import { myTrips, resolveTrip, type McpContext, type TripRef } from '../context';
@@ -263,7 +264,7 @@ async function searchExpenses(
 			a.to && pb.filter('date <= {:v}', { v: `${a.to} 23:59:59.999Z` })
 		),
 		fields:
-			'id,trip,amount_usd,description,date,category,expand.paid_by.display_name,expand.paid_by.placeholder_name,expand.paid_by.expand.user.name',
+			'id,trip,amount_usd,local_amount,local_currency,dollars_estimated,description,date,category,expand.paid_by.display_name,expand.paid_by.placeholder_name,expand.paid_by.expand.user.name',
 		expand: 'paid_by.user',
 		requestKey: null
 	});
@@ -274,7 +275,7 @@ async function searchExpenses(
 			title: e.description || 'Expense',
 			tag: titleOf.get(e.trip),
 			lines: [
-				`$${e.amount_usd.toFixed(2).replace(/\.00$/, '')} · ${e.category}`,
+				`${expenseAmountText(e)} · ${e.category}`,
 				[formatDayDate(toDateOnly(e.date)), payer ? `paid by ${memberName(payer)}` : '']
 					.filter(Boolean)
 					.join(' · ')

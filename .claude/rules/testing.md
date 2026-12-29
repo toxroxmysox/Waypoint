@@ -23,7 +23,7 @@ Vitest for algorithmic logic, Playwright for critical paths. No tests for trivia
 
 - `pnpm test:e2e:clean` (preferred): disposable PB on :8097, thrown away after.
 - `pnpm test:e2e`: the shared dev PB on :8090; leaves throwaway trips behind.
-- `E2E_SLOT=N`, one per worktree: offsets every verifier's ports and data dirs (PB :8097+N, preview :4173+N, `verify:visual` :5199+N). Default 0. Specs read `BASE` from `tests/e2e/e2e-env.ts`; never hardcode a port.
+- `E2E_SLOT=N`, one per worktree: offsets every verifier's ports and data dirs (PB :8097+N, preview :4173+N, `verify:visual` :5199+N, rate stub :8297+N). Default 0. Specs read `BASE` from `tests/e2e/e2e-env.ts`; never hardcode a port.
 - `pnpm clean:dev-trips`: purges test trips from :8090 (`--dry-run` first). Needs a :8090 superuser in `PB_ADMIN_EMAIL`/`PB_ADMIN_PASSWORD`.
 
 ## E2E

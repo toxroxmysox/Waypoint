@@ -1,6 +1,7 @@
 /// <reference path="../pb_data/types.d.ts" />
 // M3b: expense validation hooks.
 // - Before create/update: validate split_data matches split_mode and sums to amount_usd.
+// - #603: before that check, expense-write.js works out the dollars.
 // - Before delete: only the creator (created_by) or trip owner/co_owner can delete.
 
 // ---------------------------------------------------------------------------
@@ -38,6 +39,8 @@ onRecordCreateRequest((e) => {
 	if (!record.get('paid_by')) {
 		record.set('paid_by', callerMember.id);
 	}
+
+	require(`${__hooks}/expense-write.js`).applyDollars(e, true);
 
 	// Validate split_data.
 	const amountUsd = Number(record.get('amount_usd'));
@@ -95,6 +98,7 @@ onRecordCreateRequest((e) => {
 // ---------------------------------------------------------------------------
 onRecordUpdateRequest((e) => {
 	const record = e.record;
+	require(`${__hooks}/expense-write.js`).applyDollars(e, false);
 	const amountUsd = Number(record.get('amount_usd'));
 	const splitMode = record.get('split_mode');
 	let splitData = record.get('split_data');
@@ -214,29 +218,36 @@ onRecordValidate((e) => {
 		throw new BadRequestError("That item isn't on this trip.");
 	}
 	if (changed('split_data') || changed('split_mode') || changed('trip')) {
-		let splitData = r.get('split_data');
-		// PB JSON fields read back as a byte array (or string) in hooks.
-		if (splitData && typeof splitData === 'object' && typeof splitData.length === 'number') {
-			try {
-				splitData = JSON.parse(toString(splitData));
-			} catch (_) {
-				splitData = null;
+		const idsOf = (record) => {
+			let splitData = record.get('split_data');
+			// PB JSON fields read back as a byte array (or string) in hooks.
+			if (splitData && typeof splitData === 'object' && typeof splitData.length === 'number') {
+				try {
+					splitData = JSON.parse(toString(splitData));
+				} catch (_) {
+					splitData = null;
+				}
+			} else if (typeof splitData === 'string') {
+				try {
+					splitData = JSON.parse(splitData);
+				} catch (_) {
+					splitData = null;
+				}
 			}
-		} else if (typeof splitData === 'string') {
-			try {
-				splitData = JSON.parse(splitData);
-			} catch (_) {
-				splitData = null;
+			const ids = [];
+			if (splitData && Array.isArray(splitData.members)) {
+				for (let i = 0; i < splitData.members.length; i++) ids.push('' + splitData.members[i]);
 			}
-		}
-		const ids = [];
-		if (splitData && Array.isArray(splitData.members)) {
-			for (let i = 0; i < splitData.members.length; i++) ids.push('' + splitData.members[i]);
-		}
-		if (splitData && splitData.amounts && typeof splitData.amounts === 'object') {
-			const keys = Object.keys(splitData.amounts);
-			for (let i = 0; i < keys.length; i++) ids.push('' + keys[i]);
-		}
+			if (splitData && splitData.amounts && typeof splitData.amounts === 'object') {
+				const keys = Object.keys(splitData.amounts);
+				for (let i = 0; i < keys.length; i++) ids.push('' + keys[i]);
+			}
+			return ids;
+		};
+		// #603 — someone already in the split may have become a viewer since. New
+		// dollars rewrite the shares, and that must not fail.
+		const already = isNew || changed('trip') ? [] : idsOf(r.original());
+		const ids = idsOf(r).filter((id) => already.indexOf(id) === -1);
 		for (let i = 0; i < ids.length; i++) {
 			if (ids[i] && !sameTrip('trip_members', ids[i])) throw new BadRequestError(M);
 			if (ids[i] && isViewer(ids[i])) throw new BadRequestError(V);
@@ -244,3 +255,10 @@ onRecordValidate((e) => {
 	}
 	e.next();
 }, 'expenses');
+
+// ---------------------------------------------------------------------------
+// #603 — fill in dollars for expenses saved while no rate was available.
+// ---------------------------------------------------------------------------
+cronAdd('expense_estimates', '*/15 * * * *', () => {
+	require(`${__hooks}/expense-write.js`).fillEstimates($app);
+});

@@ -588,6 +588,200 @@ async function main() {
 		check('X24 items.assigned_to same-trip member -> 200', r.status === 200, show(r));
 	}
 
+	// ===================== #603 EXPENSE CURRENCY =====================
+	// Rates come from scripts/rates-stub.mjs: MXN 0.05, KES 0.0077, ZZZ unknown, XOF down.
+	{
+		const RATES = new URL(process.env.WAYPOINT_RATES_URL || 'http://127.0.0.1:8297/rates').origin;
+		const setRate = (currency, rate) =>
+			fetch(`${RATES}/set?currency=${currency}&rate=${rate}`, { method: 'POST' });
+		const su = await req('POST', '/api/collections/_superusers/auth-with-password', {
+			body: { identity: 'admin@e2e.test', password: 'e2eAdminPass123' }
+		});
+		const admin = su.data?.token;
+		const { owner, traveler, viewer, co_owner } = memberIds;
+		const path = '/api/collections/expenses/records';
+		const body = (extra) => ({
+			trip: tripId,
+			paid_by: owner,
+			description: 'local',
+			date: '2026-12-20 00:00:00.000Z',
+			category: 'food',
+			split_mode: 'equal',
+			split_data: { members: [owner, traveler] },
+			...extra
+		});
+		const add = (extra, token = tokens.owner) => req('POST', path, { token, body: body(extra) });
+		const edit = (id, change, token = tokens.owner) =>
+			req('PATCH', `${path}/${id}`, { token, body: change });
+		const show = (r) => `${r.status} ${JSON.stringify(r.data)}`;
+		const is = (r, usd, estimated) =>
+			r.status === 200 && r.data.amount_usd === usd && r.data.dollars_estimated === estimated;
+		const refused = (r, msg) => r.status === 400 && r.data?.message === msg;
+		const PESOS = { local_amount: 750, local_currency: 'MXN' };
+		const cents = (amounts) =>
+			Object.values(amounts ?? {}).reduce((s, v) => s + Math.round(v * 100), 0);
+
+		// --- what each combination of amounts stores
+		let r = await add(PESOS);
+		const est = r.data?.id;
+		check('C1 local only -> estimated at 37.50', is(r, 37.5, true), show(r));
+		r = await add({ ...PESOS, amount_usd: 41 });
+		const real = r.data?.id;
+		check('C2 both -> the given dollars, real', is(r, 41, false), show(r));
+		r = await add({});
+		check('C3 neither -> 400', refused(r, 'Enter an amount.'), show(r));
+		r = await add({ local_amount: 750 });
+		check('C4 amount without a currency -> 400', refused(r, 'Pick a currency.'), show(r));
+		r = await add({ amount_usd: 20 });
+		check(
+			'C5 dollars only -> as before',
+			is(r, 20, false) && r.data.local_amount === 0 && r.data.local_currency === '',
+			show(r)
+		);
+		r = await add({ local_amount: 5, local_currency: 'ZZZ' });
+		check(
+			'C6 unknown currency without dollars -> 400',
+			refused(r, `"ZZZ" isn't a currency Waypoint knows.`),
+			show(r)
+		);
+		r = await add({ local_amount: 5, local_currency: 'ZZZ', amount_usd: 3 });
+		check('C7 unknown currency with dollars -> saved', is(r, 3, false), show(r));
+
+		// --- an estimate moves only with the amount, currency or date
+		await setRate('MXN', 0.06);
+		r = await edit(est, { description: 'renamed' });
+		check('C8 a description edit leaves the estimate', is(r, 37.5, true), show(r));
+		r = await edit(est, { local_amount: 1000 });
+		check(
+			'C9 a new local amount recalculates, on the rate kept for that day',
+			is(r, 50, true),
+			show(r)
+		);
+		r = await edit(est, { amount_usd: 41 });
+		check('C10 real dollars replace the estimate', is(r, 41, false), show(r));
+		r = await edit(est, { local_amount: 750, date: '2026-12-21 00:00:00.000Z' });
+		check('C11 later local edits leave real dollars', is(r, 41, false), show(r));
+		r = await edit(est, { amount_usd: 0 });
+		check('C12 blanked dollars are estimated again', is(r, 45, true), show(r));
+		r = await edit(real, { amount_usd: 41, dollars_estimated: true });
+		check('C13 dollars_estimated: true asks for an estimate', is(r, 37.5, true), show(r));
+		r = await edit(real, { local_amount: 0, local_currency: '' });
+		check(
+			'C14 dropping the local amount of an estimate needs dollars',
+			refused(r, 'Enter the dollars.'),
+			show(r)
+		);
+		await setRate('MXN', 0.05);
+
+		// --- by amount, typed in the local currency
+		const typed = { amounts: { [owner]: 500, [traveler]: 250 } };
+		r = await add({ ...PESOS, split_mode: 'by_amount', split_data: null, split_local: typed });
+		const byAmount = r.data?.id;
+		check(
+			'C15 typed shares become dollar shares',
+			is(r, 37.5, true) &&
+				r.data.split_data.amounts[owner] === 25 &&
+				r.data.split_data.amounts[traveler] === 12.5 &&
+				r.data.split_local.amounts[owner] === 500,
+			show(r)
+		);
+		r = await add({
+			...PESOS,
+			split_mode: 'by_amount',
+			split_local: { amounts: { [owner]: 500, [traveler]: 100 } }
+		});
+		check(
+			'C16 typed shares that miss the total -> 400',
+			refused(r, 'The shares add up to 600, not 750 MXN.'),
+			show(r)
+		);
+		r = await add({
+			...PESOS,
+			split_mode: 'by_amount',
+			split_local: { amounts: { [owner]: 800, [traveler]: -50 } }
+		});
+		check('C17 a negative share -> 400', refused(r, "A share can't be negative."), show(r));
+		r = await edit(byAmount, { amount_usd: 41 });
+		check(
+			'C18 new dollars derive the shares again, leftover to the payer',
+			is(r, 41, false) &&
+				r.data.split_data.amounts[owner] === 27.34 &&
+				r.data.split_data.amounts[traveler] === 13.66 &&
+				cents(r.data.split_data.amounts) === 4100,
+			show(r)
+		);
+		r = await edit(byAmount, { split_mode: 'equal', split_data: { members: [owner] } });
+		check('C19 an equal split drops typed shares', r.data?.split_local === null, show(r));
+
+		// --- two in one batch
+		r = await req('POST', '/api/batch', {
+			token: tokens.owner,
+			body: {
+				requests: [
+					{ method: 'POST', url: path, body: body(PESOS) },
+					{
+						method: 'POST',
+						url: path,
+						body: body({ local_amount: 1000, local_currency: 'KES' })
+					}
+				]
+			}
+		});
+		check(
+			'C20 two local expenses in one batch are both estimated',
+			r.status === 200 &&
+				r.data[0].body.amount_usd === 37.5 &&
+				r.data[1].body.amount_usd === 7.7 &&
+				r.data.every((x) => x.body.dollars_estimated),
+			show(r)
+		);
+
+		// --- no rate at save time, filled in by the job
+		r = await add({
+			local_amount: 10000,
+			local_currency: 'XOF',
+			split_mode: 'by_amount',
+			split_local: { amounts: { [owner]: 5000, [co_owner]: 5000 } }
+		});
+		const pending = r.data?.id;
+		check('C21 rate service down -> saved with no dollars', is(r, 0, true), show(r));
+		// Review Focus 4: a member of the split becomes a viewer before the job runs.
+		const demoted = await req('PATCH', `/api/collections/trip_members/records/${co_owner}`, {
+			token: admin,
+			body: { role: 'viewer' }
+		});
+		await setRate('XOF', 0.0018);
+		const job = await req('POST', '/api/crons/expense_estimates', { token: admin });
+		for (let i = 0; i < 40; i++) {
+			r = await req('GET', `${path}/${pending}`, { token: tokens.owner });
+			if (r.data?.amount_usd > 0) break;
+			await new Promise((done) => setTimeout(done, 100));
+		}
+		check(
+			'C22 the job fills it in, a since-demoted viewer included',
+			demoted.status === 200 &&
+				job.status === 204 &&
+				is(r, 18, true) &&
+				r.data.split_data.amounts[co_owner] === 9,
+			`${demoted.status} ${job.status} ${show(r)}`
+		);
+		r = await edit(pending, {
+			split_local: { amounts: { [co_owner]: 5000, [viewer]: 5000 } }
+		});
+		check(
+			'C23 another viewer still cannot be added',
+			refused(r, "Viewers can't pay for or share an expense."),
+			show(r)
+		);
+		await setRate('XOF', '');
+
+		// --- who can add the real dollars
+		r = await edit(pending, { amount_usd: 19 }, tokens.traveler);
+		check('C24 only the creator can add real dollars', r.status === 404, show(r));
+		r = await edit(pending, { amount_usd: 19 });
+		check('C25 the creator can', is(r, 19, false), show(r));
+	}
+
 	console.log(results.join('\n'));
 	console.log(`\n  ${pass} passed, ${fail} failed`);
 	process.exit(fail > 0 ? 1 : 0);

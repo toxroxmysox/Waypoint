@@ -211,3 +211,42 @@ describe('changeSummary — what an AI Change touched, for Account (#520)', () =
 		expect(changeSummary([{ title: '', committed: true }])).toBe('1 change');
 	});
 });
+
+describe('expenses in a local currency (#603)', () => {
+	const card = (ch: Partial<PlannedChange>) =>
+		previewCards([{ ...create, collection: 'expenses', title: 'Tacos', ...ch }], null, trip, {
+			members: new Map([
+				['a', 'Ana'],
+				['b', 'Ben']
+			])
+		})[0].lines;
+	it('says the dollars will be estimated', () => {
+		const lines = card({
+			after: { description: 'Tacos', local_amount: 750, local_currency: 'MXN' }
+		});
+		expect(lines).toContain('Local amount: 750 MXN');
+		expect(lines).toContain('Dollars: estimated when saved');
+		expect(lines.join()).not.toMatch(/Local currency/);
+	});
+	it('names who owes what in the currency paid', () => {
+		const lines = card({
+			after: {
+				local_amount: 750,
+				local_currency: 'MXN',
+				amount_usd: 41,
+				split_local: { amounts: { a: 500, b: 250 } }
+			}
+		});
+		expect(lines).toContain('Split local: Ana 500 MXN, Ben 250 MXN');
+		expect(lines).toContain('Amount: $41');
+		expect(lines.join()).not.toMatch(/estimated/);
+	});
+	it('shows an estimate being replaced', () => {
+		const lines = card({
+			action: 'update',
+			before: { amount_usd: 37.5, dollars_estimated: true },
+			after: { amount_usd: 41, dollars_estimated: false }
+		});
+		expect(lines).toEqual(['Amount: ~$37.5 → $41', 'Saved']);
+	});
+});

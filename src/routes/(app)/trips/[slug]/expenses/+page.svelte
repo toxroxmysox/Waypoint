@@ -13,6 +13,8 @@
 	import type { DebtEdge } from '$lib/money/debt-simplify';
 	import { expensesForItem } from '$lib/money/linked-expenses';
 	import { unitDebts, type UnitDebtEdge } from '$lib/money/money-units';
+	import { lastCurrency } from '$lib/money/currencies';
+	import { estimateNote, expenseAmount, hasNoEstimate } from '$lib/money/expense-amount';
 	import { moneyTabs } from '$lib/money/money-tabs';
 	import type { Notification, Expense, ExpenseCategory, ItemType } from '$lib/types';
 
@@ -45,6 +47,8 @@
 			data.members.map((m) => m.id)
 		)
 	);
+	// #603 — the quiet line under balances that rest on estimates.
+	let note = $derived(estimateNote(data.expenses));
 	// Swap in my own member id as the representative for whichever side is my unit.
 	let myDebtEdges = $derived(
 		rawUnitDebts.map((e: UnitDebtEdge) => ({
@@ -174,6 +178,23 @@
 	});
 </script>
 
+<!-- #603 — dollars first, the amount as paid beneath. -->
+{#snippet paidAmount(expense: Expense)}
+	{@const { main, local } = expenseAmount(expense)}
+	<div class="flex-shrink-0 text-right">
+		<p
+			class={hasNoEstimate(expense)
+				? 'text-xs text-ink-muted'
+				: 'font-mono text-sm font-semibold text-ink'}
+		>
+			{main}
+		</p>
+		{#if local}
+			<p class="text-xs text-ink-muted">{local}</p>
+		{/if}
+	</div>
+{/snippet}
+
 <NavBar
 	title={data.trip.title}
 	subtitle={data.trip.location_summary || undefined}
@@ -234,9 +255,7 @@
 									{payerName} paid &middot; {formatDate(expense.date)}
 								</p>
 							</div>
-							<p class="font-mono text-sm font-semibold text-ink">
-								${formatAmount(expense.amount_usd)}
-							</p>
+							{@render paidAmount(expense)}
 						</button>
 					</Card>
 				{/each}
@@ -274,7 +293,7 @@
 					{debts.length === 1 ? 'payment' : 'payments'} needed)
 				</Button>
 			</div>
-		{:else if data.expenses.length > 0}
+		{:else if !data.expenses.some(hasNoEstimate)}
 			<div class="mb-4 flex items-center gap-2 rounded-lg bg-moss-tint px-4 py-3">
 				<svg
 					width="18"
@@ -291,6 +310,9 @@
 				</svg>
 				<span class="text-sm font-medium text-moss">All squared up!</span>
 			</div>
+		{/if}
+		{#if note}
+			<p class="-mt-2 mb-4 text-xs text-ink-muted">{note}</p>
 		{/if}
 
 		<div class="space-y-2">
@@ -313,9 +335,7 @@
 								{payerName} paid &middot; {formatDate(expense.date)}
 							</p>
 						</div>
-						<p class="font-mono text-sm font-semibold text-ink">
-							${formatAmount(expense.amount_usd)}
-						</p>
+						{@render paidAmount(expense)}
 					</button>
 				</Card>
 			{/each}
@@ -354,6 +374,8 @@
 		initialLinkedItem={prefill.linkedItem}
 		tripStartDate={data.trip.start_date}
 		tripEndDate={data.trip.end_date}
+		localCurrencies={data.localCurrencies}
+		initialCurrency={lastCurrency(data.expenses, data.membership.id)}
 		bind:dirty={addDirty}
 		onclose={() => (showAddExpense = false)}
 	/>
@@ -376,6 +398,7 @@
 			linkedItemTitle={selectedLinkedItem?.title ?? ''}
 			tripStartDate={data.trip.start_date}
 			tripEndDate={data.trip.end_date}
+			localCurrencies={data.localCurrencies}
 			{form}
 			bind:dirty={editDirty}
 			onclose={() => {
@@ -394,6 +417,7 @@
 >
 	<SettleUpFlow
 		{debts}
+		{note}
 		members={data.members}
 		membershipId={data.membership.id}
 		labelFor={hasUnits ? unitLabelFor : undefined}
