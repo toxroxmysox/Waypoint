@@ -33,6 +33,10 @@ SLOT="${E2E_SLOT:-0}"
 PORT="${PB_PORT:-$((8097 + SLOT))}"
 DIR="${PB_DIR:-/tmp/pb-harness-slot${SLOT}}"
 PB_URL="http://127.0.0.1:${PORT}"
+# #603: a stand-in for the exchange-rate service. It exits when this script does.
+RATES_PORT="$((8297 + SLOT))"
+export WAYPOINT_RATES_URL="http://127.0.0.1:${RATES_PORT}/rates"
+node "$ROOT/scripts/rates-stub.mjs" "$RATES_PORT" "$$" &
 
 ALL=(rules members invites suggestions money tripnames timestamps invitations scrub items secrets tiling digest deploy-rehearsal)
 # Harnesses that boot their OWN PocketBase (on this slot's port + dir) because
@@ -87,6 +91,7 @@ start_pb() {
 	# shellcheck disable=SC1091
 	[ -f "$ROOT/.env.local" ] && source "$ROOT/.env.local"
 	set +a
+	export WAYPOINT_RATES_URL="http://127.0.0.1:${RATES_PORT}/rates"
 
 	"$PB" serve \
 		--dir "$DIR" \
