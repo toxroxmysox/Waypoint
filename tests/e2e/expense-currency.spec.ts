@@ -237,6 +237,28 @@ test.describe('Expense currency (#603)', () => {
 		await laptop.ctx.close();
 	});
 
+	test('tapping USD on an estimate never turns the pesos into dollars (#644)', async ({
+		browser
+	}) => {
+		const slug = 'e2e-expense-currency-to-usd';
+		const { addExpense } = await seedTrip(slug);
+		await addExpense({ description: 'Tacos', local_amount: 750, local_currency: 'MXN' });
+
+		const { ctx, page } = await openExpenses(browser, slug);
+		await row(page, 'Tacos').click();
+		await expect(amount(page)).toHaveValue('750');
+		await chip(page, 'USD').click();
+		await expect(amount(page)).toHaveValue('');
+		// Nothing to save until someone types the dollars.
+		await save(page, 'Save Changes');
+		await expect(sheet(page)).toBeVisible();
+		// The pesos are still there on the way back.
+		await chip(page, 'MXN').click();
+		await expect(amount(page)).toHaveValue('750');
+		await expect(dollars(page)).toHaveValue('');
+		await ctx.close();
+	});
+
 	const NOTE = 'Some expenses are estimates, so this may shift.';
 
 	test('settling up on an estimate, then the real dollars arrive', async ({ browser }) => {

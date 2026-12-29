@@ -172,15 +172,17 @@
 	let beforeUsd: { amount: string; dollars: string } | null = null;
 
 	function chooseCurrency(code: string) {
-		// The number typed stays. Back to dollars, the dollars already given win; and
-		// if that was a stray tap, returning brings both back rather than turning
-		// $41 into 41 pesos.
-		if (code === 'USD' && dollars) {
+		// A local number is never carried into dollars (#644): tapping USD shows the
+		// dollars already given, or nothing. If that was a stray tap, returning
+		// brings both amounts back rather than turning $41 into 41 pesos.
+		if (code === 'USD' && isLocal) {
 			beforeUsd = { amount, dollars };
-			amount = dollars;
+			amount = dollars ?? '';
 			dollars = '';
 		} else if (code !== 'USD' && beforeUsd) {
-			if (String(amount) === String(beforeUsd.dollars)) ({ amount, dollars } = beforeUsd);
+			// An emptied number input binds null, so compare blanks as blanks.
+			if (String(amount ?? '') === String(beforeUsd.dollars ?? ''))
+				({ amount, dollars } = beforeUsd);
 			beforeUsd = null;
 		}
 		currency = code;
