@@ -87,6 +87,8 @@ Afterwards `items` is up by exactly the waiting count and no waiting rows remain
 
 **v3.2.1 (#519) — cross-trip relations.** New validate hooks check only changed fields, so existing rows are untouched. No dry-run needed.
 
+**v3.6 (#603) — expense currency.** `0094` changes the schema only (four new `expenses` fields; `amount_usd` may now be empty or 0), so row counts stay the same. PocketBase inside the container now calls `https://api.frankfurter.dev` for exchange rates (at save time and every 15 minutes). Nothing to set: leave `WAYPOINT_RATES_URL` unset. No test calls the live service, so after the deploy add one local-currency expense with blank dollars and check it shows `~$`.
+
 **v3.2 — `MCP_WRITES`.** AI writes (propose/commit/revert) are on unless `waypoint.env` sets `MCP_WRITES=off`, which removes the write tools from every connection. Flipping it needs a container restart (step 3). Default: leave it unset (on).
 
 **v3.1.1 — glance tile.** `GET /api/glance` 401s until `waypoint.env` sets `WAYPOINT_GLANCE_TOKEN` and 503s until `WAYPOINT_GLANCE_EMAILS` names at least one user. Add both before step 3 if the Homepage tile should work; leaving them unset is safe.
