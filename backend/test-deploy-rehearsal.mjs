@@ -43,6 +43,10 @@ function data(name, from) {
 			stdio: 'ignore'
 		}
 	);
+	// Without a superuser, every boot opens PocketBase's installer in a browser tab.
+	execFileSync(PB, ['superuser', 'upsert', 'admin@e2e.test', 'e2eAdminPass123', '--dir', dir], {
+		stdio: 'ignore'
+	});
 	return dir;
 }
 
