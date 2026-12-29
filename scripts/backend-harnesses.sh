@@ -74,7 +74,17 @@ stop_pb() {
 		done
 	fi
 }
-trap stop_pb EXIT
+
+# PocketBase opens its installer in a browser tab when it serves a database with
+# no superuser. Stand in for the opener so no tab appears, and fail the run: the
+# harness that did it must `superuser upsert` first. The path is written into the
+# script because some harnesses start PB with a stripped environment.
+OPENER="$(mktemp -d)"
+printf '#!/bin/sh\necho opened >> "%s/calls"\n' "$OPENER" >"$OPENER/open"
+chmod +x "$OPENER/open"
+cp "$OPENER/open" "$OPENER/xdg-open"
+export PATH="$OPENER:$PATH"
+trap 'stop_pb; rm -rf "$OPENER"' EXIT
 
 start_pb() {
 	stop_pb
@@ -145,6 +155,10 @@ for name in "${SELECTED[@]}"; do
 	fi
 	stop_pb
 done
+
+if [ -s "$OPENER/calls" ]; then
+	FAILED+=("a harness served a PocketBase with no superuser ($(wc -l <"$OPENER/calls" | tr -d ' ') browser tabs)")
+fi
 
 echo ""
 echo "════════ summary ════════"
