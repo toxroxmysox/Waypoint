@@ -16,7 +16,7 @@ Personal project. Live at [app.vandenwarsen.com](https://app.vandenwarsen.com), 
 | Tests    | Vitest (logic), Playwright (critical-path E2E), PB harnesses |
 | Hosting  | Docker on a home server, behind a Cloudflare Tunnel          |
 
-Terms: [`CONTEXT.md`](CONTEXT.md). Decisions: [`docs/adr/`](docs/adr/). What exists: [`docs/CAPABILITY_MAP.md`](docs/CAPABILITY_MAP.md).
+Terms: [`CONTEXT.md`](CONTEXT.md). Decisions: [`docs/adr/`](docs/adr/). What exists: [`docs/CAPABILITY_MAP.md`](docs/CAPABILITY_MAP.md). What's next: [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ---
 

@@ -2,7 +2,7 @@
 
 Source: https://github.com/toxroxmysox/Waypoint/issues/583 · Date: 2026-11-15
 
-Lands after `2026-11-14-design-rules` (#581: tokens, no hex literals or arbitrary values). Shares Account's new Display section with `2026-11-15-day-weather` (#589, temperature units). Glossary: **Appearance** in `CONTEXT.md`.
+Lands after `2026-11-14-design-rules` (#581: tokens, no hex literals or arbitrary values). Shares Account's new Display section with `2026-11-15-day-weather` (#589, temperature units), which ships first (v4.0) and creates that section; dark mode is v4.1. Glossary: **Appearance** in `CONTEXT.md`.
 
 ## Problem Statement
 

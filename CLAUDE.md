@@ -4,6 +4,7 @@ Collaborative trip-planning PWA: SvelteKit 2 + Svelte 5, Tailwind v4, PocketBase
 
 ## Scope
 
+- Release order and the finish line: `docs/ROADMAP.md`. Check new work against it.
 - Work that spans sessions or needs a plan traces to a GitHub issue. File issues for bugs and future features you find, not one per task. Small single-session fixes need none.
 - Tickets state only what was agreed; mark anything unconfirmed [OPEN].
 - Backlog ideas stay until built or removed in an explicit audit; age is no reason to prune.
