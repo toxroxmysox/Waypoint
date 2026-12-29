@@ -27,7 +27,7 @@
 ## Global Constraints
 
 - Bottom nav, both modes: home (Itinerary / Now) · Money · + · More · Stage Slot. Forming trips keep Ideas · Members · Goals · More.
-- Stage Slot: planning → "Ideas"; active → "Plan" (in Trip Mode) / "Trip" (in Planning Mode); wrap-up → "Closeout"; closed → "Memories".
+- Stage Slot: planning → "Ideas"; active → "Plan" (in Trip Mode) / "Trip" (in Planning Mode); wrap-up → "Closeout"; closed → "Share".
 - Trip Mode icon is the navigation arrow (Now tab and "Trip"). "Plan" uses the Itinerary calendar icon. No clock for the mode.
 - Side rail starts at ≥820px; 669px is a wide phone with the bottom nav.
 - The mode switch is in memory only. No storage, no cookie.
@@ -42,7 +42,7 @@
 
 1. A traveler in Trip Mode taps More → Members → back: the chrome stays clay and Home stays "Now". (Task 1)
 2. A second sheet opened from the + (Idea or plan) closes with one back press and leaves no dead history entry. (Task 3)
-3. A viewer in wrap-up taps the fifth slot: they land on a page, not a silent bounce to the Overview. (Tasks 1, 2)
+3. A viewer in wrap-up taps the fifth slot: they land on Docs, not a silent bounce to the Overview. (Task 2)
 4. A deep link or reload that restores a scrolled position shows the bar title, not an empty bar. (Task 7)
 5. A trip with 1 day, or 30+ days opened on the last one: the strip renders and the selected chip is in view. (Task 6)
 
@@ -50,27 +50,28 @@
 
 ## PR A: navigation
 
-**Order: 1, 4, 2, 3, 5.** Task 4 gives Docs and Members their new door before Task 2 takes their tabs away.
+**Order: 1, 4, 2, 3, 5.** Task 2 opens Task 1's sheet. Task 4 gives Docs and Members their new door before Task 2 takes their tabs away.
 
-### Task 1: Memories page
+### Task 1: Share sheet
 
-The closed Stage Slot needs a destination; no `/memories` route exists (only the photo endpoint). **[OPEN: Scott, adds one small page. If he says no, drop this task and in Task 2 give closed trips no fifth slot.]**
+A closed trip's Stage Slot is "Share": it sends the public record link without leaving the page. No new page.
 
 **Files:**
 
-- Create: `src/routes/(app)/trips/[slug]/memories/+page.server.ts`, `+page.svelte`
-- Create: `src/lib/memory/group-by-day.ts`, `group-by-day.test.ts`
-- Test: `tests/e2e/memories.spec.ts` (add cases)
+- Create: `src/lib/portability/share-sheet.ts`, `share-sheet.test.ts`; `src/lib/portability/components/ShareSheet.svelte`
+- Reuse, unchanged: `ShareAffordance.svelte`, `publishStatus` (`archive-visibility.ts`)
 
-**Interfaces:**
+**Interfaces (produces):**
 
-- Produces: route `/trips/{slug}/memories`; `groupByDay(days: Day[], memories: Memory[]): { day: Day; memories: Memory[] }[]`.
+```ts
+export function recordLink(origin: string, trip: Trip): { status: PublishStatus; url: string }; // url '' without a token
+```
 
-- [ ] **Step 1:** Unit test: days come out in date order; a day with no memory is omitted; `groupByDay(days, [])` is `[]`.
-- [ ] **Step 2:** E2E: on a closed trip a **viewer** opens `/trips/{slug}/memories` and sees the seeded thought and no "Edit your memory" button. A trip with none shows "Nothing remembered yet."
-- [ ] **Step 3:** Run both; expect failure (404 / missing module).
-- [ ] **Step 4:** Build it, read-only, every member role (PB already restricts to members). Load `memories` and the roster as `closeout/+page.server.ts` does (roster includes departed members, `withAvatarUrls`). Render `MemoryCard` without `editable` under a `SectionH` per day (`formatCalendarDate`). `NavBar title="Memories"`, `back`, `backHref` = the Overview. Empty state in `font-display italic`.
-- [ ] **Step 5:** Run again; PASS. Commit `feat(#584): a read-only Memories page`.
+`<ShareSheet bind:open slug trip canManage />`, a `BottomSheet` titled "Share".
+
+- [ ] **Step 1:** Unit tests: published with a token → `live` and `{origin}/archive/{token}`; no token → url `''`; `archive_enabled: false` → `unpublished`; a future publish day → `scheduled`.
+- [ ] **Step 2:** Build the sheet: `ShareAffordance` with `canManage={false}` (its forms post to the current page, so no publish controls here). When `live`, a "Send link" button calls `navigator.share({ title, url })`, falling back to copy where the browser has no share sheet; a cancelled share is not an error. When the viewer is an organizer, a "Change sharing" link goes to the Overview, where publishing already lives. When not published and not an organizer: "An organizer can publish it." **The sheet never publishes anything.**
+- [ ] **Step 3:** `pnpm check && pnpm test:unit --run` → pass. Commit `feat(#584): a share sheet for a closed trip's record`. Its E2E is in Task 2, once the tab opens it.
 
 ### Task 2: One nav for both modes
 
@@ -78,10 +79,10 @@ The closed Stage Slot needs a destination; no `/memories` route exists (only the
 
 - Modify: `src/lib/shell/nav-tabs.ts`, `nav-tabs.test.ts`
 - Modify: `src/lib/shell/components/AppShell.svelte`, `BottomNav.svelte`, `SideRail.svelte`
-- Modify: `src/lib/ui/StarIcons.svelte` (icons `navigate`, `check`, `photo`)
+- Modify: `src/lib/ui/StarIcons.svelte` (icons `navigate`, `check`, `share`)
 - Modify: `src/routes/(app)/trips/[slug]/+page.svelte` (remove the "Trip Mode" button and `tripActive`)
 - Modify: `src/routes/(app)/trips/[slug]/ideas/+page.server.ts` (its `load`)
-- Modify: `src/routes/(app)/trips/+page.svelte` (active card href), `src/routes/(app)/+layout.svelte` (`bottomNavRoutes`: add `memories`, `closeout`)
+- Modify: `src/routes/(app)/trips/+page.svelte` (active card href), `src/routes/(app)/+layout.svelte` (`bottomNavRoutes`: add `closeout`)
 - Delete: `src/lib/shell/components/ModePill.svelte`
 - Test: `tests/e2e/shell-nav.spec.ts` (create)
 
@@ -102,25 +103,27 @@ export function resolveChromeMode(
 	last: TripViewMode | null
 ): TripViewMode;
 export function tripHomeHref(slug: string, active: boolean): string;
-// NavTab gains: switchTo?: TripViewMode
+// NavTab gains: switchTo?: TripViewMode; action gains 'share-sheet'
 ```
 
 Tab ids are `home`, `money`, `add`, `more`, `stage` (forming unchanged). `mode` is `'trip'` only when `stage === 'active'`.
 
-| stage / mode     | home                        | money href  | stage tab (label → href, icon)                                                      |
-| ---------------- | --------------------------- | ----------- | ----------------------------------------------------------------------------------- |
-| planning         | Itinerary → `/trips/{slug}` | `/expenses` | Ideas → `/ideas`, `sun`                                                             |
-| active, planning | Itinerary                   | `/expenses` | Trip → `/now`, `navigate`, `switchTo: 'trip'`                                       |
-| active, trip     | Now → `/now`, `navigate`    | `/money`    | Plan → `/trips/{slug}`, `calendar`, `switchTo: 'planning'`                          |
-| wrap-up          | Itinerary                   | `/expenses` | Closeout → `/closeout`, `check`; if `!canCloseout`: Memories → `/memories`, `photo` |
-| closed           | Itinerary                   | `/expenses` | Memories → `/memories`, `photo`                                                     |
+| stage / mode     | home                        | money href  | stage tab (label → href, icon)                                                 |
+| ---------------- | --------------------------- | ----------- | ------------------------------------------------------------------------------ |
+| planning         | Itinerary → `/trips/{slug}` | `/expenses` | Ideas → `/ideas`, `sun`                                                        |
+| active, planning | Itinerary                   | `/expenses` | Trip → `/now`, `navigate`, `switchTo: 'trip'`                                  |
+| active, trip     | Now → `/now`, `navigate`    | `/money`    | Plan → `/trips/{slug}`, `calendar`, `switchTo: 'planning'`                     |
+| wrap-up          | Itinerary                   | `/expenses` | Closeout → `/closeout`, `check`; if `!canCloseout`: Docs → `/documents`, `doc` |
+| closed           | Itinerary                   | `/expenses` | Share → `action: 'share-sheet'`, `share`                                       |
 
-`canCloseout` = role is not `viewer` (closeout redirects viewers).
+`canCloseout` = role is not `viewer` (closeout redirects viewers). **[OPEN: Scott. Docs for a viewer in wrap-up is Claude's pick.]**
+
+The Share tab is not oversized: `BottomNav` and `SideRail` render it as a labelled button with no active state, and `AppShell` mounts `ShareSheet` on `'share-sheet'`.
 
 - [ ] **Step 1: Unit tests** in `nav-tabs.test.ts`, replacing the old tab-set cases:
   - one `it.each` row per table line: ids are `['home','money','add','more','stage']`, `tabs[2].id === 'add'`, and label/href match;
   - forming still gives `['ideas','members','goals','more']`;
-  - `getActiveTab`: `/members`, `/documents`, `/more`, `/inbox`, `/settings` → `more` (both chromes); `/lists` → `home` in planning; `/closeout`, `/memories` → `stage`; `/items/x` in trip → `''`; `/money-units` in planning → `money`;
+  - `getActiveTab`: `/members`, `/documents`, `/more`, `/inbox`, `/settings` → `more` (both chromes); `/lists` → `home` in planning; `/closeout` → `stage`; `/items/x` in trip → `''`; `/money-units` in planning → `money`;
   - `resolveChromeMode`: inactive → planning; `/now`, `/today/upcoming`, `/money` → trip; Overview, `/days/d`, `/expenses`, `/phases/p` → planning; `/items/x`, `/documents`, `/more`, `/members`, `/inbox`, `/lists` return `last`, and `trip` when `last` is null;
   - `tripHomeHref('a', true) === '/trips/a/now'`, `('a', false) === '/trips/a'`.
 - [ ] **Step 2: E2E** `shell-nav.spec.ts`, 375px, own active trip, `networkidle` before clicks:
@@ -129,12 +132,13 @@ Tab ids are `home`, `money`, `add`, `more`, `stage` (forming unchanged). `mode` 
   - from `/now`: More → `page.locator('nav.safe-bottom').getByRole('link', {name: 'Now'})` still visible;
   - no button named "To Trip Mode" / "To Planning Mode" and no link "Trip Mode";
   - planning-stage trip: "Ideas" opens the Swipe-Quiz; closing it returns to the Overview.
+  - closed, published trip: a **viewer** taps "Share" and sees the `/archive/` link without the URL changing; closed, unpublished: no link, "An organizer can publish it.", and no publish button for anyone in the sheet.
 - [ ] **Step 3:** Run both; expect FAIL.
 - [ ] **Step 4: Implement.**
   - `AppShell`: `let lastMode = $state<TripViewMode | null>(null)`, set in `afterNavigate` from `decidingMode(...)` when non-null. It replaces `userOverride`, `toggleMode` and the pill: the mode switch is now an ordinary link, and "the mode you came from" is the last deciding page. A cold start has no memory, so the date picks.
   - The Stage Slot switch anchors carry `data-sveltekit-replacestate` (#296), in `BottomNav` and `SideRail`. `SideRail` drops its own toggle and `active`/`onToggleMode` props.
   - `BottomNav`: the + uses `bg-clay` or `bg-moss` by `config.accent`; five `flex-1` slots keep it centred.
-  - `/ideas` `load` (action unchanged) redirects to the Swipe-Quiz of `firstVotablePhase(...)`, else of the first phase, with `withOrigin(href, '/trips/{slug}')`; viewers, and trips with no phase, go to `/phases`. **[OPEN: Scott. No Ideas page exists, and the trip-wide Parking Lot was retired (#86), so "Ideas" opens the Swipe-Quiz.]**
+  - `/ideas` `load` (action unchanged) redirects to the Swipe-Quiz of `firstVotablePhase(...)`, else of the first phase, with `withOrigin(href, '/trips/{slug}')`; viewers, and trips with no phase, go to `/phases`. (Scott, 2026-12-29: no new page.)
   - Trips list: active cards use `tripHomeHref`. Join, invite and claim redirects stay on the Overview (the welcome card lives there).
 - [ ] **Step 5: Fix old specs.** `grep -rnE "To Trip Mode|To Planning Mode|'Docs'|'Members'|Trip Mode'|toHaveCount\(4\)" tests/`. Known: `item-role-gating.spec.ts:437,443` (use the "Plan" tab), `trip-mode-views.spec.ts:60-90` (five slots, no Docs), `forming-lifecycle.spec.ts:91`. Also find specs that click an active trip on `/trips` and expect the Overview.
 - [ ] **Step 6:** `pnpm check && pnpm test:unit --run && pnpm test:e2e:clean` → 0 errors, all pass, no new skips. Commit `feat(#584): one bottom nav for both modes, with a Stage Slot`.
@@ -279,13 +283,13 @@ Forming, wrap-up and closed Overviews keep today's bar. Money is unchanged (its 
 
 ## Story coverage
 
-| Stories          | Task |
-| ---------------- | ---- |
-| 1, 2, 3, 4, 5, 7 | 2    |
-| 6                | 1, 2 |
-| 8                | 2, 3 |
-| 9                | 4    |
-| 10, 11, 12       | 6    |
-| 13, 14, 15       | 7    |
-| 16               | 5    |
-| 17               | 8    |
+| Stories           | Task |
+| ----------------- | ---- |
+| 1, 2, 3, 4, 5, 7  | 2    |
+| 6 (closed: Share) | 1, 2 |
+| 8                 | 2, 3 |
+| 9                 | 4    |
+| 10, 11, 12        | 6    |
+| 13, 14, 15        | 7    |
+| 16                | 5    |
+| 17                | 8    |

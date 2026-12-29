@@ -84,11 +84,11 @@ Less chrome, one way to do each thing, the same bar in both modes.
 
 ### Corrections, 2026-12-29 (checked against v3.6.0 by reading the code)
 
-The lines above are kept as written. Decisions are unchanged.
+The lines above are kept as written. One decision changed (closed slot, below).
 
-- **Ideas: false.** `/trips/[slug]/ideas` is only a form target; opening it redirects to the Overview. There is no Ideas page. [OPEN] The plan has it open the Swipe-Quiz.
-- **Memories: false.** No `/memories` page exists (only the photo endpoint). Memories show on Now and in Closeout. [OPEN] The plan adds a small read-only page.
-- **Closeout: exists**, but redirects viewers, so the plan gives a viewer Memories in wrap-up.
+- **Ideas: false.** `/trips/[slug]/ideas` is only a form target; opening it redirects to the Overview. There is no Ideas page. Scott, 2026-12-29: no new page, so "Ideas" opens the Swipe-Quiz.
+- **Memories: false, and the decision changed.** No `/memories` page exists. Scott, 2026-12-29: no new page; a closed trip's Stage Slot is **Share** (send the public record link), not Memories. Story 6 reads: Closeout during wrap-up, Share once closed.
+- **Closeout: exists**, but redirects viewers. [OPEN] The plan gives a viewer Docs in wrap-up.
 - **Trips list: confirmed.** Active trips link to the Overview.
 - **The + :** the floating buttons open three different sheets (idea or plan, document, expense), and the existing add sheet has no idea row. The plan adds one for Planning Mode.
 - **"Keep the mode you came from":** today an Item page opened from the Overview renders Trip chrome unless the pill was used. The plan fixes this.

@@ -29,3 +29,7 @@ Before this, Planning Mode and Trip Mode had different tab sets (5 tabs vs 4, wi
 - Members and Docs are one tap deeper. Now still shows member contacts, and item documents stay on Item detail.
 - Closeout (#576) gets a findable door during wrap-up instead of living in More.
 - E2E specs that click the Members or Docs tabs, the mode pill, or the FAB must change in the same PR (grep `tests/`).
+
+## Amendment, 2026-12-29 (Scott)
+
+A closed trip's Stage Slot is **Share**, not Memories: it opens a sheet that sends the public record link. No Memories page exists and none is to be built. It only shares; publishing stays an organizer's action on the Overview. Memories stay where they are (Now, Closeout). "Ideas" opens the Swipe-Quiz, for the same reason.

@@ -154,7 +154,7 @@ Terms are authoritative: use them in code, issues and conversation. "Avoid" list
 
 **Trip Mode** — The live UI while a trip is active (clay accent): now, today, quick actions. An active trip opens on Now. Avoid: live view.
 
-**Stage Slot** (not built) — The rightmost bottom-nav slot, following the trip's stage: planning → Ideas, active → mode switch, wrap-up → Closeout, closed → Memories. Today a floating pill switches modes; see `nav-tabs.ts` for the current tabs.
+**Stage Slot** (not built) — The rightmost bottom-nav slot, following the trip's stage: planning → Ideas, active → mode switch, wrap-up → Closeout, closed → Share. Today a floating pill switches modes; see `nav-tabs.ts` for the current tabs.
 
 **Appearance** (not built) — A member's System / Light / Dark preference. Never call it a mode. Avoid: theme mode.
 
