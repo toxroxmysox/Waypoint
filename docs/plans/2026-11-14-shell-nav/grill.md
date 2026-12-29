@@ -81,3 +81,16 @@ Less chrome, one way to do each thing, the same bar in both modes.
 - **Assumption:** the planning Stage Slot links to the existing `/trips/[slug]/ideas` page, labelled "Ideas". Scott said "voting". If he wants it to open the Swipe-Quiz or be labelled "Vote", that's a copy or link change at the sweep.
 - **Assumption:** the wrap-up Stage Slot links to `/closeout` and the closed one to `/memories`, both existing routes. Neither was looked at in this grill.
 - **Assumption (inference, not verified):** the trips list currently links active trips to Overview, not Now. A grep found no `/now` link.
+
+### Corrections, 2026-12-29 (checked against v3.6.0 by reading the code)
+
+The lines above are kept as written. Decisions are unchanged.
+
+- **Ideas: false.** `/trips/[slug]/ideas` is only a form target; opening it redirects to the Overview. There is no Ideas page. [OPEN] The plan has it open the Swipe-Quiz.
+- **Memories: false.** No `/memories` page exists (only the photo endpoint). Memories show on Now and in Closeout. [OPEN] The plan adds a small read-only page.
+- **Closeout: exists**, but redirects viewers, so the plan gives a viewer Memories in wrap-up.
+- **Trips list: confirmed.** Active trips link to the Overview.
+- **The + :** the floating buttons open three different sheets (idea or plan, document, expense), and the existing add sheet has no idea row. The plan adds one for Planning Mode.
+- **"Keep the mode you came from":** today an Item page opened from the Overview renders Trip chrome unless the pill was used. The plan fixes this.
+- **Titles:** Phase Detail also says its name twice, and the weather record expects a large "Now". The plan collapses those too.
+- #585 is merged (PR #637); the large-title collapse carried from it is in the plan.
