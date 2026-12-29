@@ -677,6 +677,57 @@ async function countActive(filter) {
 	}
 }
 
+// ─── #603: a typed local share moves with its member ────────────────────────
+console.log('\n[reassign: typed shares]');
+{
+	const fx = await api('POST', '/api/dev/rules-fixture', { emails: EMAILS });
+	const { tripId, memberIds } = fx.json;
+	const { owner, co_owner, traveler } = memberIds;
+	const made = await api(
+		'POST',
+		'/api/collections/expenses/records',
+		{
+			trip: tripId,
+			paid_by: owner,
+			description: 'typed shares',
+			date: '2026-12-20',
+			local_amount: 750,
+			local_currency: 'MXN',
+			split_mode: 'by_amount',
+			split_local: { amounts: { [owner]: 300, [co_owner]: 250, [traveler]: 200 } }
+		},
+		tokens.owner
+	);
+	const expense = made.json;
+	const removed = await api(
+		'POST',
+		'/api/members/remove',
+		{ member_id: traveler, disposition: 'reassign', reassign_to: co_owner },
+		tokens.owner
+	);
+	const res = await api(
+		'GET',
+		`/api/collections/expenses/records/${expense.id}`,
+		undefined,
+		tokens.owner
+	);
+	const after = res.json;
+	const typed = after.split_local?.amounts ?? {};
+	const dollars = after.split_data?.amounts ?? {};
+	removed.status === 200 &&
+	typed[owner] === 300 &&
+	typed[co_owner] === 450 &&
+	dollars[owner] === 15 &&
+	dollars[co_owner] === 22.5 &&
+	!(traveler in typed) &&
+	!(traveler in dollars)
+		? pass('reassign moves the typed share and the dollar share')
+		: fail(
+				'reassign moves the typed share and the dollar share',
+				JSON.stringify([removed.status, typed, dollars])
+			);
+}
+
 // ─── summary ────────────────────────────────────────────────────────────────
 
 console.log('');
