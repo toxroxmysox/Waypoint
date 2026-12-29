@@ -25,6 +25,7 @@ export function countExpensesForItem(expenses: Expense[], itemId: string): numbe
 export interface LinkedExpenseLike {
 	linked_item: string | null;
 	amount_usd: number;
+	dollars_estimated?: boolean;
 }
 
 export interface ItemPaidSummary {
@@ -34,6 +35,8 @@ export interface ItemPaidSummary {
 	total: number;
 	/** Derived paid state: true IFF count ≥ 1 (ADR-0014). */
 	isPaid: boolean;
+	/** Any linked expense's dollars are an estimate, or still missing (#603). */
+	estimated: boolean;
 }
 
 /**
@@ -42,14 +45,16 @@ export interface ItemPaidSummary {
  * ≥1-linked predicate the affordance flips on; `total` is the "Paid $X" figure.
  */
 export function paidSummaryForItem(expenses: LinkedExpenseLike[], itemId: string): ItemPaidSummary {
-	if (!itemId) return { count: 0, total: 0, isPaid: false };
+	if (!itemId) return { count: 0, total: 0, isPaid: false, estimated: false };
 	let count = 0;
 	let total = 0;
+	let estimated = false;
 	for (const e of expenses) {
 		if (e.linked_item === itemId) {
 			count += 1;
 			total += e.amount_usd;
+			if (e.dollars_estimated) estimated = true;
 		}
 	}
-	return { count, total, isPaid: count > 0 };
+	return { count, total, isPaid: count > 0, estimated };
 }

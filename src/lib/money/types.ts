@@ -19,7 +19,16 @@ export interface Expense {
 	id: string;
 	trip: string;
 	paid_by: string;
+	/** What every calculation uses. 0 with a local_amount = no estimate yet (#603). */
 	amount_usd: number;
+	/** Amount paid, in local_currency. 0 = dollars only. */
+	local_amount?: number;
+	/** ISO 4217, never USD; '' = dollars only. */
+	local_currency?: string;
+	/** amount_usd came from a rate, or is still missing. Set by the hooks. */
+	dollars_estimated?: boolean;
+	/** By-amount shares as typed, in local_currency. split_data follows from it. */
+	split_local?: SplitDataByAmount | null;
 	description: string;
 	date: string;
 	category: ExpenseCategory;

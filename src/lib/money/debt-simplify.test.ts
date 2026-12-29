@@ -191,3 +191,32 @@ describe('simplifyDebts', () => {
 		expect(netCheck.get('dave') ?? 0).toBeCloseTo(-40);
 	});
 });
+
+describe('an expense with no estimate yet (#603)', () => {
+	const real = makeExpense({
+		paid_by: 'A',
+		amount_usd: 90,
+		split_mode: 'equal',
+		split_data: { members: ['A', 'B', 'C'] }
+	});
+	const pending = {
+		amount_usd: 0,
+		local_amount: 750,
+		local_currency: 'MXN',
+		dollars_estimated: true
+	};
+
+	it.each([
+		['equal', { members: ['A', 'B'] }],
+		['by_amount', { amounts: { A: 0, B: 0 } }]
+	] as const)('counts for nothing, split %s', (split_mode, split) => {
+		const missing = makeExpense({
+			...pending,
+			paid_by: 'B',
+			split_mode,
+			split_data: split as unknown as Expense['split_data']
+		});
+		expect(computeBalances([real, missing], [])).toEqual(computeBalances([real], []));
+		expect(simplifyDebts([real, missing], [])).toEqual(simplifyDebts([real], []));
+	});
+});
